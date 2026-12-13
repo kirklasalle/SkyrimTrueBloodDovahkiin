@@ -10,14 +10,30 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/kirklasalle/SkyrimTrueBloodDovahkiin/ci.yml?branch=main&label=CI&style=flat-square)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-c59b49?style=flat-square)](LICENSE)
 
-> **A follower-perspective, native C++23 SKSE64 living-world Dungeon Master mod for *The Elder Scrolls V: Skyrim* (`SE 1.5.97`, `AE 1.6.x / 1.7.104+`, and `VR`).**
+> **Play *The Elder Scrolls V: Skyrim* as a mortal follower—not the Dragonborn.** Experience classic 2011/2013 Skyrim re-engineered for 2026 with native C++23 SKSE64 AI, zero Papyrus, and a living world (`SE 1.5.97`, `AE 1.6.x / 1.7.104+`, and `VR`).
 > **Website:** [`skyrimtrueblooddovahkiin.com`](https://skyrimtrueblooddovahkiin.com) · **Author:** Kirk LaSalle
 
 <p align="center">
   <img src="docs/images/trueblood_hero_banner.png" alt="True Blood Dovahkiin — A mortal traveler watches Skyrim's Nord Dragonborn march toward the Western Watchtower" width="100%">
 </p>
 
-In *True Blood Dovahkiin*, you are **not** the Dragonborn. An authored, persistent Nord warrior (**Hrolfrik Storm-Blade**) is already walking Skyrim as the True Dragonborn. You begin in the vanilla Helgen cart (`MQ101`) or drop cleanly into any existing save—and once True Blood takes hold, Main Quest ownership and Dragonborn powers belong to him, not you. You are a mortal, non-essential adventurer tracking his campaign through courier broadsheets and tavern rumors, competing alongside named rivals for one of **at most four follower slots**, surviving beside his shield-company, and marching with him all the way to Skuldafn and Sovngarde.
+## The Game — You Are a Mortal Follower
+
+In *True Blood Dovahkiin*, you are **not** the chosen Dragonborn. An autonomous Nord warrior named **Hrolfrik Storm-Blade** is already walking Skyrim as the True Dragonborn—climbing the 15-stop Main Quest calendar whether you help him or stay in Whiterun smithing iron daggers. Start right inside the Helgen prison cart (`MQ101`) or drop cleanly into any existing save: Main Quest ownership, Dragon Souls, and Shouts belong to *him*.
+
+You are a mortal, non-essential adventurer living alongside his legend. Track Hrolfrik across Holds through courier broadsheets and tavern rumors (never omniscient quest arrows), race to fight beside him at the **Western Watchtower** before he climbs High Hrothgar, outplay four competing named rivals (**Torbjorn**, **Astrid**, **Bror**, and **Svenja**) to claim one of **at most four seats** in his Shield-Company (while keeping your own personal vanilla followers!), survive brutal 22-second **Follower Bleedout** or **Lineage succession**, and earn the right to fly with Odahviing all the way to Skuldafn and Sovngarde.
+
+---
+
+## Classic Skyrim, Re-Engineered for 2026 (The Geek Stuff)
+
+Beneath the roleplay is a ground-up **2026 native C++23 engine layer** built onto Skyrim SE/AE/VR:
+
+- **Zero-Papyrus Native C++23 Core (`TrueBloodCore` + `CommonLibSSE-NG v7.5.4`):** A pure, SDK-free C++23 simulation core (`src/Core/`) simulates entire 30-day Skyrim campaigns in `< 1 ms` (`10/10` CTest), paired with a single multi-runtime `TrueBloodDovahkiin.dll` across SE, AE (`1.7.104+`), and VR.
+- **Engine-Native AI Mastery & 1500u Hysteresis Seam:** Instead of brittle script puppeteering, C++ conducts Bethesda's native `AIProcess`, `TESPackage`, `LinkedRef`, and `TESCombatStyle` across a `1500`-unit Macro↔Micro deadband, a `0.50s` real-time `PlayerCharacter::Update` (`0x0AD`/`0x0AF`) heartbeat, 3D forward Shout cone-safety checks, and corridor doorway anti-blocking nudges.
+- **Lock-Free Combat Atomics & Transactional Co-Save v7 (`'TBDV'`):** Combat telemetry runs lock-free on `HandleHealthDamage` (`0x104`/`0x106`), quick-load tasks cancel deterministically via `_sessionEpoch`, *The Dovahkiin Dispatch* & *Tracker's Ledger* render dynamically via live Scaleform `BookMenu` text injection, and a zero-SkyUI **`F10`** configuration panel + **`G`** tactical squad orders control everything in-game.
+- **Clean-Room Python Binary `.esl` Compiler:** Zero Creation Kit and zero vanilla overrides—[`Build-TrueBloodEsl.py`](scripts/Build-TrueBloodEsl.py) compiles a verified `6,580`-byte `FormVer 44` light master (`0x201`, sole master `Skyrim.esm`), `.seq` quest startup, and `12` zero-FuzRoDoh voice timing `.wav`s validated on every GitHub Actions CI run.
+- **Zero-Link `SkyrimTrueGaze` Eye-Contact AI:** Dynamically pins [`TrueGaze.dll`](https://github.com/kirklasalle/SkyrimTrueGaze) via C ABI v1 so holding sustained mutual eye contact (`>= 2.5s`) with Hrolfrik earns Worthiness and triggers `Spirit`, `Think`, and `Heart` cognitive expressions.
 
 ---
 

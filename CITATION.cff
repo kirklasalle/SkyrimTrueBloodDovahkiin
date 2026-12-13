@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "True Blood Dovahkiin (SkyrimTrueBloodDovahkiin)"
-message: "If you reference True Blood Dovahkiin's Dungeon Master architecture, clean-room ESL compiler, or follower-perspective design, please cite this repository."
+message: "If you reference True Blood Dovahkiin's mortal-follower game design, 2026 native C++23 SKSE64 Dungeon Master, 1500u hysteresis seam, or clean-room ESL compiler, please cite this repository."
 type: software
 authors:
   - family-names: LaSalle

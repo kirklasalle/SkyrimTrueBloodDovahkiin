@@ -4,9 +4,15 @@
   <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/trueblood_hero_banner.png" alt="True Blood Dovahkiin Hero Banner" width="900" />
 </p>
 
-Welcome to the official documentation Wiki for **True Blood Dovahkiin** (`SkyrimTrueBloodDovahkiin`)—a native **C++23 / SKSE64 / CommonLibSSE-NG** mod for *The Elder Scrolls V: Skyrim* (SE, AE, and VR) with **zero Papyrus scripts** and a single clean-room light plugin (`TrueBloodDovahkiin.esl`, `Skyrim.esm` master only).
+Welcome to the official documentation Wiki for **True Blood Dovahkiin** (`SkyrimTrueBloodDovahkiin`).
 
-Instead of making you the chosen hero of legend, an AI-driven Nord Dragonborn named **Hrolfrik Storm-Blade** walks Skyrim right alongside—and ahead of—you. You survive Helgen in the prison cart, lose access to the Main Questline as your birthright, and **earn your seat** among Hrolfrik's growing shield company (`0 → 2 → 4` follower slots) by tracking tavern rumors, broadsheet dispatches, and battlefield courage.
+**Play *Skyrim* as a mortal follower—not the Dragonborn.** An autonomous Nord warrior (**Hrolfrik Storm-Blade**) walks Skyrim as the True Dragonborn, claiming the Main Quest and Dragon Souls on a living calendar. Ride out of Helgen (`MQ101`) or adopt any existing save, track him through courier broadsheets and innkeeper rumors, fight beside him at the Western Watchtower, outplay four named rivals (`Torbjorn`, `Astrid`, `Bror`, `Svenja`) for one of **4 seats** in his Shield-Company (while keeping your personal vanilla followers), survive mortal Bleedout or Lineage succession, and march all the way to Skuldafn and Sovngarde.
+
+### Classic Skyrim, Re-Engineered for 2026
+- **Zero-Papyrus C++23 Engine:** Pure SDK-free simulation (`src/Core/`, `10/10` CTest) + multi-runtime `CommonLibSSE-NG v7.5.4` SKSE64 DLL for SE, AE (`1.7.104+`), and VR.
+- **Native AI Mastery & 1500u Seam:** Conducts Skyrim's native `AIProcess`, `TESPackage`, `LinkedRef`, and `TESCombatStyle` with a `0.50s` VTable heartbeat (`0x0AD`/`0x0AF`), 3D Shout cone-safety, and corridor anti-blocking.
+- **Transactional Co-Save v7 & Lock-Free Hot Path:** Safe quick-load `_sessionEpoch` cancellation, live Scaleform `BookMenu` text injection, native **`F10`** config panel + **`G`** squad orders.
+- **Clean-Room Python ESL & `SkyrimTrueGaze` Eye-Contact AI:** Deterministic `Build-TrueBloodEsl.py` (`0x201`, `FormVer 44`, `Skyrim.esm` only) + dynamic C ABI v1 cooperation with `TrueGaze.dll`.
 
 ---
 
