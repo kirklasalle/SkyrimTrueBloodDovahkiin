@@ -4,10 +4,22 @@
 
 ---
 
-## High-Level Module Seam Architecture
+## High-Level Module Seam & Runtime Pipeline Diagrams
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/diagram_architecture_seam.svg" alt="C++23 DM Core to CommonLibSSE-NG Seam Architecture" width="920" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/diagram_runtime_frame_pipeline.svg" alt="SKSE Runtime Lifecycle, VTable Hooks and Deferred Task Pipeline" width="920" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/diagram_cosave_binary_layout.svg" alt="SKSE Co-Save v7 Binary Chunk Layout and SaveStateReconciler Map" width="920" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/diagram_truegaze_and_esl_pipeline.svg" alt="Clean-Room ESL Compiler and SkyrimTrueGaze Zero-Link C ABI v1" width="920" />
 </p>
 
 The codebase cleanly separates deterministic **domain state** (standalone C++23 testable without Skyrim) from the **CommonLibSSE-NG runtime bridge** (active only when built against CommonLibSSE-NG / Address Library inside SkyrimSE/AE/VR):

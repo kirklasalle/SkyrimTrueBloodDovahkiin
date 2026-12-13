@@ -53,15 +53,33 @@ In *True Blood Dovahkiin*, you are **not** the Dragonborn. An authored, persiste
 </p>
 
 <p align="center">
-  <img src="docs/images/trueblood_shield_company.png" alt="The Shield-Company of the Dragonborn around a northern campfire: Torbjorn, Astrid, Bror, and Svenja" width="88%">
+  <img src="docs/images/trueblood_shield_company.png" alt="Hrolfrik Storm-Blade towering over his 0->4 Shield-Company at camp: Torbjorn, Astrid, Bror, and Svenja" width="88%">
   <br>
-  <em><b>The 0 → 4 Shield-Company:</b> Compete with and fight alongside Torbjorn Iron-Shield (Vanguard), Astrid Swift-String (Ranged), Bror Dawn-Keeper (Healer), and Svenja Trail-Eye (Scout).</em>
+  <em><b>The 0 → 4 Shield-Company:</b> Hrolfrik Storm-Blade stands at the helm of his growing warband as Torbjorn Iron-Shield (Vanguard), Astrid Swift-String (Ranged), Bror Dawn-Keeper (Healer), and Svenja Trail-Eye (Scout) vie for seats beside him.</em>
 </p>
 
 <p align="center">
   <img src="docs/images/trueblood_dispatch_ledger.png" alt="The Dovahkiin Dispatch and Tracker's Ledger resting on a tavern table with compass and quill" width="88%">
   <br>
   <em><b>Diegetic Intelligence:</b> Track every campaign move through live BookMenu-injected broadsheets, Hold tavern rumors, and The Tracker's Ledger—never omniscient quest arrows.</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/trueblood_dungeon_aftermath.png" alt="Mortal scout walking through cleared Bleak Falls Barrow past an open claw door and silent Word Wall" width="88%">
+  <br>
+  <em><b>Persistent Dungeon Aftermath:</b> Enter Bleak Falls Barrow, Ustengrav, or the Ratway Vaults late to find unlocked claw doors, disarmed traps, fallen Draugr, and silenced Word Walls left behind by Hrolfrik's advance.</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/trueblood_bleedout_rescue.png" alt="Hrolfrik Storm-Blade and Shield-Company defending and healing a wounded mortal traveler in Follower Bleedout" width="88%">
+  <br>
+  <em><b>Mortal Stakes &amp; Follower Bleedout:</b> Lethal hits clamp you at 1 HP for 22 seconds—survive via Dragonborn, Company, or personal follower rescue under Battlefield Trauma, or trigger Standard Death / Lineage Succession.</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/trueblood_skuldafn_climax.png" alt="Hrolfrik Storm-Blade and a mortal shield-lieutenant before the Skuldafn portal to Sovngarde beneath Odahviing" width="88%">
+  <br>
+  <em><b>Act III Dual Climax:</b> Earn Lieutenant standing (`85+` Worthiness) to ride Odahviing into `Skuldafn01` for Earned Passage, or cross into `Sovngarde01` in spirit through the Legend Ending.</em>
 </p>
 
 ---

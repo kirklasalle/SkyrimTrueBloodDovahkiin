@@ -8,7 +8,11 @@
 - **Zero-Link `SkyrimTrueGaze` Cooperation (`NOV-07`):** Added `TrueGazeBridge` dynamically resolving `TrueGaze.dll` at `kDataLoaded` to drive Hrolfrik cognitive gaze overrides (`Spirit`/`Think`/`Heart`), award `+5 Worthiness` for sustained mutual eye contact, and prioritize rescue during Bleedout.
 - **Full `JsonLite` Config & Graph Parity (`ARCH-02`, `DOC-05`):** Replaced hand-rolled substring JSON scanning with bounded RFC-8259 `JsonLite.hpp`, honoring `actLevelFloors`, `actLevelCeilings`, `temperament`, `telemetryThresholds`, `minimumWorthinessScore`, `worldPos`, `landmarkMarkerFormId`, `recommendedParty`, and `aftermathKey`.
 - **Staggered 2-Beat Readable HUD Rumors & Squad Orders:** Kept `bUseModalRumorDialog=false` as an optional accessibility toggle while staggering crisp two-beat HUD rumor lines (`2.4s` spacing) + automatic Tracker's Ledger archiving, plus `tbdorder <follow|hold|flank|rally>` (`G` hotkey) and wired `ApplyAsymmetricLevel`, `ApplyCompanyAntiBlockingNudge`, and Shout cone-safety evaluation (`CRIT-03`).
-- **Pre-GitHub Security, CI & Hardening Suite (`SEC-01`–`SEC-04`, `CRIT-05`):** Hardened `Manage-TrueBlood.ps1` uninstall path canonicalization, hardened `TrueBloodManager.bat` argument allowlisting, added `.gitignore` exclusions for `backups/`/`dist/`/`logs/` + MIT `LICENSE`, added GitHub Actions CI (`.github/workflows/ci.yml`), added `CoSaveCodec` enum bounds + `WorldClock` `NaN`/`Inf` sanitization, and added `CoSaveAndConfigHardeningTests` (**10/10 CTest suites passing**).
+- **Pre-GitHub Security, CI & Hardening Suite (`SEC-01`–`SEC-05`, `CRIT-01`–`CRIT-11`, `ARCH-01`–`ARCH-05`):**
+  - Co-Save v7 (`'TBDV'`) adds `appliedScaledLevel` persistence to prevent save/reload stat stacking, transactional staging decode, `NaN`/enum/bounds sanitization, and backward-compatible v1–v7 upgrading (`10/10` CTest suites passing).
+  - Hardened climax transit via safe `CenterOnCell("Skuldafn01")` / `CenterOnCell("Sovngarde01")` + epoch-guarded companion moves (removing invalid reference FormIDs), `skyrim_cast<RE::HUDData*>` Word Wall null-check, `_sessionEpoch` deferred task cancellation across quick-loads, `AreActorsInSameSpace` cell isolation, and lock-free `HandleHealthDamage` atomic accumulators + `TryBeginDragonbornFall()`.
+  - Hardened ESL generation (`MGEF` `0x04000A06` `kPainless`, Nord Lydia `TPLT` `0x000A2C8E` for Svenja, canonical `0x00`/`0x01` Bool `CNAM` on `PACK`), allowlist + reparse-point guards in `Manage-TrueBlood.ps1`, pinned `TrueGaze.dll` C ABI v1 validation, `INI`-over-`JSON` config precedence, and dual-job GitHub Actions CI (`standalone-and-esl` + `skse-plugin-build`).
+  - Added comprehensive illustrated [Player Guide](docs/PLAYER_GUIDE.md), [Developer Guide](docs/DEVELOPER_GUIDE.md), [Master Test Checklist](docs/TEST_CHECKLIST.md), 3 new Nordic paintings, and 4 new dark-theme technical SVG diagrams.
 
 ## [1.1.2] - 2026-12-12 (Hotfix — Concise Full-Size Gameplay HUD Notifications)
 ### Changed
@@ -21,13 +25,13 @@
 - **Readable Modal Tavern Rumors (`kTopicEnd` + `bUseModalRumorDialog=true`):** Innkeeper rumors now open in a centered, large-text `RE::MessageBoxMenu` after the voice greeting finishes, with geographically natural Hold phrasing (`"spotted in Whiterun Hold near Riverwood"`).
 - **Transparent Existing-Save Adoption Dialog & Watchtower Window Anchor:** First load of an existing post-Helgen save previews MQ milestones completed vs. remaining quests (`MidSaveAdoptPrompt`) before mutating quests, and anchors Pre-Watchtower adoption to `currentDay` so older exploration saves preserve the Day +2..+4 Watchtower window.
 - **Resting Sandbox Package:** Hrolfrik uses `TBD_Pack_SandboxCurrent1024` during `RestingAtHold` instead of standing static.
-- **3-Session SKSE Log Rotation + Installer Trace Logging:** Rotates `TrueBloodDovahkiin.log` across `.prev1..prev3.log`, logs vanilla MQ snapshot traces, and adds persistent `logs\TrueBloodManager.log`, `install_trace.log`, and menu `[7] View Recent Trace Logs` in [TrueBloodManager.bat](file:///D:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/TrueBloodManager.bat).
+- **3-Session SKSE Log Rotation + Installer Trace Logging:** Rotates `TrueBloodDovahkiin.log` across `.prev1..prev3.log`, logs vanilla MQ snapshot traces, and adds persistent `logs\TrueBloodManager.log`, `install_trace.log`, and menu `[7] View Recent Trace Logs` in [TrueBloodManager.bat](TrueBloodManager.bat).
 
 ## [1.1.0] - 2026-12-12 (Phases 6 & 7 — Any-Save Adoption, Safe Teardown & Managed Installer)
 ### Added
 - **Drop-In Mid-Save Adoption (`SaveStateReconciler`):** Automatically inspects `MQ101`–`MQ306` on first load of any existing `.ess` save and cleanly adopts Pre-Watchtower saves, Mid-Campaign saves (torch-passing remaining quests to Hrolfrik with Veteran Worthiness & preserved existing Shouts), or Post-Alduin saves (interactive `MessageBoxMenu` Epilogue prompt).
 - **Master `bEnabled` Guards & Two-Stage Graceful Teardown (`tbduninstall` / `F10`):** Fixed disable guards across `HudAndWordWallHook` and `VanillaWorldBridge`, added Co-Save v6 vanilla MQ baseline snapshots + silenced Word Wall tracking, and added in-game Clean Uninstall teardown restoring vanilla Main Quest ownership, removing custom books/factions/spells, purging spawned NPCs, and re-enabling silenced Word Walls.
-- **Managed Menu Launcher & Clean Installer ([TrueBloodManager.bat](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/TrueBloodManager.bat) + `scripts/Manage-TrueBlood.ps1`):** Full preflight diagnostics (version/SKSE64/Address Library parity, process-lock check, SHA-256 verification), automatic timestamped `Saves/` + `plugins.txt` backups, manifest-tracked Clean Install / Clean Uninstall, and one-click `skse64_loader.exe` play.
+- **Managed Menu Launcher & Clean Installer ([TrueBloodManager.bat](TrueBloodManager.bat) + `scripts/Manage-TrueBlood.ps1`):** Full preflight diagnostics (version/SKSE64/Address Library parity, process-lock check, SHA-256 verification), automatic timestamped `Saves/` + `plugins.txt` backups, manifest-tracked Clean Install / Clean Uninstall, and one-click `skse64_loader.exe` play.
 - **New Automated Test Suite:** `SaveAdoptionAndUninstallTests` (**9/9 CTest suites passing**).
 
 ## [1.0.0] - 2026-12-12 (Phase 5 — Public Release)
@@ -57,7 +61,7 @@
 
 ## [0.2.0] - 2026-12-11 (Phase 2)
 ### Added
-- Clean-room Python binary plugin builder ([Build-TrueBloodEsl.py](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/scripts/Build-TrueBloodEsl.py)) generating verified `skyrim/Data/TrueBloodDovahkiin.esl` (`0x00000201` ESL-flagged master, zero vanilla edits, zero Papyrus, `TPLT` FaceGen traits).
+- Clean-room Python binary plugin builder ([Build-TrueBloodEsl.py](scripts/Build-TrueBloodEsl.py)) generating verified `skyrim/Data/TrueBloodDovahkiin.esl` (`0x00000201` ESL-flagged master, zero vanilla edits, zero Papyrus, `TPLT` FaceGen traits).
 - `SimulationSeamController` (`src/Core/SimulationSeam.*`) enforcing the 1500-unit (`4500..6000`) Macro/SeamHandoff/Micro hysteresis state machine and `PackageIntent` selection.
 - `PluginForms` (`src/Engine/PluginForms.*`) resolving `.esl` records, Skyrim Shouts, Armor outfits, and verified Tamriel Landmark MapMarkers across all 15 campaign nodes.
 - Physical Nord Dragonborn spawning (`EnsureDragonbornActor`), native `LinkedRef` + `SetRunOncePackage` AI handoff, starter book delivery, and live Scaleform `BookMenu` text injection for *The Dovahkiin Dispatch* and *The Tracker's Ledger*.

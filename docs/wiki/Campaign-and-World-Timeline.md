@@ -8,10 +8,14 @@ The **Dungeon Master (DM)** orchestrates Skyrim's Main Quest as a **15-node livi
 
 ---
 
-## Living-World Campaign Graph
+## Living-World Campaign Graph & Gameplay Loop
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/diagram_campaign_graph.svg" alt="15-Node Campaign Graph and Pacing Diagram" width="920" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/diagram_player_gameplay_loop.svg" alt="End-to-End Player Gameplay and Decision Flowchart" width="920" />
 </p>
 
 ### Key Campaign Beats
@@ -28,7 +32,15 @@ The **Dungeon Master (DM)** orchestrates Skyrim's Main Quest as a **15-node livi
    - The DM advances the timeline in background ticks (`tbdadvance` / `tbdfallback` to step manually in testing) balanced by **asymmetric scaling**: early-game pacing gives the player breathing room to catch up, while unassisted milestones gradually accelerate Alduin's threat.
    - Quests that canonically exclude companions (e.g., *Diplomatic Immunity* infiltration or solo spirit trials) keep you waiting cleanly at the rally point, then brief you afterward via courier dispatches and tavern song/rumor updates (`tbdaftermath`).
 5. **The Skuldafn & Sovngarde Climax:**
-   Culminates in the assault on Skuldafn and Sovngarde (`tbdskuldafn` / `tbdclimax`). Once Alduin falls at Hrolfrik's hand, bards and innkeepers across Skyrim recount the victory and unlock post-climax world-state aftermath.
+   Culminates in the assault on **`Skuldafn01`** and **`Sovngarde01`** (`tbdskuldafn` / `tbdclimax`). Reaching Lieutenant / `85+` Worthiness before Dragonsreach unlocks **Earned Passage** via Odahviing; falling while sworn at Skuldafn in Lineage Mode triggers the spectral **Legend Ending** in Sovngarde; and solo players still receive the Victory Special Edition epilogue.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/trueblood_skuldafn_climax.png" alt="Hrolfrik Storm-Blade and a mortal shield-lieutenant before the Skuldafn portal beneath Odahviing" width="880" />
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/trueblood_dungeon_aftermath.png" alt="Mortal scout walking through cleared Bleak Falls Barrow past open claw doors and silent Word Wall" width="880" />
+</p>
 
 ---
 

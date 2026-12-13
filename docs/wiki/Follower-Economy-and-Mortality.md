@@ -3,7 +3,7 @@
 You do **not** start inside the Dragonborn's warband. **Hrolfrik Storm-Blade** caps his shield company at **4 companions total** and expands his ranks as his fame grows—while rival adventurers compete for every seat.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/trueblood_shield_company.png" alt="Hrolfrik's Shield Company at Whiterun Camp" width="900" />
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/trueblood_shield_company.png" alt="Hrolfrik Storm-Blade towering over his 0->4 Shield-Company at camp" width="900" />
 </p>
 
 ---
@@ -36,14 +36,19 @@ You do **not** start inside the Dragonborn's warband. **Hrolfrik Storm-Blade** c
 
 ## Mortality, Bleedout & Lineage Mode
 
-In **True Blood Dovahkiin**, both **you** and Hrolfrik's **3 NPC rivals** are mortal:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kirklasalle/SkyrimTrueBloodDovahkiin/main/docs/images/trueblood_bleedout_rescue.png" alt="Hrolfrik Storm-Blade and Shield-Company defending a wounded mortal traveler in Follower Bleedout" width="900" />
+</p>
 
-1. **Lethal Hit Interception & Bleedout:** Incoming lethal hits (`Actor::HandleHealthDamage`) drop actors into an active bleedout rescue window rather than silent instant game-over where configured (`tbdbleedout` / `tbdrescue`).
-2. **Rescue Trauma & Recovery:** Surviving a near-death bleedout via squad rescue leaves temporary trauma/injury pressure until rested.
-3. **True Death:** NPC rivals who fall unrescued stay dead, freeing a warband slot permanently and changing later tavern dispatches.
-4. **Lineage Reincarnation Mode (Optional):** When *your* character dies permanently in Lineage Mode (`tbdlineage`), instead of rolling back via quickload, True Blood Dovahkiin performs an **in-save Lineage succession**:
-   - Your fallen hero is recorded in the **Hall of the Fallen** memorial ledger.
-   - Control passes to a new follower stepping onto Skyrim's roads inside the **same live Dragonborn timeline**—preserving Hrolfrik's exact campaign progress, surviving rivals, and world aftermath.
+In **True Blood Dovahkiin**, both **you** and Hrolfrik's **4 NPC rivals** are mortal:
+
+1. **Lethal Hit Interception & Bleedout (`22s` Window):** Incoming lethal hits (`Actor::HandleHealthDamage`) drop the player into a `22`-second Follower Bleedout window clamped at `1 HP` (`tbdbleedout` / `tbdrescue`). If Hrolfrik, a Shield-Company NPC, or your personal vanilla follower is within `600` units and out of combat, they pull you back into the fight.
+2. **Rescue Trauma & Recovery:** Surviving bleedout via rescue applies **Battlefield Trauma** (`TBD_Spell_BleedoutTrauma` `0x01000832` — `-25 HP/Stamina`, painless flags) healing after `1.5` in-game days.
+3. **True Death (`Standard` Mode):** NPC rivals who fall unrescued stay permanently dead, freeing a warband seat, and unrescued player bleedout triggers lethal death.
+4. **Lineage Succession Mode (`tbdlineage`):** When *your* character expires in Lineage Mode, True Blood Dovahkiin performs a non-destructive **in-save Lineage soft-reset** inside the **same live Dragonborn timeline**:
+   - Records your fallen hero in the **Hall of the Fallen** (*Tracker's Ledger*).
+   - Drops a **Fallen Remains chest** storing transferable non-quest gear (**retaining *The Dovahkiin Dispatch* & *The Tracker's Ledger***).
+   - Advances `GameDaysPassed` by `+3.5` days, restores vitals, returns you to **Riverwood**, and opens **`RaceSexMenu`** for a successor while keeping your third-party perk/quest mod progression safe.
 
 ---
 
