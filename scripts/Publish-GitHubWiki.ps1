@@ -9,10 +9,15 @@
 [CmdletBinding()]
 param(
     [string]$RepoUrl = "https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin.wiki.git",
-    [string]$WikiSourceDir = (Join-Path $PSScriptRoot "..\docs\wiki")
+    [string]$WikiSourceDir = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($WikiSourceDir)) {
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $WikiSourceDir = Join-Path $scriptDir "..\docs\wiki"
+}
 
 $resolvedSource = (Resolve-Path $WikiSourceDir).Path
 $wikiFiles = Get-ChildItem -Path $resolvedSource -Filter "*.md" -File
