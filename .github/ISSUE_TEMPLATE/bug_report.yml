@@ -1,0 +1,72 @@
+name: Bug Report
+description: Report a crash, quest sync mismatch, AI regression, or installer issue in True Blood Dovahkiin.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping harden **True Blood Dovahkiin**! Please fill out the details below and attach your SKSE log (`Documents\My Games\Skyrim Special Edition\SKSE\TrueBloodDovahkiin.log`) if possible.
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Skyrim Runtime Version
+      description: Which Skyrim executable and SKSE version are you running?
+      options:
+        - "Skyrim SE / AE 1.6.1170+ (Steam)"
+        - "Skyrim SE / AE 1.7.104.0+"
+        - "Skyrim SE 1.5.97"
+        - "Skyrim VR"
+        - "Standalone CTest / Source Build Only"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: save_type
+    attributes:
+      label: Save Start Mode
+      description: Did you start a fresh character or adopt an existing save mid-campaign?
+      options:
+        - "New Game (Helgen Cart Start)"
+        - "Existing Save (Mid-Save Adoption)"
+        - "Lineage Reincarnation Reset"
+        - "N/A (Build / Installer Issue)"
+    validations:
+      required: true
+
+  - type: input
+    id: mod_version
+    attributes:
+      label: True Blood Dovahkiin Version
+      placeholder: "e.g., v1.2.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the bug, current campaign day/stage, and expected behavior.
+      placeholder: "At the Western Watchtower on Day 3, Hrolfrik..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: How can we reproduce this issue? Include any tbd* console commands run.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Log Output (TrueBloodDovahkiin.log / TrueBloodManager)
+      description: Paste any relevant lines from TrueBloodDovahkiin.log or C:\ProgramData\TrueBloodDovahkiin\logs\.
+      render: text

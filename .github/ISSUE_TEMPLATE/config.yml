@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Wiki & Documentation
+    url: https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/wiki
+    about: Read the 11-page player & developer guide before opening an issue.
+  - name: Discussions & Gameplay Ideas
+    url: https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/discussions
+    about: Ask questions, share playthrough stories, or brainstorm Dragonborn campaign twists.
+  - name: Official Project Website
+    url: https://skyrimtrueblooddovahkiin.com
+    about: Browse themed documentation, campaign overview, and releases.

@@ -1,0 +1,40 @@
+name: Feature Request
+description: Propose a gameplay mechanic, Dungeon Master event, rival follower enhancement, or cross-mod integration.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea for the **Nord Dragonborn campaign**, **0 -> 4 follower economy**, **rumors/notices**, or **SkyrimTrueGaze** integration? Share it below!
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: System Area
+      options:
+        - "Dungeon Master / Campaign Timeline"
+        - "Follower Economy & Mortality / Lineage"
+        - "Skyrim AI / Combat / Doorway Spacing"
+        - "Rumors, Broadsheet & Couriers"
+        - "INI Configuration / Hotkey Panels (F10 / G)"
+        - "SkyrimTrueGaze Cooperation"
+        - "Installer / Tooling (TrueBloodManager.bat)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Gameplay Opportunity
+      description: What player/follower experience are you trying to improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should this work from the player's perspective (and any C++23/INI contracts)?
+    validations:
+      required: true

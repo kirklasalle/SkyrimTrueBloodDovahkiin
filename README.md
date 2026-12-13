@@ -160,6 +160,7 @@ Or run the managed helper & FOMOD release packager:
 
 | Document | Purpose |
 | :--- | :--- |
+| [GitHub Wiki (Online)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/wiki) | Full 11-page player & developer guide ([local Markdown source](docs/wiki/Home.md)). |
 | [Product Requirements Document (PRD)](docs/PRD.md) | Functional & non-functional requirements (`FR-1`–`FR-10`), gameplay loops, and config contracts. |
 | [Software Architecture](docs/ARCHITECTURE.md) | 7-module design, `DMDirective` bus, deferred task execution, hysteresis seam, and Co-Save v6 format. |
 | [Skyrim AI Mastery Guide](docs/SKYRIM_AI_MASTERY.md) | Commanding `TESPackage`, `AIProcess`, `TESCombatStyle`, cone-safety, doorway anti-blocking, & TrueGaze. |
@@ -168,6 +169,7 @@ Or run the managed helper & FOMOD release packager:
 | [Beginner's Walkthrough](docs/WALKTHROUGH_BEGINNERS_GUIDE.md) | Step-by-step setup from standalone tests and DLL compilation to in-game testing & customization. |
 | [Development Roadmap](ROADMAP.md) | Milestone history from Phase 0 through Phase 8 (`v1.2.0`). |
 | [Changelog](CHANGELOG.md) | Detailed release history and verification metrics. |
+| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | Contribution rules, private vulnerability reporting, and community standards. |
 
 ---
 

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "True Blood Dovahkiin (SkyrimTrueBloodDovahkiin)"
+message: "If you reference True Blood Dovahkiin's Dungeon Master architecture, clean-room ESL compiler, or follower-perspective design, please cite this repository."
+type: software
+authors:
+  - family-names: LaSalle
+    given-names: Kirk
+repository-code: "https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin"
+url: "https://skyrimtrueblooddovahkiin.com"
+license: MIT
+version: "1.2.0"
+date-released: "2026-12-13"
+keywords:
+  - skyrim
+  - skse64
+  - commonlibsse-ng
+  - cpp23
+  - game-mod
+  - dungeon-master
+  - living-world
+  - follower-mod
