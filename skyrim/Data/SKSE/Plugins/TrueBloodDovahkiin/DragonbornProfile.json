@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "name": "Hrolfrik Storm-Blade",
+    "race": "Nord",
+    "archetype": "VanguardNord",
+    "combatStyle": "TwoHandedSwordAndShout",
+    "initialLevel": 11,
+    "initialFollowers": 0,
+    "temperament": {
+      "pragmatism": 0.75,
+      "honorBaseline": 0.65,
+      "ruthlessnessBaseline": 0.25,
+      "suspicionOfGlorySeekers": 0.80
+    }
+  },
+  "scaling": {
+    "asymmetricOffset": 8,
+    "actLevelFloors": {
+      "Act1_Awakening": 11,
+      "Act2_Ascent": 20,
+      "Act3_Climax": 32
+    },
+    "actLevelCeilings": {
+      "Act1_Awakening": 24,
+      "Act2_Ascent": 42,
+      "Act3_Climax": 60
+    },
+    "armorProgression": [
+      "IronAndStuddedNord",
+      "SteelPlateVanguard",
+      "NordicCarvedWarlord",
+      "DragonboneDovahkiin"
+    ],
+    "shoutUnlockOrder": [
+      "UnrelentingForce",
+      "WhirlwindSprint",
+      "FireBreath",
+      "BecomeEthereal",
+      "ClearSkies",
+      "Dragonrend",
+      "CallDragon"
+    ]
+  },
+  "organicRecruitment": {
+    "phase0MaxSlots": 0,
+    "phase1MaxSlots": 2,
+    "phase2MaxSlots": 4,
+    "telemetryThresholds": {
+      "aerialDamageForRangedNeed": 180.0,
+      "flankStaggersForVanguardNeed": 5,
+      "potionsBurnedForHealerNeed": 4,
+      "ambushesForScoutNeed": 2
+    },
+    "minimumWorthinessScore": {
+      "slot1": 35.0,
+      "slot2": 45.0,
+      "slot3": 58.0,
+      "slot4": 70.0
+    }
+  }
+}

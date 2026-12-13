@@ -1,0 +1,58 @@
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+  <moduleName>True Blood Dovahkiin</moduleName>
+  <installSteps order="Explicit">
+    <installStep name="Core Files &amp; Gameplay Preset">
+      <optionalFileGroups order="Explicit">
+        <group name="Core Plugin (Required)" type="SelectAll">
+          <plugins order="Explicit">
+            <plugin name="True Blood Dovahkiin SKSE DLL &amp; Thin ESL">
+              <description>Installs TrueBloodDovahkiin.dll (SE 1.5.97 / AE 1.6.x+ / VR), TrueBloodDovahkiin.esl (zero vanilla edits, zero Papyrus), SEQ dialogue startup, voice timing WAVs, and JSON configs.</description>
+              <files>
+                <file source="Data/TrueBloodDovahkiin.esl" destination="TrueBloodDovahkiin.esl" priority="0" />
+                <folder source="Data/SEQ" destination="SEQ" priority="0" />
+                <file source="Data/SKSE/Plugins/TrueBloodDovahkiin.dll" destination="SKSE/Plugins/TrueBloodDovahkiin.dll" priority="0" />
+                <folder source="Data/SKSE/Plugins/TrueBloodDovahkiin" destination="SKSE/Plugins/TrueBloodDovahkiin" priority="0" />
+                <folder source="Data/Sound" destination="Sound" priority="0" />
+              </files>
+              <typeDescriptor>
+                <type name="Required" />
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+
+        <group name="Campaign Rules Preset" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Classic Heroic (Recommended)">
+              <description>Elastic pacing (Day 2-4 Watchtower window + Act-gate rest holds), Standard follower bleedout (reload on true death), and Dragonborn Heroic Retreat (2-4 days wounded recovery).</description>
+              <files>
+                <file source="fomod/presets/ClassicHeroic.ini" destination="SKSE/Plugins/TrueBloodDovahkiin.ini" priority="1" />
+              </files>
+              <typeDescriptor>
+                <type name="Recommended" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Lineage Saga">
+              <description>Mortal bleedout expiry logs your hero in the Hall of the Fallen, drops a Fallen Remains chest preserving non-quest gear, skips 3.5 days, and lets a fresh Level 1 recruit continue the same living world.</description>
+              <files>
+                <file source="fomod/presets/LineageSaga.ini" destination="SKSE/Plugins/TrueBloodDovahkiin.ini" priority="1" />
+              </files>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Hardcore Alduin Crisis">
+              <description>Strict calendar pacing + Hardcore Alduin Escalation: every Dragonborn fall permanently intensifies Alduin's world threat unless checked in Sovngarde.</description>
+              <files>
+                <file source="fomod/presets/HardcoreAlduin.ini" destination="SKSE/Plugins/TrueBloodDovahkiin.ini" priority="1" />
+              </files>
+              <typeDescriptor>
+                <type name="Optional" />
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+  </installSteps>
+</config>

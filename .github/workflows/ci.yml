@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  standalone-and-esl:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Configure standalone CMake preset
+        run: cmake --preset standalone
+
+      - name: Build TrueBloodCore & Test Suites
+        run: cmake --build --preset standalone --config Release
+
+      - name: Run CTest Suite
+        run: ctest --preset standalone --output-on-failure
+
+      - name: Verify Clean-Room ESL / SEQ / WAV Artifacts
+        run: python scripts/Build-TrueBloodEsl.py --verify-only

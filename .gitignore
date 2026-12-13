@@ -1,0 +1,30 @@
+# Build & IDE outputs
+build/
+out/
+bin/
+vcpkg_installed/
+.vs/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+*.log
+*.pdb
+*.ilk
+*.exp
+*.lib
+!extern/**
+
+# Staged binaries (generated on build)
+skyrim/Data/SKSE/Plugins/*.dll
+skyrim/Data/SKSE/Plugins/*.pdb
+
+# User saves, backups, logs, release artifacts, Python cache
+backups/
+dist/
+logs/
+*.ess
+*.skse
+*.zip
+__pycache__/
+*.pyc

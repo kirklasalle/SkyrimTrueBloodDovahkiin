@@ -1,0 +1,7 @@
+<fomod>
+  <Name>True Blood Dovahkiin</Name>
+  <Author>Kirk LaSalle</Author>
+  <Version>1.2.0</Version>
+  <Description>Follower-perspective, native C++23 SKSE Dungeon Master mod for Skyrim SE/AE/VR. You are a mortal adventurer tracking, earning a seat beside, and marching with Skyrim's true Nord Dragonborn through Sovngarde.</Description>
+  <Website>https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin</Website>
+</fomod>

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    { "id": "HelgenExit", "act": "Prologue", "hold": "Falkreath", "travelDays": 0.0, "restHoldDays": 0.0, "recommendedParty": 0, "aftermathKey": "helgen_tracks", "landmarkMarkerFormId": "0x00017780", "worldPos": [18350.4, -79481.0, 9204.4] },
+    { "id": "Riverwood", "act": "Act1_Awakening", "hold": "Whiterun", "travelDays": 0.45, "restHoldDays": 0.25, "recommendedParty": 0, "aftermathKey": "riverwood_rumor", "landmarkMarkerFormId": "0x000162A4", "worldPos": [21941.0, -44792.4, -140.0] },
+    { "id": "BleakFallsBarrow", "act": "Act1_Awakening", "hold": "Whiterun", "travelDays": 0.70, "restHoldDays": 0.0, "recommendedParty": 0, "aftermathKey": "barrow_cleared", "landmarkMarkerFormId": "0x00016232", "worldPos": [1482.5, -41162.3, 5726.5] },
+    { "id": "WhiterunGate", "act": "Act1_Awakening", "hold": "Whiterun", "travelDays": 0.55, "restHoldDays": 0.35, "recommendedParty": 0, "aftermathKey": "dragonsreach_briefing", "landmarkMarkerFormId": "0x00072879", "worldPos": [18312.8, -10665.5, -4590.2] },
+    { "id": "WesternWatchtower", "act": "Act1_Awakening", "hold": "Whiterun", "travelDays": 0.40, "restHoldDays": 1.0, "recommendedParty": 0, "aftermathKey": "mirmulnir_bones", "landmarkMarkerFormId": "0x000DB889", "worldPos": [1659.8, -14699.4, -4832.1] },
+    { "id": "HighHrothgar", "act": "Act2_Ascent", "hold": "Whiterun", "travelDays": 1.20, "restHoldDays": 1.50, "recommendedParty": 2, "aftermathKey": "greybeard_thunder", "landmarkMarkerFormId": "0x00016352", "worldPos": [52070.8, -36267.1, 22569.3] },
+    { "id": "Ustengrav", "act": "Act2_Ascent", "hold": "Hjaalmarch", "travelDays": 1.30, "restHoldDays": 0.50, "recommendedParty": 2, "aftermathKey": "ustengrav_horn", "landmarkMarkerFormId": "0x0001621F", "worldPos": [-23079.8, 88176.7, -13778.2] },
+    { "id": "Kynesgrove", "act": "Act2_Ascent", "hold": "Eastmarch", "travelDays": 1.10, "restHoldDays": 1.00, "recommendedParty": 3, "aftermathKey": "sahloknir_mound", "landmarkMarkerFormId": "0x000177A1", "worldPos": [134946.9, 11395.2, -12199.9] },
+    { "id": "ThalmorEmbassy", "act": "Act2_Ascent", "hold": "Haafingar", "travelDays": 1.40, "restHoldDays": 1.00, "recommendedParty": 3, "aftermathKey": "embassy_alert", "landmarkMarkerFormId": "0x0001635E", "worldPos": [-74344.2, 96470.0, -11512.0] },
+    { "id": "RiftenRatway", "act": "Act2_Ascent", "hold": "The Rift", "travelDays": 1.50, "restHoldDays": 0.75, "recommendedParty": 4, "aftermathKey": "esbern_vault", "landmarkMarkerFormId": "0x00096A46", "worldPos": [173136.9, -90911.7, 11102.4] },
+    { "id": "SkyHavenTemple", "act": "Act3_Climax", "hold": "The Reach", "travelDays": 1.60, "restHoldDays": 2.00, "recommendedParty": 4, "aftermathKey": "alduins_wall", "landmarkMarkerFormId": "0x0001626C", "worldPos": [-132336.8, 6655.9, -7162.8] },
+    { "id": "ThroatOfTheWorld", "act": "Act3_Climax", "hold": "Whiterun", "travelDays": 1.10, "restHoldDays": 1.25, "recommendedParty": 4, "aftermathKey": "dragonrend_duel", "landmarkMarkerFormId": "0x000162C4", "worldPos": [56368.2, -48511.4, 36378.6] },
+    { "id": "DragonsreachTrap", "act": "Act3_Climax", "hold": "Whiterun", "travelDays": 1.00, "restHoldDays": 1.00, "recommendedParty": 4, "aftermathKey": "odahviing_bound", "landmarkMarkerFormId": "0x00072879", "worldPos": [18312.8, -10665.5, -4590.2] },
+    { "id": "Skuldafn", "act": "Act3_Climax", "hold": "Eastmarch", "travelDays": 0.65, "restHoldDays": 0.0, "recommendedParty": 4, "aftermathKey": "skuldafn_portal", "landmarkMarkerFormId": "0x000177A1", "worldPos": [134946.9, 11395.2, -12199.9] },
+    { "id": "Sovngarde", "act": "Epilogue_Victory", "hold": "Sovngarde", "travelDays": 0.45, "restHoldDays": 0.0, "recommendedParty": 4, "aftermathKey": "alduin_vanquished", "landmarkMarkerFormId": "0x000162C4", "worldPos": [56368.2, -48511.4, 36378.6] }
+  ]
+}
