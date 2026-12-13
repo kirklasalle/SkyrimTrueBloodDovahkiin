@@ -1,85 +1,89 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 1140" width="920" height="1140" role="img" aria-labelledby="title desc">
   <title id="title">0 to 4 Telemetry Economy &amp; Dual Mortality Loops</title>
   <desc>Telemetry-driven companion hiring across Torbjorn, Astrid, Bror, and Svenja, plus Two-Stage Player Bleedout (Standard vs Lineage) and Dragonborn Combat Vulnerability.</desc>
   <defs>
     <style>
       .bg { fill: #12151a; }
-      .panel { fill: #191f28; stroke: #364154; stroke-width: 1.5; rx: 10; }
-      .card { fill: #222936; stroke: #4b5a73; stroke-width: 1.2; rx: 6; }
-      .gold { fill: #282216; stroke: #cfa44e; stroke-width: 1.5; rx: 6; }
-      .crimson { fill: #28191b; stroke: #c95959; stroke-width: 1.5; rx: 6; }
-      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 18px; font-weight: 700; fill: #f1e8d6; }
-      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #e3c07b; }
-      .hdr-red { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #ea8686; }
-      .txt { font-family: 'Consolas', monospace; font-size: 11.5px; fill: #dde3ed; }
-      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; fill: #9ba8bd; }
+      .panel { fill: #191f28; stroke: #3b475c; stroke-width: 1.8; rx: 12; }
+      .card { fill: #212835; stroke: #4e5e78; stroke-width: 1.4; rx: 8; }
+      .gold { fill: #292216; stroke: #d6a74f; stroke-width: 1.8; rx: 8; }
+      .crimson { fill: #29191b; stroke: #cf5c5c; stroke-width: 1.8; rx: 8; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 24px; font-weight: 700; fill: #f3ecdd; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14.5px; fill: #a9b6c9; }
+      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 17.5px; font-weight: 700; fill: #ecc575; }
+      .hdr-red { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 17.5px; font-weight: 700; fill: #ef8a8a; }
+      .card-hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 16.5px; font-weight: 700; fill: #f5efe3; }
+      .txt { font-family: 'Consolas', monospace; font-size: 14px; fill: #e3e8f0; }
+      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; fill: #b4c0d4; }
     </style>
   </defs>
 
-  <rect width="1120" height="560" class="bg"/>
-  <text x="28" y="34" class="title">0 -&gt; 4 FOLLOWER TELEMETRY ECONOMY &amp; DUAL MORTALITY SYSTEM</text>
-  <text x="28" y="54" class="muted">4 Competing Mortal NPCs + Player Worthiness Slot-Challenge (+25 Margin) | Vanilla Player Followers Untouched</text>
+  <rect width="920" height="1140" class="bg"/>
+  <text x="28" y="42" class="title">0 -&gt; 4 FOLLOWER TELEMETRY ECONOMY &amp; DUAL MORTALITY</text>
+  <text x="28" y="66" class="subtitle">4 Competing Mortal NPCs + Player Worthiness Slot-Challenge (+25 Margin) | Vanilla Followers Untouched</text>
 
-  <!-- Left: 0 -> 4 Telemetry Roster -->
-  <rect x="28" y="72" width="522" height="460" class="panel"/>
-  <text x="46" y="98" class="hdr">Telemetry-Driven 0 -&gt; 4 Shield-Company (Hard Cap: 4 Followers)</text>
+  <!-- TOP PANEL: 0 -> 4 Telemetry Shield-Company -->
+  <rect x="28" y="88" width="864" height="516" class="panel"/>
+  <text x="48" y="120" class="hdr">PART 1 — TELEMETRY-DRIVEN 0 -&gt; 4 SHIELD-COMPANY (HARD CAP: 4 FOLLOWERS)</text>
 
-  <rect x="46" y="114" width="236" height="86" class="card"/>
-  <text x="58" y="136" class="hdr">Torbjorn Iron-Shield</text>
-  <text x="58" y="154" class="txt">Role: Vanguard (0x000810)</text>
-  <text x="58" y="172" class="muted">Trigger: &gt;= 5 Flank Staggers</text>
-  <text x="58" y="188" class="muted">Nord Melee | Permadeath Active</text>
+  <!-- 2x2 Rival Cards -->
+  <rect x="48" y="138" width="402" height="106" class="card"/>
+  <text x="64" y="166" class="card-hdr">Torbjorn Iron-Shield</text>
+  <text x="64" y="190" class="txt">Role: Vanguard (0x000810) | Base Trust ~57.0</text>
+  <text x="64" y="212" class="muted">Telemetry Trigger: &gt;= 5 Flank Staggers on Hero</text>
+  <text x="64" y="232" class="muted">Nord Melee Two-Handed | Permadeath Active</text>
 
-  <rect x="296" y="114" width="236" height="86" class="card"/>
-  <text x="308" y="136" class="hdr">Astrid Swift-String</text>
-  <text x="308" y="154" class="txt">Role: Ranged (0x000811)</text>
-  <text x="308" y="172" class="muted">Trigger: &gt;= 180 Aerial Dmg</text>
-  <text x="308" y="188" class="muted">Dark Elf Bow | Permadeath Active</text>
+  <rect x="470" y="138" width="402" height="106" class="card"/>
+  <text x="486" y="166" class="card-hdr">Astrid Swift-String</text>
+  <text x="486" y="190" class="txt">Role: Ranged (0x000811) | Base Trust ~57.6</text>
+  <text x="486" y="212" class="muted">Telemetry Trigger: &gt;= 180 Aerial / Dragon Damage</text>
+  <text x="486" y="232" class="muted">Dark Elf Ranger Bow | Permadeath Active</text>
 
-  <rect x="46" y="212" width="236" height="86" class="card"/>
-  <text x="58" y="234" class="hdr">Bror Dawn-Keeper</text>
-  <text x="58" y="252" class="txt">Role: Healer (0x000812)</text>
-  <text x="58" y="270" class="muted">Trigger: &gt;= 4 Potions Burned</text>
-  <text x="58" y="286" class="muted">Imperial Magic | Permadeath</text>
+  <rect x="48" y="258" width="402" height="106" class="card"/>
+  <text x="64" y="286" class="card-hdr">Bror Dawn-Keeper</text>
+  <text x="64" y="310" class="txt">Role: Healer (0x000812) | Base Trust ~54.4</text>
+  <text x="64" y="332" class="muted">Telemetry Trigger: &gt;= 4 Healing Potions Burned</text>
+  <text x="64" y="352" class="muted">Imperial Mystic Support | Permadeath Active</text>
 
-  <rect x="296" y="212" width="236" height="86" class="card"/>
-  <text x="308" y="234" class="hdr">Svenja Trail-Eye</text>
-  <text x="308" y="252" class="txt">Role: Scout (0x000813)</text>
-  <text x="308" y="270" class="muted">Trigger: &gt;= 2 Ambushes</text>
-  <text x="308" y="286" class="muted">Nord Scout | Added in v1.2.0</text>
+  <rect x="470" y="258" width="402" height="106" class="card"/>
+  <text x="486" y="286" class="card-hdr">Svenja Trail-Eye (v1.2.0)</text>
+  <text x="486" y="310" class="txt">Role: Scout (0x000813) | Base Trust ~52.4</text>
+  <text x="486" y="332" class="muted">Telemetry Trigger: &gt;= 2 Ambushes Absorbed</text>
+  <text x="486" y="352" class="muted">Nord Scout Bow | Completes 4-Role Company</text>
 
-  <rect x="46" y="312" width="486" height="104" class="gold"/>
-  <text x="60" y="336" class="hdr">How Player Earns &amp; Defends a Seat</text>
-  <text x="60" y="356" class="txt">Worthiness = Combat + Role Match (+18) + Watchtower (+22) + Intel + TrueGaze (+5)</text>
-  <text x="60" y="376" class="txt">Thresholds: Slot1=35 | Slot2=45 | Slot3=58 | Slot4=70 (Configurable JSON)</text>
-  <text x="60" y="396" class="txt">Full 4/4 Slot-Challenge: Player Worthiness &gt;= Weakest NPC Trust + 25</text>
+  <!-- Worthiness & Slot-Challenge Bar -->
+  <rect x="48" y="378" width="824" height="126" class="gold"/>
+  <text x="64" y="406" class="hdr">How You Earn &amp; Defend a Seat</text>
+  <text x="64" y="432" class="txt">Worthiness = Combat + Role Match (+18) + Watchtower (+22) + Field Intel + TrueGaze (+5)</text>
+  <text x="64" y="458" class="txt">Open Slot Minimums: Slot #1 = 35 | Slot #2 = 45 | Slot #3 = 58 | Slot #4 = 70</text>
+  <text x="64" y="484" class="txt">Full 4/4 Slot-Challenge: Player Worthiness &gt;= Weakest NPC Trust + 25.0 -&gt; Displaces Rival</text>
 
-  <rect x="46" y="428" width="486" height="86" class="card"/>
-  <text x="60" y="450" class="hdr">Discipline &amp; Coexistence</text>
-  <text x="60" y="470" class="txt">- Friendly-Fire Grace: 3 strikes -&gt; Strike 4 dismisses player</text>
-  <text x="60" y="490" class="txt">- Vanilla Followers (CurrentFollowerFaction) remain 100% intact for player</text>
+  <!-- Discipline & Coexistence Bar -->
+  <rect x="48" y="518" width="824" height="68" class="card"/>
+  <text x="64" y="544" class="txt">- Friendly-Fire Discipline: 3-Hit Grace (Strike 4 dismisses player from company)</text>
+  <text x="64" y="568" class="txt">- Personal Vanilla Followers (CurrentFollowerFaction) stay 100% yours &amp; can rescue you</text>
 
-  <!-- Right: Dual Mortality & Vulnerability -->
-  <rect x="570" y="72" width="522" height="460" class="panel"/>
-  <text x="588" y="98" class="hdr-red">No Plot Armor: Mortal Player &amp; Vulnerable Dragonborn</text>
+  <!-- BOTTOM PANEL: Dual Mortality & Vulnerability -->
+  <rect x="28" y="622" width="864" height="492" class="panel"/>
+  <text x="48" y="654" class="hdr-red">PART 2 — NO PLOT ARMOR: MORTAL PLAYER &amp; VULNERABLE DRAGONBORN</text>
 
-  <rect x="588" y="114" width="486" height="196" class="card"/>
-  <text x="604" y="138" class="hdr">Player Two-Stage Mortality (CombatMortalityHook 0x104/0x106)</text>
-  <text x="604" y="160" class="txt">Stage 1 — Follower Bleedout (22s real-time timer via Update hook):</text>
-  <text x="604" y="178" class="muted">  Lethal hit clamps at 1 HP. Allies within 600u &amp; out of combat (Dragonborn,</text>
-  <text x="604" y="194" class="muted">  Company followers, or your vanilla follower) rescue -&gt; Battlefield Trauma (-25 HP/ST).</text>
-  <text x="604" y="218" class="txt">Stage 2A — Standard Mode: Timer expires -&gt; Lethal DoDamage -&gt; Reload</text>
-  <text x="604" y="240" class="txt">Stage 2B — Lineage Mode: Same living world continues seamlessly!</text>
-  <text x="604" y="258" class="muted">  Drops Fallen Memorial chest -&gt; Logs Hall of the Fallen -&gt; Clock +3.5d</text>
-  <text x="604" y="274" class="muted">  Moves Lv.1 recruit to Riverwood -&gt; Opens RaceSexMenu (or Legend Ending at Skuldafn!)</text>
+  <!-- Player Mortality -->
+  <rect x="48" y="672" width="824" height="206" class="card"/>
+  <text x="64" y="700" class="hdr">Player Two-Stage Mortality (CombatMortalityHook 0x104 / 0x106)</text>
+  <text x="64" y="728" class="txt">Stage 1 — Follower Bleedout (22s real-time countdown via Update 0x0AD/0x0AF):</text>
+  <text x="64" y="752" class="muted">  Lethal hit clamps HP at 1. Allies within 600u &amp; out of combat (Hrolfrik, Company NPC,</text>
+  <text x="64" y="772" class="muted">  or personal vanilla follower) rescue you -&gt; Battlefield Trauma (-25 HP/Stamina debuff).</text>
+  <text x="64" y="800" class="txt">Stage 2A — Standard Mode: Timer expires -&gt; Lethal DoDamage -&gt; Reload Save</text>
+  <text x="64" y="824" class="txt">Stage 2B — Lineage Mode: Same living Skyrim timeline continues seamlessly!</text>
+  <text x="64" y="848" class="muted">  Fallen Memorial chest drops -&gt; Logs Hall of the Fallen -&gt; Clock +3.5d -&gt; Lv.1 at Riverwood -&gt; RaceMenu</text>
 
-  <rect x="588" y="324" width="486" height="190" class="crimson"/>
-  <text x="604" y="348" class="hdr-red">Dragonborn Combat Vulnerability (Hrolfrik Hit 0 HP)</text>
-  <text x="604" y="374" class="txt">Default — Heroic Retreat / Wounded Recovery:</text>
-  <text x="604" y="392" class="muted">  Falls back to nearest Hold Inn for 2-4 days convalescence (+1d if alone).</text>
-  <text x="604" y="410" class="muted">  Pauses campaign advance cleanly without soft-locking Skyrim's timeline.</text>
-  <text x="604" y="440" class="txt">Optional — Hardcore Alduin Escalation:</text>
-  <text x="604" y="458" class="muted">  Every fall spikes AlduinThreat (+18% w/ squad, +25% solo), accelerating</text>
-  <text x="604" y="476" class="muted">  ambush cadence &amp; triggering World Crisis State at &gt;= 80% threat.</text>
-  <text x="604" y="496" class="muted">  All casualties &amp; retreats publish urgent Dovahkiin Dispatch notices.</text>
+  <!-- Dragonborn Vulnerability -->
+  <rect x="48" y="892" width="824" height="204" class="crimson"/>
+  <text x="64" y="920" class="hdr-red">Dragonborn Combat Vulnerability (Hrolfrik Drops to 0 HP)</text>
+  <text x="64" y="948" class="txt">Default — Heroic Retreat / Wounded Recovery:</text>
+  <text x="64" y="972" class="muted">  Executes tactical withdrawal to nearest Hold Inn for 2-4 days convalescence (+1d if alone).</text>
+  <text x="64" y="994" class="muted">  Pauses campaign advance cleanly without soft-locking Skyrim's timeline.</text>
+  <text x="64" y="1024" class="txt">Optional — Hardcore Alduin Escalation:</text>
+  <text x="64" y="1048" class="muted">  Each fall spikes AlduinThreat (+18% w/ squad, +25% solo), raises ambush cadence, and</text>
+  <text x="64" y="1070" class="muted">  triggers World Crisis State at &gt;= 80% threat, publishing urgent Dispatch alerts.</text>
 </svg>
