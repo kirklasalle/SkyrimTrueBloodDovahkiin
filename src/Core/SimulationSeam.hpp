@@ -65,6 +65,13 @@ namespace TrueBlood::Core
                                             std::uint32_t a_currentLandmarkFormId,
                                             std::uint32_t a_nextLandmarkFormId) noexcept;
 
+        [[nodiscard]] SeamDecision RefreshPackageIntent(
+            DragonbornStatus a_status,
+            std::uint32_t a_currentNodeIndex,
+            std::uint32_t a_nextNodeIndex,
+            std::uint32_t a_currentLandmarkFormId,
+            std::uint32_t a_nextLandmarkFormId) noexcept;
+
         [[nodiscard]] SimulationTier CurrentTier() const noexcept { return _currentTier; }
         [[nodiscard]] const SeamDecision& LastDecision() const noexcept { return _lastDecision; }
         [[nodiscard]] const SeamTelemetry& Telemetry() const noexcept { return _telemetry; }

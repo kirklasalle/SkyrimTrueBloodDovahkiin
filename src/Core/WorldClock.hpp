@@ -13,6 +13,7 @@ namespace TrueBlood::Core
 
         void MarkHelgenExited(double a_gameDaysPassed) noexcept;
         void MarkNodeEntered(double a_gameDaysPassed) noexcept;
+        void MarkNodeEnteredAt(double a_enteredDay) noexcept;
         void ApplyRestHold(double a_holdDays, PacingMode a_pacingMode) noexcept;
         void AdvanceByDays(double a_deltaDays) noexcept;
 

@@ -45,11 +45,11 @@ namespace TrueBlood::Integrations
 
         [[nodiscard]] bool IsDetected() const noexcept
         {
-            return _detected.load(std::memory_order_relaxed);
+            return _detected.load(std::memory_order_acquire);
         }
         [[nodiscard]] std::uint32_t PackedVersion() const noexcept
         {
-            return _packedVersion.load(std::memory_order_relaxed);
+            return _packedVersion.load(std::memory_order_acquire);
         }
         [[nodiscard]] std::string VersionString() const;
         [[nodiscard]] bool IsHcepConnected() const noexcept;
@@ -63,6 +63,7 @@ namespace TrueBlood::Integrations
         TrueGazeBridge() = default;
 
         using GetVersionFn = std::uint32_t (*)() noexcept;
+        using GetTelemetryStructSizeFn = std::uint32_t (*)() noexcept;
         using IsHcepConnectedFn = bool (*)() noexcept;
         using GetActorGazeFn = bool (*)(std::uint32_t, TrueGazeTelemetry*) noexcept;
         using OverrideActorModeFn = void (*)(std::uint32_t, HcepCognitiveMode, float) noexcept;

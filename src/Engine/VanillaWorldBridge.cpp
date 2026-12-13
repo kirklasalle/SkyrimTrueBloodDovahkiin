@@ -34,6 +34,40 @@ namespace TrueBlood::Engine
             return a_quest && a_quest->IsEnabled() && !a_quest->IsStopped() && !a_quest->IsStopping();
         }
 
+        [[nodiscard]] bool AreActorsInSameSpace(const RE::Actor* a_a,
+                                                const RE::Actor* a_b) noexcept
+        {
+            if (!a_a || !a_b)
+            {
+                return false;
+            }
+            const auto* wsA = a_a->GetWorldspace();
+            const auto* wsB = a_b->GetWorldspace();
+            if (wsA || wsB)
+            {
+                return wsA && wsA == wsB;
+            }
+            const auto* cellA = a_a->GetParentCell();
+            const auto* cellB = a_b->GetParentCell();
+            return cellA && cellA == cellB;
+        }
+
+        [[nodiscard]] bool IsNonHostileMagicSource(RE::FormID a_sourceFormId) noexcept
+        {
+            if (a_sourceFormId == 0u)
+            {
+                return false;
+            }
+            if (const auto* form = RE::TESForm::LookupByID(a_sourceFormId))
+            {
+                if (const auto* magic = form->As<RE::MagicItem>())
+                {
+                    return !magic->IsHostile();
+                }
+            }
+            return false;
+        }
+
         class RumorDismissCallback final : public RE::IMessageBoxCallback
         {
         public:
@@ -252,7 +286,8 @@ namespace TrueBlood::Engine
 
     void VanillaWorldBridge::EnableWorldDragonsAndLiftCivilWar()
     {
-        SuppressPlayerMainQuest();
+        const bool preserveShouts = RuntimeDriver::Get().PreserveExistingPlayerShoutsFast();
+        SuppressUncompletedMainQuests(!preserveShouts);
         UnlockWhiterunGate();
 
         if (auto* gReturned = RE::TESForm::LookupByID<RE::TESGlobal>(kDragonsReturnedGlobalId))
@@ -347,7 +382,7 @@ namespace TrueBlood::Engine
         const auto dbFormId = RuntimeDriver::Get().DragonbornFormId();
         auto* dbActor = dbFormId ? RE::TESForm::LookupByID<RE::Actor>(dbFormId) : nullptr;
         bool dbPresent = false;
-        if (dbActor && !dbActor->IsDead())
+        if (dbActor && !dbActor->IsDead() && AreActorsInSameSpace(dbActor, actor))
         {
             const auto dPos = dbActor->GetPosition();
             const auto kPos = actor->GetPosition();
@@ -403,6 +438,10 @@ namespace TrueBlood::Engine
         // Detect player friendly fire against Dragonborn or any TBD_CompanyFaction companion
         if (causeId == playerId && targetId != playerId)
         {
+            if (IsNonHostileMagicSource(a_event->source))
+            {
+                return RE::BSEventNotifyControl::kContinue;
+            }
             const auto dbId = RuntimeDriver::Get().DragonbornFormId();
             bool isCompanyAlly = (dbId != 0u && targetId == dbId) ||
                                  RuntimeDriver::Get().FindCompanionSlotByRef(targetId).has_value();
@@ -518,10 +557,16 @@ namespace TrueBlood::Engine
             {
                 if (auto* avo = player->AsActorValueOwner())
                 {
-                    avo->SetActorValue(RE::ActorValue::kDragonSouls, 0.0f);
-                    logger::info("[TrueBlood::Soul] Intercepted DragonSoulsGained ({:.1f}) and "
-                                 "kept mortal player souls at 0.",
-                                 a_event->souls);
+                    const float newSouls = driver.PreserveExistingPlayerShoutsFast()
+                                               ? std::max(0.0f, avo->GetActorValue(RE::ActorValue::kDragonSouls) -
+                                                                    a_event->souls)
+                                               : 0.0f;
+                    avo->SetActorValue(RE::ActorValue::kDragonSouls, newSouls);
+                    logger::info("[TrueBlood::Soul] Intercepted DragonSoulsGained ({:.1f}); "
+                                 "player souls={:.1f} (preserveExisting={}).",
+                                 a_event->souls,
+                                 newSouls,
+                                 driver.PreserveExistingPlayerShoutsFast());
                 }
             }
         }
@@ -542,9 +587,14 @@ namespace TrueBlood::Engine
             const auto cellFormId = a_event->cell->GetFormID();
             if (cellFormId != 0u)
             {
+                const auto epoch = driver.SessionEpoch();
                 if (auto* tasks = SKSE::GetTaskInterface())
                 {
-                    tasks->AddTask([cellFormId]() {
+                    tasks->AddTask([cellFormId, epoch]() {
+                        if (epoch != RuntimeDriver::Get().SessionEpoch())
+                        {
+                            return;
+                        }
                         if (auto* cell = RE::TESForm::LookupByID<RE::TESObjectCELL>(cellFormId))
                         {
                             DungeonAftermathApplier::Get().ApplyToLoadedCell(cell);

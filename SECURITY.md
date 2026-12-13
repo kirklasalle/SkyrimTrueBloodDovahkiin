@@ -17,7 +17,7 @@ Only the latest release branch (`main`, currently **v1.2.x**) receives active pa
 
 1. A native C++23 SKSE64 plugin DLL (`TrueBloodDovahkiin.dll`) running inside the *Skyrim Special Edition / Anniversary Edition / VR* process (`SkyrimSE.exe` / `SkyrimVR.exe`).
 2. A lightweight plugin (`TrueBloodDovahkiin.esl`) compiled deterministically via [`scripts/Build-TrueBloodEsl.py`](scripts/Build-TrueBloodEsl.py).
-3. Local Windows deployment helpers (`TrueBloodManager.bat` and [`scripts/Deploy-TrueBlood.ps1`](scripts/Deploy-TrueBlood.ps1)).
+3. Local Windows deployment helpers (`TrueBloodManager.bat` and [`scripts/Manage-TrueBlood.ps1`](scripts/Manage-TrueBlood.ps1)).
 
 Because SKSE DLLs execute native x86-64 code with full user-session privileges and parse external files (INI configuration, JSON/save co-save streams, and cross-mod plugin records), security reports regarding memory safety, save-file corruption, parser edge cases, or installer path handling are treated seriously.
 

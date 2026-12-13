@@ -107,6 +107,10 @@ namespace TrueBlood::Engine
 
             auto* actor = a_ref->As<RE::Actor>();
             const bool isDoor = base && base->Is(RE::FormType::Door);
+            if (isDoor && a_ref->extraList.HasType<RE::ExtraTeleport>())
+            {
+                return RE::BSContainer::ForEachResult::kContinue;
+            }
             const bool isActivator = base && base->Is(RE::FormType::Activator);
             const bool isWordWall = base && base->Is(RE::FormType::WordOfPower);
             bool isHostileNpc = false;
@@ -114,7 +118,7 @@ namespace TrueBlood::Engine
             if (actor)
             {
                 if (actor->IsPlayerRef() || actor->IsDead() || actor->IsEssential() ||
-                    actor->GetFormID() == dbId)
+                    actor->IsProtected() || actor->GetFormID() == dbId)
                 {
                     return RE::BSContainer::ForEachResult::kContinue;
                 }

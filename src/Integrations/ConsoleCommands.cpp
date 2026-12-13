@@ -21,7 +21,8 @@ namespace TrueBlood::Integrations
     namespace
     {
         bool g_installed = false;
-        RE::FxDelegateHandler::CallbackFn* g_originalConsoleExecute{nullptr};
+        RE::FxDelegateHandler::CallbackFn* g_originalExecute{nullptr};
+        RE::FxDelegateHandler::CallbackFn* g_originalExecuteCommand{nullptr};
 
         void ConsolePrint(const char* a_fmt, ...) noexcept
         {
@@ -491,6 +492,7 @@ namespace TrueBlood::Integrations
             {"tbduninstall", &CmdUninstall}
         };
 
+        template <RE::FxDelegateHandler::CallbackFn*& TOriginal>
         void InterceptConsoleExecute(const RE::FxDelegateArgs& a_params)
         {
             if (a_params.GetArgCount() >= 1 && a_params[0].IsString())
@@ -529,9 +531,9 @@ namespace TrueBlood::Integrations
                 }
             }
 
-            if (g_originalConsoleExecute)
+            if (TOriginal)
             {
-                g_originalConsoleExecute(a_params);
+                TOriginal(a_params);
             }
         }
 
@@ -551,11 +553,16 @@ namespace TrueBlood::Integrations
                     return;
                 }
                 const char* name = a_methodName.c_str();
-                if (name &&
-                    (_stricmp(name, "Execute") == 0 || _stricmp(name, "ExecuteCommand") == 0))
+                if (name && _stricmp(name, "Execute") == 0)
                 {
-                    g_originalConsoleExecute = a_method;
-                    _inner->Process(a_methodName, &InterceptConsoleExecute);
+                    g_originalExecute = a_method;
+                    _inner->Process(a_methodName, &InterceptConsoleExecute<g_originalExecute>);
+                    return;
+                }
+                if (name && _stricmp(name, "ExecuteCommand") == 0)
+                {
+                    g_originalExecuteCommand = a_method;
+                    _inner->Process(a_methodName, &InterceptConsoleExecute<g_originalExecuteCommand>);
                     return;
                 }
                 _inner->Process(a_methodName, a_method);
@@ -608,20 +615,26 @@ namespace TrueBlood::Integrations
 
     void ConsoleCommands::LogStatusToLog() noexcept
     {
-        const auto cfg = Engine::RuntimeDriver::Get().GetConfigCopy();
-        const auto st = Engine::RuntimeDriver::Get().SnapshotPersistentState();
-        logger::info("[TrueBlood::Status] v{} | Pacing={} | Mortality={} | Vuln={} | Day={:.2f} | "
-                     "Node={} | DB='{}' Lv.{} ({}) | Roster={}/4 | AlduinThreat={:.1f}%",
-                     TRUEBLOOD_VERSION_STRING,
-                     Core::ToString(cfg.pacingMode),
-                     Core::ToString(cfg.mortalityMode),
-                     Core::ToString(cfg.vulnerabilityMode),
-                     st.clock.gameDaysPassed,
-                     st.currentNodeIndex,
-                     st.dragonborn.name,
-                     st.dragonborn.level,
-                     Core::ToString(st.dragonborn.status),
-                     st.maxUnlockedSlots,
-                     st.alduinThreat.threatPercent);
+        try
+        {
+            const auto cfg = Engine::RuntimeDriver::Get().GetConfigCopy();
+            const auto st = Engine::RuntimeDriver::Get().SnapshotPersistentState();
+            logger::info("[TrueBlood::Status] v{} | Pacing={} | Mortality={} | Vuln={} | Day={:.2f} | "
+                         "Node={} | DB='{}' Lv.{} ({}) | Roster={}/4 | AlduinThreat={:.1f}%",
+                         TRUEBLOOD_VERSION_STRING,
+                         Core::ToString(cfg.pacingMode),
+                         Core::ToString(cfg.mortalityMode),
+                         Core::ToString(cfg.vulnerabilityMode),
+                         st.clock.gameDaysPassed,
+                         st.currentNodeIndex,
+                         st.dragonborn.name,
+                         st.dragonborn.level,
+                         Core::ToString(st.dragonborn.status),
+                         st.maxUnlockedSlots,
+                         st.alduinThreat.threatPercent);
+        }
+        catch (...)
+        {
+        }
     }
 } // namespace TrueBlood::Integrations

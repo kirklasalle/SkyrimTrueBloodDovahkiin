@@ -31,6 +31,7 @@ namespace TrueBlood::Core
                                                              std::uint16_t a_playerLevel)
     {
         _playerName = std::string{a_playerName};
+        _roster.SetPlayerName(a_playerName);
         _playerLevel = a_playerLevel;
         _clock.SyncGameDays(a_gameDaysPassed);
 
@@ -404,6 +405,7 @@ namespace TrueBlood::Core
         }
 
         _playerName = std::string{a_playerName};
+        _roster.SetPlayerName(a_playerName);
         _playerLevel = a_playerLevel;
         _clock.SyncGameDays(a_gameDaysPassed);
 
@@ -625,8 +627,10 @@ namespace TrueBlood::Core
         _silencedWordWallRefIds = a_state.silencedWordWallRefIds;
         _campaign.ImportFromState(a_state);
         _roster.ImportFromState(a_state);
+        _roster.ApplyConfig(_config);
         _mortality.ImportFromState(a_state);
         _intel.ImportFromState(a_state);
+        _lastAutoRecruitNodeIndex = _campaign.CurrentNodeIndex();
     }
 
     void DungeonMaster::ProcessDirectivePostEffects(std::vector<DMDirective>& a_directives)

@@ -10,7 +10,7 @@
 | :--- | :--- |
 | **Skyrim SE / AE / VR** | Verified on Steam SE/AE `1.7.104.0` (CommonLibSSE-NG multi-runtime support for `1.5.97`, `1.6.x`, `1.7.x`, VR). |
 | **SKSE64** | Loader matching your `SkyrimSE.exe` runtime version (`skse64_loader.exe`). |
-| **Address Library** | Matches your runtime (e.g., `versionlib-1-7-104-0.bin` for `1.7.104.0`). |
+| **Address Library** | Matches your runtime (e.g., `versionlib-1-7-104-0.bin` for `1.7.104.0`). **Skyrim VR** also requires *VR Address Library* and *Skyrim VR ESL Support* so `.esl` light masters load cleanly. |
 | **VC++ 2022 Redistributable (x64)** | Standard Windows x64 runtime for native C++23 DLLs. |
 
 No Papyrus frameworks (`MCM`, `SkyUI`, `JContainers`, `PapyrusUtil`) are strictly required, and `TrueBloodDovahkiin.esl` depends **only** on `Skyrim.esm`.
@@ -37,15 +37,15 @@ For Windows users, [`TrueBloodManager.bat`](https://github.com/kirklasalle/Skyri
 
 ### Deployed File Footprint
 
-When installed (`Option [2]` or [`scripts/Deploy-TrueBlood.ps1`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Deploy-TrueBlood.ps1)), the mod places a minimal set of files into your Skyrim `Data\` folder:
+When installed (`Option [2]` or [`scripts/Manage-TrueBlood.ps1`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Manage-TrueBlood.ps1)), the mod places a minimal set of files into your Skyrim `Data\` folder:
 
 - `Data\TrueBloodDovahkiin.esl` — Light plugin (`0x201` / ESL-flagged, zero Papyrus scripts)
 - `Data\SEQ\TrueBloodDovahkiin.seq` — Dialogue start-enabled sequence file
 - `Data\SKSE\Plugins\TrueBloodDovahkiin.dll` — Native C++23 Dungeon Master runtime
 - `Data\SKSE\Plugins\TrueBloodDovahkiin.ini` — User-editable configuration file
-- `Data\Sound\Voice\TrueBloodDovahkiin.esm\...` — Silent dialogue timing placeholders so subtitle lines stay readable
+- `Data\Sound\Voice\TrueBloodDovahkiin.esl\...` — Silent dialogue timing placeholders so subtitle lines stay readable
 
-Installer trace logs and automatic save backups are stored under `C:\ProgramData\TrueBloodDovahkiin\`.
+Installer trace logs and automatic save backups are stored under the repository's `logs\` and `backups\` directories (and `Data\SKSE\Plugins\TrueBloodDovahkiin\install_manifest.json`).
 
 ---
 
@@ -57,7 +57,7 @@ Installer trace logs and automatic save backups are stored under `C:\ProgramData
 2. Ride the prison cart into Helgen and escape normally—nothing breaks the opening sequence.
 3. Once you step into Skyrim (`Riverwood` / `Whiterun`), the **Living-World Campaign** begins at **Day 0–1**:
    - Visit inns (`The Bannered Mare`, `Sleeping Giant Inn`) and ask `"Any word on the Nord Dragonborn?"` to hear live campaign rumors.
-   - Receive or buy the **Courier Broadsheet Ledger** (*Northern Chronicle*) to track Hrolfrik's travel vector.
+   - Receive or read **The Dovahkiin Dispatch** (courier broadsheet) and **The Tracker's Ledger** to track Hrolfrik's travel vector.
    - Intercept the **Western Watchtower dragon attack** around **Days 2–4** to prove yourself under fire.
 
 ### Option B: Existing Mid-Game Save Adoption

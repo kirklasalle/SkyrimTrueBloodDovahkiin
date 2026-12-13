@@ -18,6 +18,24 @@ namespace TrueBlood::Engine
         {
             return std::filesystem::path{"Data"} / "SKSE" / "Plugins";
         }
+
+        [[nodiscard]] bool AreActorsInSameSpace(const RE::Actor* a_a,
+                                                const RE::Actor* a_b) noexcept
+        {
+            if (!a_a || !a_b)
+            {
+                return false;
+            }
+            const auto* wsA = a_a->GetWorldspace();
+            const auto* wsB = a_b->GetWorldspace();
+            if (wsA || wsB)
+            {
+                return wsA && wsA == wsB;
+            }
+            const auto* cellA = a_a->GetParentCell();
+            const auto* cellB = a_b->GetParentCell();
+            return cellA && cellA == cellB;
+        }
     } // namespace
 
     RuntimeDriver& RuntimeDriver::Get()
@@ -31,16 +49,6 @@ namespace TrueBlood::Engine
         std::lock_guard lock(_mutex);
         _config.ResetDefaults();
 
-        const auto iniPath = PluginsRootDir() / "TrueBloodDovahkiin.ini";
-        if (_config.LoadFromIni(iniPath))
-        {
-            logger::info("[TrueBlood] Loaded INI configuration from {}.", iniPath.string());
-        }
-        else
-        {
-            logger::info("[TrueBlood] INI not found at {}; using built-in defaults.", iniPath.string());
-        }
-
         const auto profilePath = PluginsRootDir() / "TrueBloodDovahkiin" / "DragonbornProfile.json";
         if (_config.LoadProfileJson(profilePath))
         {
@@ -48,9 +56,19 @@ namespace TrueBlood::Engine
                          _config.dragonbornName, _config.dragonbornInitialLevel);
         }
 
-        _enabledAtomic.store(_config.enabled, std::memory_order_relaxed);
+        const auto iniPath = PluginsRootDir() / "TrueBloodDovahkiin.ini";
+        if (_config.LoadFromIni(iniPath))
+        {
+            logger::info("[TrueBlood] Loaded INI configuration from {}.", iniPath.string());
+        }
+        else
+        {
+            logger::info("[TrueBlood] INI not found at {}; using built-in/profile defaults.", iniPath.string());
+        }
+
         _dm.SetConfig(_config);
         (void)_dm.ApplyGraphOverrides(PluginsRootDir() / "TrueBloodDovahkiin" / "CampaignGraph.json");
+        SyncFastAtomics();
     }
 
     void RuntimeDriver::SyncFastAtomics() noexcept
@@ -61,11 +79,19 @@ namespace TrueBlood::Engine
         _playerHealthStateAtomic.store(
             static_cast<std::uint8_t>(_dm.Mortality().HealthState()),
             std::memory_order_relaxed);
+        _preserveShoutsAtomic.store(_dm.PreserveExistingPlayerShouts(), std::memory_order_relaxed);
+        _configHotkeyAtomic.store(_config.configPanelHotkey, std::memory_order_relaxed);
+        _squadOrderHotkeyAtomic.store(_config.squadOrderHotkey, std::memory_order_relaxed);
+        if (_dm.Campaign().Dragonborn().status != Core::DragonbornStatus::WoundedConvalescing)
+        {
+            _dragonbornFallInProgress.store(false, std::memory_order_relaxed);
+        }
     }
 
     void RuntimeDriver::ResetSession()
     {
         std::lock_guard lock(_mutex);
+        _sessionEpoch.fetch_add(1u, std::memory_order_acq_rel);
         _dm.Reset(_config);
         (void)_dm.ApplyGraphOverrides(PluginsRootDir() / "TrueBloodDovahkiin" / "CampaignGraph.json");
         _hasTickTime = false;
@@ -75,6 +101,10 @@ namespace TrueBlood::Engine
         _lastDistanceToDragonborn = 50000.0;
         _lastGazeRewardNodeIndex = 0xFFFFFFFFu;
         _coSaveLoadedAtomic.store(false, std::memory_order_relaxed);
+        _pendingAerialDamageTenths.store(0u, std::memory_order_relaxed);
+        _pendingFlankStaggers.store(0u, std::memory_order_relaxed);
+        _pendingPotionBurns.store(0u, std::memory_order_relaxed);
+        _dragonbornFallInProgress.store(false, std::memory_order_relaxed);
         _pendingAdoption = PendingAdoptionSummary{};
         SyncFastAtomics();
         AiMasteryBridge::Get().ResetWatchdogs();
@@ -91,21 +121,24 @@ namespace TrueBlood::Engine
         Core::RuntimeConfig cfgCopy{};
         std::uint32_t dbRefId = 0u;
         std::uint32_t mirmulnirRefId = 0u;
+        std::uint16_t appliedScaledLevel = 0u;
         {
             std::lock_guard lock(_mutex);
             cfgCopy = _config;
             dbRefId = _dm.DragonbornRefFormId();
             mirmulnirRefId = _dm.MirmulnirRefFormId();
+            appliedScaledLevel = _dm.Campaign().Dragonborn().appliedScaledLevel;
         }
 
         std::vector<std::pair<std::uint8_t, std::uint32_t>> boundSlots;
         AiMasteryBridge::Get().ExecuteDirectives(
-            a_directives, a_seam, cfgCopy, dbRefId, mirmulnirRefId, boundSlots);
+            a_directives, a_seam, cfgCopy, dbRefId, mirmulnirRefId, appliedScaledLevel, boundSlots);
 
         {
             std::lock_guard lock(_mutex);
             _dm.SetDragonbornRefFormId(dbRefId);
             _dm.SetMirmulnirRefFormId(mirmulnirRefId);
+            _dm.SetDragonbornAppliedScaledLevel(appliedScaledLevel);
             for (const auto& [slotIdx, compRefId] : boundSlots)
             {
                 _dm.BindCompanionSlotRef(slotIdx, compRefId);
@@ -121,10 +154,16 @@ namespace TrueBlood::Engine
         {
             return;
         }
+        const auto epoch = _sessionEpoch.load(std::memory_order_acquire);
         if (auto* tasks = SKSE::GetTaskInterface())
         {
-            tasks->AddTask([dirs = std::move(a_directives), seam = a_seam]() mutable {
-                RuntimeDriver::Get().DispatchAndCommit(dirs, seam);
+            tasks->AddTask([dirs = std::move(a_directives), seam = a_seam, epoch]() mutable {
+                auto& drv = RuntimeDriver::Get();
+                if (epoch != drv.SessionEpoch())
+                {
+                    return;
+                }
+                drv.DispatchAndCommit(dirs, seam);
             });
             return;
         }
@@ -220,24 +259,40 @@ namespace TrueBlood::Engine
                 {
                     if (auto* dbActor = RE::TESForm::LookupByID<RE::Actor>(dbRefId))
                     {
-                        const auto pPos = player->GetPosition();
-                        const auto dPos = dbActor->GetPosition();
-                        const float dx = pPos.x - dPos.x;
-                        const float dy = pPos.y - dPos.y;
-                        const float dz = pPos.z - dPos.z;
-                        distanceToDb = std::sqrt(dx * dx + dy * dy + dz * dz);
-                        if (distanceToDb < 8000.0 && dbActor->Get3D() != nullptr)
+                        if (AreActorsInSameSpace(player, dbActor))
                         {
-                            bool losArg = false;
-                            hasLos = player->HasLineOfSight(dbActor, losArg);
+                            const auto pPos = player->GetPosition();
+                            const auto dPos = dbActor->GetPosition();
+                            const float dx = pPos.x - dPos.x;
+                            const float dy = pPos.y - dPos.y;
+                            const float dz = pPos.z - dPos.z;
+                            distanceToDb = std::sqrt(dx * dx + dy * dy + dz * dz);
+                            if (distanceToDb < 8000.0 && dbActor->Get3D() != nullptr)
+                            {
+                                bool losArg = false;
+                                hasLos = player->HasLineOfSight(dbActor, losArg);
+                            }
                         }
-                        AiMasteryBridge::Get().UpdateStuckWatchdog(dbActor, elapsedSec);
                     }
                 }
             }
 
+            const std::uint64_t aerialTenths =
+                _pendingAerialDamageTenths.exchange(0u, std::memory_order_relaxed);
+            const std::uint32_t flankStag =
+                _pendingFlankStaggers.exchange(0u, std::memory_order_relaxed);
+            const std::uint32_t potionBurns =
+                _pendingPotionBurns.exchange(0u, std::memory_order_relaxed);
+            if (aerialTenths > 0u || flankStag > 0u || potionBurns > 0u)
+            {
+                auto telDirs = _dm.OnCombatTelemetrySample(
+                    static_cast<double>(aerialTenths) / 10.0, flankStag, potionBurns, 0u);
+                directives.insert(directives.end(), telDirs.begin(), telDirs.end());
+            }
+
             _lastDistanceToDragonborn = distanceToDb;
-            directives = _dm.Tick(daysPassed, elapsedSec, playerLevel, distanceToDb, hasLos);
+            auto tickDirs = _dm.Tick(daysPassed, elapsedSec, playerLevel, distanceToDb, hasLos);
+            directives.insert(directives.end(), tickDirs.begin(), tickDirs.end());
             seam = _dm.Campaign().LastSeamDecision();
             SyncFastAtomics();
 
@@ -256,6 +311,10 @@ namespace TrueBlood::Engine
         AiMasteryBridge::Get().FlushPendingVisualRefreshes();
 
         auto* dbActor = dbRefId ? RE::TESForm::LookupByID<RE::Actor>(dbRefId) : nullptr;
+        if (dbActor)
+        {
+            (void)AiMasteryBridge::Get().UpdateStuckWatchdog(dbActor, elapsedSecCopy);
+        }
         if (inMicroOrSeam && dbActor)
         {
             if (antiBlockEnabled)
@@ -590,6 +649,10 @@ namespace TrueBlood::Engine
                                                     std::uint32_t a_flankStaggers,
                                                     std::uint32_t a_potionsBurned)
     {
+        if (a_aerialDamage <= 0.0 && a_flankStaggers == 0u && a_potionsBurned == 0u)
+        {
+            return;
+        }
         std::vector<Core::DMDirective> directives;
         Core::SeamDecision seam{};
         {
@@ -599,6 +662,34 @@ namespace TrueBlood::Engine
             seam = _dm.Campaign().LastSeamDecision();
         }
         DispatchAndCommitDeferred(std::move(directives), seam);
+    }
+
+    void RuntimeDriver::AccumulateDragonbornTelemetryLockFree(double a_aerialDamage,
+                                                              std::uint32_t a_flankStaggers,
+                                                              std::uint32_t a_potionsBurned) noexcept
+    {
+        if (a_aerialDamage > 0.0)
+        {
+            const auto tenths = static_cast<std::uint64_t>(
+                std::clamp(a_aerialDamage * 10.0, 0.0, 1000000.0));
+            if (tenths > 0u)
+            {
+                _pendingAerialDamageTenths.fetch_add(tenths, std::memory_order_relaxed);
+            }
+        }
+        if (a_flankStaggers > 0u)
+        {
+            _pendingFlankStaggers.fetch_add(a_flankStaggers, std::memory_order_relaxed);
+        }
+        if (a_potionsBurned > 0u)
+        {
+            _pendingPotionBurns.fetch_add(a_potionsBurned, std::memory_order_relaxed);
+        }
+    }
+
+    bool RuntimeDriver::TryBeginDragonbornFall() noexcept
+    {
+        return !_dragonbornFallInProgress.exchange(true, std::memory_order_acq_rel);
     }
 
     void RuntimeDriver::OnWatchtowerHitObserved()
@@ -664,9 +755,17 @@ namespace TrueBlood::Engine
     void RuntimeDriver::RestorePersistentState(const Core::PersistentState& a_state)
     {
         std::lock_guard lock(_mutex);
+        _sessionEpoch.fetch_add(1u, std::memory_order_acq_rel);
         _dm.ImportState(a_state);
         _dm.SetConfig(_config);
         (void)_dm.ApplyGraphOverrides(PluginsRootDir() / "TrueBloodDovahkiin" / "CampaignGraph.json");
+        _lastGazeRewardNodeIndex = 0xFFFFFFFFu;
+        _pendingAerialDamageTenths.store(0u, std::memory_order_relaxed);
+        _pendingFlankStaggers.store(0u, std::memory_order_relaxed);
+        _pendingPotionBurns.store(0u, std::memory_order_relaxed);
+        _dragonbornFallInProgress.store(
+            _dm.Campaign().Dragonborn().status == Core::DragonbornStatus::WoundedConvalescing,
+            std::memory_order_relaxed);
         SyncFastAtomics();
     }
 
@@ -680,8 +779,8 @@ namespace TrueBlood::Engine
     {
         std::lock_guard lock(_mutex);
         _config = a_config;
-        _enabledAtomic.store(_config.enabled, std::memory_order_relaxed);
         _dm.SetConfig(_config);
+        SyncFastAtomics();
     }
 
     bool RuntimeDriver::SaveConfigToIni()
@@ -719,6 +818,12 @@ namespace TrueBlood::Engine
         }
         DispatchAndCommit(directives, seam);
         auto* db = AiMasteryBridge::Get().EnsureDragonbornActor(0u, dbRefId);
+        if (dbRefId != 0u)
+        {
+            std::lock_guard lock(_mutex);
+            _dm.SetDragonbornRefFormId(dbRefId);
+            SyncFastAtomics();
+        }
         return AiMasteryBridge::Get().TravelToSkuldafnWithCompany(db, slotsCopy);
     }
 

@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -81,7 +82,9 @@ namespace TrueBlood::Engine
 
         void ApplyShoutUnlock(RE::Actor* a_actor, Core::ShoutId a_shout);
         void ApplyArmorTier(RE::Actor* a_actor, Core::ArmorTier a_tier);
-        void ApplyHeroLevelScaling(RE::Actor* a_actor, std::uint16_t a_targetLevel);
+        void ApplyHeroLevelScaling(RE::Actor* a_actor,
+                                   std::uint16_t a_targetLevel,
+                                   std::uint16_t& a_inOutAppliedLevel);
         void FlushPendingVisualRefreshes();
         bool ApplyCompanyAntiBlockingNudge(RE::Actor* a_dragonborn,
                                            const std::array<Core::FollowerSlot, 4>& a_slots,
@@ -122,6 +125,7 @@ namespace TrueBlood::Engine
             const Core::RuntimeConfig& a_config,
             std::uint32_t& a_inOutDragonbornRefFormId,
             std::uint32_t& a_inOutMirmulnirRefFormId,
+            std::uint16_t& a_inOutAppliedScaledLevel,
             std::vector<std::pair<std::uint8_t, std::uint32_t>>& a_outBoundSlots);
 
         void ResetWatchdogs();
@@ -138,8 +142,8 @@ namespace TrueBlood::Engine
             bool initialized{false};
         };
 
+        mutable std::mutex _stateMutex;
         std::unordered_map<std::uint32_t, WatchdogEntry> _watchdogs;
-        std::unordered_map<std::uint32_t, std::uint16_t> _appliedHeroLevels;
         std::unordered_set<std::uint32_t> _pendingVisualRefreshIds;
         double _antiBlockCooldownSec{0.0};
     };

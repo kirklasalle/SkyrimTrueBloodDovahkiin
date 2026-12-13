@@ -1,6 +1,7 @@
 #pragma once
 
 #include <charconv>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -59,6 +60,10 @@ namespace TrueBlood::Core
         {
             if (const auto* p = std::get_if<double>(&_data))
             {
+                if (!std::isfinite(*p) || *p < -9007199254740992.0 || *p > 9007199254740992.0)
+                {
+                    return a_fallback;
+                }
                 return static_cast<std::int64_t>(*p);
             }
             return a_fallback;
@@ -101,7 +106,7 @@ namespace TrueBlood::Core
 
             explicit JsonParser(std::string_view a_src) noexcept : _src(a_src) {}
 
-            bool Parse(JsonValue& a_out) noexcept
+            bool Parse(JsonValue& a_out)
             {
                 if (_src.empty() || _src.size() > kMaxBytes)
                 {
@@ -133,7 +138,7 @@ namespace TrueBlood::Core
                 }
             }
 
-            bool ParseValue(JsonValue& a_out, std::size_t a_depth) noexcept
+            bool ParseValue(JsonValue& a_out, std::size_t a_depth)
             {
                 if (a_depth > kMaxDepth)
                 {
@@ -188,7 +193,7 @@ namespace TrueBlood::Core
                 return false;
             }
 
-            bool ParseString(std::string& a_out) noexcept
+            bool ParseString(std::string& a_out)
             {
                 if (_pos >= _src.size() || _src[_pos] != '"')
                 {
@@ -339,7 +344,7 @@ namespace TrueBlood::Core
                 return true;
             }
 
-            bool ParseArray(JsonValue& a_out, std::size_t a_depth) noexcept
+            bool ParseArray(JsonValue& a_out, std::size_t a_depth)
             {
                 ++_pos; // '['
                 JsonValue::Array arr;
@@ -375,7 +380,7 @@ namespace TrueBlood::Core
                 return false;
             }
 
-            bool ParseObject(JsonValue& a_out, std::size_t a_depth) noexcept
+            bool ParseObject(JsonValue& a_out, std::size_t a_depth)
             {
                 ++_pos; // '{'
                 JsonValue::Object obj;

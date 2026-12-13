@@ -194,6 +194,9 @@ namespace TrueBlood::Core
         {
             w.WritePod(a_state.silencedWordWallRefIds[i]);
         }
+
+        // v7: Applied Dragonborn asymmetric scaled level (prevents permanent stat stacking on reload)
+        w.WritePod(a_state.dragonborn.appliedScaledLevel);
         return w.Take();
     }
 
@@ -201,208 +204,235 @@ namespace TrueBlood::Core
                                      PersistentState& a_state,
                                      std::uint32_t a_version) noexcept
     {
-        if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes ||
-            (a_version < 1u || a_version > 6u))
+        try
         {
-            return false;
-        }
-        Reader r(a_bytes);
-        std::uint8_t tierU8 = 0;
-        std::uint8_t armorU8 = 0;
-        std::uint8_t statusU8 = 0;
-        std::uint32_t keyCount = 0;
-
-        if (!r.ReadPod(a_state.clock.gameDaysPassed) ||
-            !r.ReadPod(a_state.clock.helgenExitDay) ||
-            !r.ReadPod(a_state.clock.nodeEnteredDay) ||
-            !r.ReadPod(a_state.clock.restHoldUntilDay) ||
-            !r.ReadBool(a_state.clock.initialized) ||
-            !r.ReadBool(a_state.helgenExited) ||
-            !r.ReadBool(a_state.watchtowerTriggered) ||
-            !r.ReadBool(a_state.watchtowerCompleted) ||
-            !r.ReadBool(a_state.whiterunGateUnlocked) ||
-            !r.ReadBool(a_state.greybeardThunderFired) ||
-            !r.ReadBool(a_state.civilWarGateLifted) ||
-            !r.ReadPod(a_state.currentNodeIndex) ||
-            !r.ReadPod(tierU8))
-        {
-            return false;
-        }
-
-        if (a_version >= 2u)
-        {
-            if (!r.ReadPod(a_state.dragonbornRefFormId))
+            if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes ||
+                (a_version < 1u || a_version > kSerializationVersion))
             {
                 return false;
             }
-        }
-        else
-        {
-            a_state.dragonbornRefFormId = 0;
-        }
+            PersistentState tmp = a_state;
+            Reader r(a_bytes);
+            std::uint8_t tierU8 = 0;
+            std::uint8_t armorU8 = 0;
+            std::uint8_t statusU8 = 0;
+            std::uint32_t keyCount = 0;
 
-        if (a_version >= 3u)
-        {
-            if (!r.ReadPod(a_state.mirmulnirRefFormId) ||
-                !r.ReadPod(a_state.wordsSuppressedCount) ||
-                !r.ReadPod(a_state.soulsRedirectedCount))
+            if (!r.ReadPod(tmp.clock.gameDaysPassed) ||
+                !r.ReadPod(tmp.clock.helgenExitDay) ||
+                !r.ReadPod(tmp.clock.nodeEnteredDay) ||
+                !r.ReadPod(tmp.clock.restHoldUntilDay) ||
+                !r.ReadBool(tmp.clock.initialized) ||
+                !r.ReadBool(tmp.helgenExited) ||
+                !r.ReadBool(tmp.watchtowerTriggered) ||
+                !r.ReadBool(tmp.watchtowerCompleted) ||
+                !r.ReadBool(tmp.whiterunGateUnlocked) ||
+                !r.ReadBool(tmp.greybeardThunderFired) ||
+                !r.ReadBool(tmp.civilWarGateLifted) ||
+                !r.ReadPod(tmp.currentNodeIndex) ||
+                !r.ReadPod(tierU8))
             {
                 return false;
             }
-        }
-        else
-        {
-            a_state.mirmulnirRefFormId = 0;
-            a_state.wordsSuppressedCount = 0;
-            a_state.soulsRedirectedCount = 0;
-        }
 
-        if (!r.ReadString(a_state.dragonborn.name) ||
-            !r.ReadPod(a_state.dragonborn.level) ||
-            !r.ReadPod(armorU8) ||
-            !r.ReadPod(a_state.dragonborn.unlockedShoutsMask) ||
-            !r.ReadPod(a_state.dragonborn.dragonSoulsStored) ||
-            !r.ReadPod(a_state.dragonborn.honorScore) ||
-            !r.ReadPod(a_state.dragonborn.ruthlessnessScore) ||
-            !r.ReadPod(statusU8) ||
-            !r.ReadPod(a_state.dragonborn.convalescenceEndDay) ||
-            !r.ReadPod(a_state.dragonborn.timesFallen) ||
-            !r.ReadPod(a_state.alduinThreat.threatPercent) ||
-            !r.ReadPod(a_state.alduinThreat.escalationEvents) ||
-            !r.ReadBool(a_state.alduinThreat.worldCrisisActive) ||
-            !r.ReadPod(a_state.alduinThreat.ambushCadenceMultiplier) ||
-            !r.ReadPod(keyCount) || keyCount > kMaxVecItems)
-        {
-            return false;
-        }
-
-        if (!IsFiniteNonNeg(a_state.clock.gameDaysPassed) ||
-            !IsFiniteNonNeg(a_state.clock.helgenExitDay) ||
-            !IsFiniteNonNeg(a_state.clock.nodeEnteredDay) ||
-            !IsFiniteNonNeg(a_state.clock.restHoldUntilDay) ||
-            !IsFiniteNonNeg(a_state.dragonborn.honorScore) ||
-            !IsFiniteNonNeg(a_state.dragonborn.ruthlessnessScore) ||
-            !IsFiniteNonNeg(a_state.dragonborn.convalescenceEndDay) ||
-            !IsFiniteNonNeg(a_state.alduinThreat.threatPercent) ||
-            !std::isfinite(a_state.alduinThreat.ambushCadenceMultiplier) ||
-            !TryDecodeEnum(tierU8, static_cast<std::uint8_t>(SimulationTier::Micro), a_state.simulationTier) ||
-            !TryDecodeEnum(armorU8, static_cast<std::uint8_t>(ArmorTier::Dragonbone), a_state.dragonborn.armorTier) ||
-            !TryDecodeEnum(statusU8, static_cast<std::uint8_t>(DragonbornStatus::CampaignComplete), a_state.dragonborn.status))
-        {
-            return false;
-        }
-
-        a_state.clearedAftermathKeys.clear();
-        a_state.clearedAftermathKeys.reserve(keyCount);
-        for (std::uint32_t i = 0; i < keyCount; ++i)
-        {
-            std::string k;
-            if (!r.ReadString(k))
+            if (a_version >= 2u)
             {
-                return false;
-            }
-            a_state.clearedAftermathKeys.push_back(std::move(k));
-        }
-
-        if (a_version >= 5u)
-        {
-            std::uint8_t climaxU8 = 0;
-            std::uint32_t cellCount = 0;
-            if (!r.ReadPod(climaxU8) ||
-                !r.ReadBool(a_state.earnedSkuldafnPassage) ||
-                !r.ReadBool(a_state.legendEndingTriggered) ||
-                !r.ReadPod(a_state.sovngardeVictoryDay) ||
-                !r.ReadPod(cellCount) || cellCount > kMaxVecItems)
-            {
-                return false;
-            }
-            if (!TryDecodeEnum(climaxU8, static_cast<std::uint8_t>(ClimaxOutcome::LegendEnding), a_state.climaxOutcome) ||
-                !IsFiniteNonNeg(a_state.sovngardeVictoryDay))
-            {
-                return false;
-            }
-            a_state.appliedAftermathCellIds.clear();
-            a_state.appliedAftermathCellIds.reserve(cellCount);
-            for (std::uint32_t i = 0; i < cellCount; ++i)
-            {
-                std::uint32_t cid = 0;
-                if (!r.ReadPod(cid))
+                if (!r.ReadPod(tmp.dragonbornRefFormId))
                 {
                     return false;
                 }
-                a_state.appliedAftermathCellIds.push_back(cid);
             }
-        }
-        else
-        {
-            a_state.climaxOutcome = ClimaxOutcome::Undecided;
-            a_state.earnedSkuldafnPassage = false;
-            a_state.legendEndingTriggered = false;
-            a_state.sovngardeVictoryDay = 0.0;
-            a_state.appliedAftermathCellIds.clear();
-        }
+            else
+            {
+                tmp.dragonbornRefFormId = 0;
+            }
 
-        if (a_version >= 6u)
-        {
-            std::uint8_t adoptU8 = 0;
-            std::uint32_t snapCount = 0;
-            std::uint32_t wallRefCount = 0;
-            if (!r.ReadPod(adoptU8) ||
-                !r.ReadBool(a_state.adoptedMidSave) ||
-                !r.ReadBool(a_state.preserveExistingPlayerShouts) ||
-                !r.ReadBool(a_state.uninstallPrepared) ||
-                !r.ReadPod(a_state.baselineNodeIndex) ||
-                !r.ReadPod(snapCount) || snapCount > kMaxVecItems)
+            if (a_version >= 3u)
             {
-                return false;
-            }
-            if (!TryDecodeEnum(adoptU8, static_cast<std::uint8_t>(SaveAdoptionKind::PostAlduinEpilogue), a_state.adoptionKind))
-            {
-                return false;
-            }
-            a_state.baselineVanillaQuests.clear();
-            a_state.baselineVanillaQuests.reserve(snapCount);
-            for (std::uint32_t i = 0; i < snapCount; ++i)
-            {
-                VanillaQuestSnapshot q{};
-                if (!r.ReadPod(q.formId) ||
-                    !r.ReadPod(q.stage) ||
-                    !r.ReadBool(q.wasRunning) ||
-                    !r.ReadBool(q.wasCompleted) ||
-                    !r.ReadBool(q.wasEnabled))
+                if (!r.ReadPod(tmp.mirmulnirRefFormId) ||
+                    !r.ReadPod(tmp.wordsSuppressedCount) ||
+                    !r.ReadPod(tmp.soulsRedirectedCount))
                 {
                     return false;
                 }
-                a_state.baselineVanillaQuests.push_back(q);
+            }
+            else
+            {
+                tmp.mirmulnirRefFormId = 0;
+                tmp.wordsSuppressedCount = 0;
+                tmp.soulsRedirectedCount = 0;
             }
 
-            if (!r.ReadPod(wallRefCount) || wallRefCount > kMaxVecItems)
+            if (!r.ReadString(tmp.dragonborn.name) ||
+                !r.ReadPod(tmp.dragonborn.level) ||
+                !r.ReadPod(armorU8) ||
+                !r.ReadPod(tmp.dragonborn.unlockedShoutsMask) ||
+                !r.ReadPod(tmp.dragonborn.dragonSoulsStored) ||
+                !r.ReadPod(tmp.dragonborn.honorScore) ||
+                !r.ReadPod(tmp.dragonborn.ruthlessnessScore) ||
+                !r.ReadPod(statusU8) ||
+                !r.ReadPod(tmp.dragonborn.convalescenceEndDay) ||
+                !r.ReadPod(tmp.dragonborn.timesFallen) ||
+                !r.ReadPod(tmp.alduinThreat.threatPercent) ||
+                !r.ReadPod(tmp.alduinThreat.escalationEvents) ||
+                !r.ReadBool(tmp.alduinThreat.worldCrisisActive) ||
+                !r.ReadPod(tmp.alduinThreat.ambushCadenceMultiplier) ||
+                !r.ReadPod(keyCount) || keyCount > kMaxVecItems)
             {
                 return false;
             }
-            a_state.silencedWordWallRefIds.clear();
-            a_state.silencedWordWallRefIds.reserve(wallRefCount);
-            for (std::uint32_t i = 0; i < wallRefCount; ++i)
+
+            if (!IsFiniteNonNeg(tmp.clock.gameDaysPassed) ||
+                !IsFiniteNonNeg(tmp.clock.helgenExitDay) ||
+                !IsFiniteNonNeg(tmp.clock.nodeEnteredDay) ||
+                !IsFiniteNonNeg(tmp.clock.restHoldUntilDay) ||
+                !IsFiniteNonNeg(tmp.dragonborn.honorScore) ||
+                !IsFiniteNonNeg(tmp.dragonborn.ruthlessnessScore) ||
+                !IsFiniteNonNeg(tmp.dragonborn.convalescenceEndDay) ||
+                !IsFiniteNonNeg(tmp.alduinThreat.threatPercent) ||
+                !std::isfinite(tmp.alduinThreat.ambushCadenceMultiplier) ||
+                tmp.alduinThreat.ambushCadenceMultiplier <= 0.0 ||
+                !TryDecodeEnum(tierU8, static_cast<std::uint8_t>(SimulationTier::Micro), tmp.simulationTier) ||
+                !TryDecodeEnum(armorU8, static_cast<std::uint8_t>(ArmorTier::Dragonbone), tmp.dragonborn.armorTier) ||
+                !TryDecodeEnum(statusU8, static_cast<std::uint8_t>(DragonbornStatus::CampaignComplete), tmp.dragonborn.status))
             {
-                std::uint32_t wid = 0;
-                if (!r.ReadPod(wid))
+                return false;
+            }
+
+            tmp.clearedAftermathKeys.clear();
+            tmp.clearedAftermathKeys.reserve(keyCount);
+            for (std::uint32_t i = 0; i < keyCount; ++i)
+            {
+                std::string k;
+                if (!r.ReadString(k))
                 {
                     return false;
                 }
-                a_state.silencedWordWallRefIds.push_back(wid);
+                tmp.clearedAftermathKeys.push_back(std::move(k));
             }
+
+            if (a_version >= 5u)
+            {
+                std::uint8_t climaxU8 = 0;
+                std::uint32_t cellCount = 0;
+                if (!r.ReadPod(climaxU8) ||
+                    !r.ReadBool(tmp.earnedSkuldafnPassage) ||
+                    !r.ReadBool(tmp.legendEndingTriggered) ||
+                    !r.ReadPod(tmp.sovngardeVictoryDay) ||
+                    !r.ReadPod(cellCount) || cellCount > kMaxVecItems)
+                {
+                    return false;
+                }
+                if (!TryDecodeEnum(climaxU8, static_cast<std::uint8_t>(ClimaxOutcome::LegendEnding), tmp.climaxOutcome) ||
+                    !IsFiniteNonNeg(tmp.sovngardeVictoryDay))
+                {
+                    return false;
+                }
+                tmp.appliedAftermathCellIds.clear();
+                tmp.appliedAftermathCellIds.reserve(cellCount);
+                for (std::uint32_t i = 0; i < cellCount; ++i)
+                {
+                    std::uint32_t cid = 0;
+                    if (!r.ReadPod(cid))
+                    {
+                        return false;
+                    }
+                    tmp.appliedAftermathCellIds.push_back(cid);
+                }
+            }
+            else
+            {
+                tmp.climaxOutcome = ClimaxOutcome::Undecided;
+                tmp.earnedSkuldafnPassage = false;
+                tmp.legendEndingTriggered = false;
+                tmp.sovngardeVictoryDay = 0.0;
+                tmp.appliedAftermathCellIds.clear();
+            }
+
+            if (a_version >= 6u)
+            {
+                std::uint8_t adoptU8 = 0;
+                std::uint32_t snapCount = 0;
+                std::uint32_t wallRefCount = 0;
+                if (!r.ReadPod(adoptU8) ||
+                    !r.ReadBool(tmp.adoptedMidSave) ||
+                    !r.ReadBool(tmp.preserveExistingPlayerShouts) ||
+                    !r.ReadBool(tmp.uninstallPrepared) ||
+                    !r.ReadPod(tmp.baselineNodeIndex) ||
+                    !r.ReadPod(snapCount) || snapCount > kMaxVecItems)
+                {
+                    return false;
+                }
+                if (!TryDecodeEnum(adoptU8, static_cast<std::uint8_t>(SaveAdoptionKind::PostAlduinEpilogue), tmp.adoptionKind))
+                {
+                    return false;
+                }
+                tmp.baselineVanillaQuests.clear();
+                tmp.baselineVanillaQuests.reserve(snapCount);
+                for (std::uint32_t i = 0; i < snapCount; ++i)
+                {
+                    VanillaQuestSnapshot q{};
+                    if (!r.ReadPod(q.formId) ||
+                        !r.ReadPod(q.stage) ||
+                        !r.ReadBool(q.wasRunning) ||
+                        !r.ReadBool(q.wasCompleted) ||
+                        !r.ReadBool(q.wasEnabled))
+                    {
+                        return false;
+                    }
+                    tmp.baselineVanillaQuests.push_back(q);
+                }
+
+                if (!r.ReadPod(wallRefCount) || wallRefCount > kMaxVecItems)
+                {
+                    return false;
+                }
+                tmp.silencedWordWallRefIds.clear();
+                tmp.silencedWordWallRefIds.reserve(wallRefCount);
+                for (std::uint32_t i = 0; i < wallRefCount; ++i)
+                {
+                    std::uint32_t wid = 0;
+                    if (!r.ReadPod(wid))
+                    {
+                        return false;
+                    }
+                    tmp.silencedWordWallRefIds.push_back(wid);
+                }
+            }
+            else
+            {
+                tmp.adoptionKind = SaveAdoptionKind::FreshNewGame;
+                tmp.adoptedMidSave = false;
+                tmp.preserveExistingPlayerShouts = false;
+                tmp.uninstallPrepared = false;
+                tmp.baselineNodeIndex = 0;
+                tmp.baselineVanillaQuests.clear();
+                tmp.silencedWordWallRefIds.clear();
+            }
+
+            if (a_version >= 7u)
+            {
+                if (!r.ReadPod(tmp.dragonborn.appliedScaledLevel))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                tmp.dragonborn.appliedScaledLevel = tmp.dragonborn.level;
+            }
+
+            if (!r.AtEnd())
+            {
+                return false;
+            }
+            a_state = std::move(tmp);
+            return true;
         }
-        else
+        catch (...)
         {
-            a_state.adoptionKind = SaveAdoptionKind::FreshNewGame;
-            a_state.adoptedMidSave = false;
-            a_state.preserveExistingPlayerShouts = false;
-            a_state.uninstallPrepared = false;
-            a_state.baselineNodeIndex = 0;
-            a_state.baselineVanillaQuests.clear();
-            a_state.silencedWordWallRefIds.clear();
+            return false;
         }
-        return r.AtEnd();
     }
 
     std::vector<std::uint8_t> CoSaveCodec::EncodeRoster(const PersistentState& a_state)
@@ -450,86 +480,100 @@ namespace TrueBlood::Core
                                    PersistentState& a_state,
                                    std::uint32_t a_version) noexcept
     {
-        if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes ||
-            (a_version < 1u || a_version > 6u))
+        try
         {
-            return false;
-        }
-        Reader r(a_bytes);
-        if (!r.ReadPod(a_state.maxUnlockedSlots))
-        {
-            return false;
-        }
-        for (auto& s : a_state.slots)
-        {
-            std::uint8_t roleU8 = 0;
-            if (!r.ReadPod(s.slotIndex) ||
-                !r.ReadBool(s.unlocked) ||
-                !r.ReadBool(s.occupied) ||
-                !r.ReadBool(s.isPlayer) ||
-                !r.ReadBool(s.alive) ||
-                !r.ReadPod(s.actorFormId) ||
-                !r.ReadString(s.name) ||
-                !r.ReadPod(roleU8) ||
-                !r.ReadPod(s.trust) ||
-                !r.ReadPod(s.combatContribution) ||
-                !r.ReadPod(s.injuriesSustained))
+            if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes ||
+                (a_version < 1u || a_version > kSerializationVersion))
             {
                 return false;
             }
-            if (!TryDecodeEnum(roleU8, static_cast<std::uint8_t>(FollowerRole::Scout), s.role) ||
-                !std::isfinite(s.trust) ||
-                !std::isfinite(s.combatContribution))
+            PersistentState tmp = a_state;
+            Reader r(a_bytes);
+            if (!r.ReadPod(tmp.maxUnlockedSlots) || tmp.maxUnlockedSlots > 4u)
             {
                 return false;
             }
-        }
-
-        std::uint8_t standingU8 = 0;
-        std::uint8_t prefRoleU8 = 0;
-        if (!r.ReadPod(a_state.telemetry.aerialDamageTaken) ||
-            !r.ReadPod(a_state.telemetry.flankStaggers) ||
-            !r.ReadPod(a_state.telemetry.potionsBurned) ||
-            !r.ReadPod(a_state.telemetry.ambushCount) ||
-            !r.ReadPod(a_state.telemetry.dragonsSlain) ||
-            !r.ReadPod(a_state.telemetry.battlesSurvivedTogether) ||
-            !r.ReadPod(a_state.playerWorthinessScore) ||
-            !r.ReadPod(standingU8) ||
-            !r.ReadPod(a_state.playerFriendlyFireStrikes) ||
-            !r.ReadBool(a_state.playerBattleWitnessedWatchtower) ||
-            !r.ReadPod(prefRoleU8) ||
-            !r.ReadString(a_state.playerName) ||
-            !r.ReadPod(a_state.playerLevel))
-        {
-            return false;
-        }
-        if (!IsFiniteNonNeg(a_state.telemetry.aerialDamageTaken) ||
-            !std::isfinite(a_state.playerWorthinessScore) ||
-            !TryDecodeEnum(standingU8, static_cast<std::uint8_t>(StandingRank::Lieutenant), a_state.playerStanding) ||
-            !TryDecodeEnum(prefRoleU8, static_cast<std::uint8_t>(FollowerRole::Scout), a_state.playerPreferredRole))
-        {
-            return false;
-        }
-        a_state.fallenNpcCandidates.clear();
-        if (a_version >= 4u)
-        {
-            std::uint32_t deadCount = 0;
-            if (!r.ReadPod(deadCount) || deadCount > kMaxVecItems)
+            for (auto& s : tmp.slots)
             {
-                return false;
-            }
-            a_state.fallenNpcCandidates.reserve(deadCount);
-            for (std::uint32_t i = 0; i < deadCount; ++i)
-            {
-                std::string nm;
-                if (!r.ReadString(nm))
+                std::uint8_t roleU8 = 0;
+                if (!r.ReadPod(s.slotIndex) ||
+                    !r.ReadBool(s.unlocked) ||
+                    !r.ReadBool(s.occupied) ||
+                    !r.ReadBool(s.isPlayer) ||
+                    !r.ReadBool(s.alive) ||
+                    !r.ReadPod(s.actorFormId) ||
+                    !r.ReadString(s.name) ||
+                    !r.ReadPod(roleU8) ||
+                    !r.ReadPod(s.trust) ||
+                    !r.ReadPod(s.combatContribution) ||
+                    !r.ReadPod(s.injuriesSustained))
                 {
                     return false;
                 }
-                a_state.fallenNpcCandidates.push_back(std::move(nm));
+                if (s.slotIndex >= 4u ||
+                    !TryDecodeEnum(roleU8, static_cast<std::uint8_t>(FollowerRole::Scout), s.role) ||
+                    !std::isfinite(s.trust) ||
+                    !std::isfinite(s.combatContribution))
+                {
+                    return false;
+                }
             }
+
+            std::uint8_t standingU8 = 0;
+            std::uint8_t prefRoleU8 = 0;
+            if (!r.ReadPod(tmp.telemetry.aerialDamageTaken) ||
+                !r.ReadPod(tmp.telemetry.flankStaggers) ||
+                !r.ReadPod(tmp.telemetry.potionsBurned) ||
+                !r.ReadPod(tmp.telemetry.ambushCount) ||
+                !r.ReadPod(tmp.telemetry.dragonsSlain) ||
+                !r.ReadPod(tmp.telemetry.battlesSurvivedTogether) ||
+                !r.ReadPod(tmp.playerWorthinessScore) ||
+                !r.ReadPod(standingU8) ||
+                !r.ReadPod(tmp.playerFriendlyFireStrikes) ||
+                !r.ReadBool(tmp.playerBattleWitnessedWatchtower) ||
+                !r.ReadPod(prefRoleU8) ||
+                !r.ReadString(tmp.playerName) ||
+                !r.ReadPod(tmp.playerLevel))
+            {
+                return false;
+            }
+            if (!IsFiniteNonNeg(tmp.telemetry.aerialDamageTaken) ||
+                !std::isfinite(tmp.playerWorthinessScore) ||
+                !TryDecodeEnum(standingU8, static_cast<std::uint8_t>(StandingRank::Lieutenant), tmp.playerStanding) ||
+                !TryDecodeEnum(prefRoleU8, static_cast<std::uint8_t>(FollowerRole::Scout), tmp.playerPreferredRole))
+            {
+                return false;
+            }
+            tmp.fallenNpcCandidates.clear();
+            if (a_version >= 4u)
+            {
+                std::uint32_t deadCount = 0;
+                if (!r.ReadPod(deadCount) || deadCount > kMaxVecItems)
+                {
+                    return false;
+                }
+                tmp.fallenNpcCandidates.reserve(deadCount);
+                for (std::uint32_t i = 0; i < deadCount; ++i)
+                {
+                    std::string nm;
+                    if (!r.ReadString(nm))
+                    {
+                        return false;
+                    }
+                    tmp.fallenNpcCandidates.push_back(std::move(nm));
+                }
+            }
+            if (!r.AtEnd())
+            {
+                return false;
+            }
+            a_state = std::move(tmp);
+            return true;
         }
-        return r.AtEnd();
+        catch (...)
+        {
+            return false;
+        }
     }
 
     std::vector<std::uint8_t> CoSaveCodec::EncodeMortality(const PersistentState& a_state)
@@ -559,52 +603,65 @@ namespace TrueBlood::Core
     bool CoSaveCodec::DecodeMortality(const std::vector<std::uint8_t>& a_bytes,
                                       PersistentState& a_state) noexcept
     {
-        if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes)
+        try
         {
-            return false;
-        }
-        Reader r(a_bytes);
-        std::uint8_t healthU8 = 0;
-        std::uint32_t fallenCount = 0;
-
-        if (!r.ReadPod(healthU8) ||
-            !r.ReadPod(a_state.playerBleedoutRemainingSec) ||
-            !r.ReadPod(a_state.playerInjuryEndDay) ||
-            !r.ReadPod(a_state.playerInjuryStacks) ||
-            !r.ReadPod(fallenCount) || fallenCount > kMaxVecItems)
-        {
-            return false;
-        }
-        if (!TryDecodeEnum(healthU8, static_cast<std::uint8_t>(PlayerHealthState::Dead), a_state.playerHealthState) ||
-            !IsFiniteNonNeg(a_state.playerBleedoutRemainingSec) ||
-            !IsFiniteNonNeg(a_state.playerInjuryEndDay))
-        {
-            return false;
-        }
-
-        a_state.hallOfTheFallen.clear();
-        a_state.hallOfTheFallen.reserve(fallenCount);
-        for (std::uint32_t i = 0; i < fallenCount; ++i)
-        {
-            FallenCharacterRecord rec{};
-            std::uint8_t rankU8 = 0;
-            if (!r.ReadString(rec.characterName) ||
-                !r.ReadString(rec.deathHold) ||
-                !r.ReadString(rec.campaignNodeId) ||
-                !r.ReadPod(rec.diedOnDay) ||
-                !r.ReadPod(rec.levelAtDeath) ||
-                !r.ReadPod(rankU8))
+            if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes)
             {
                 return false;
             }
-            if (!IsFiniteNonNeg(rec.diedOnDay) ||
-                !TryDecodeEnum(rankU8, static_cast<std::uint8_t>(StandingRank::Lieutenant), rec.rankAtDeath))
+            PersistentState tmp = a_state;
+            Reader r(a_bytes);
+            std::uint8_t healthU8 = 0;
+            std::uint32_t fallenCount = 0;
+
+            if (!r.ReadPod(healthU8) ||
+                !r.ReadPod(tmp.playerBleedoutRemainingSec) ||
+                !r.ReadPod(tmp.playerInjuryEndDay) ||
+                !r.ReadPod(tmp.playerInjuryStacks) ||
+                !r.ReadPod(fallenCount) || fallenCount > kMaxVecItems)
             {
                 return false;
             }
-            a_state.hallOfTheFallen.push_back(std::move(rec));
+            if (!TryDecodeEnum(healthU8, static_cast<std::uint8_t>(PlayerHealthState::Dead), tmp.playerHealthState) ||
+                !IsFiniteNonNeg(tmp.playerBleedoutRemainingSec) ||
+                !IsFiniteNonNeg(tmp.playerInjuryEndDay))
+            {
+                return false;
+            }
+
+            tmp.hallOfTheFallen.clear();
+            tmp.hallOfTheFallen.reserve(fallenCount);
+            for (std::uint32_t i = 0; i < fallenCount; ++i)
+            {
+                FallenCharacterRecord rec{};
+                std::uint8_t rankU8 = 0;
+                if (!r.ReadString(rec.characterName) ||
+                    !r.ReadString(rec.deathHold) ||
+                    !r.ReadString(rec.campaignNodeId) ||
+                    !r.ReadPod(rec.diedOnDay) ||
+                    !r.ReadPod(rec.levelAtDeath) ||
+                    !r.ReadPod(rankU8))
+                {
+                    return false;
+                }
+                if (!IsFiniteNonNeg(rec.diedOnDay) ||
+                    !TryDecodeEnum(rankU8, static_cast<std::uint8_t>(StandingRank::Lieutenant), rec.rankAtDeath))
+                {
+                    return false;
+                }
+                tmp.hallOfTheFallen.push_back(std::move(rec));
+            }
+            if (!r.AtEnd())
+            {
+                return false;
+            }
+            a_state = std::move(tmp);
+            return true;
         }
-        return r.AtEnd();
+        catch (...)
+        {
+            return false;
+        }
     }
 
     std::vector<std::uint8_t> CoSaveCodec::EncodeIntel(const PersistentState& a_state)
@@ -656,80 +713,93 @@ namespace TrueBlood::Core
     bool CoSaveCodec::DecodeIntel(const std::vector<std::uint8_t>& a_bytes,
                                   PersistentState& a_state) noexcept
     {
-        if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes)
+        try
         {
-            return false;
-        }
-        Reader r(a_bytes);
-        std::uint32_t dragCount = 0;
-        std::uint32_t wallCount = 0;
-        std::uint32_t ledCount = 0;
-
-        if (!r.ReadPod(a_state.broadsheetIssue) ||
-            !r.ReadString(a_state.latestBroadsheetText) ||
-            !r.ReadPod(dragCount) || dragCount > kMaxVecItems)
-        {
-            return false;
-        }
-
-        a_state.unclaimedDragons.clear();
-        a_state.unclaimedDragons.reserve(dragCount);
-        for (std::uint32_t i = 0; i < dragCount; ++i)
-        {
-            UnclaimedDragonRecord d{};
-            if (!r.ReadString(d.locationHold) ||
-                !r.ReadString(d.dragonName) ||
-                !r.ReadPod(d.slainDay) ||
-                !r.ReadBool(d.reportedToDragonborn) ||
-                !r.ReadBool(d.soulClaimed) ||
-                !IsFiniteNonNeg(d.slainDay))
+            if (a_bytes.empty() || a_bytes.size() > kMaxRecordBytes)
             {
                 return false;
             }
-            a_state.unclaimedDragons.push_back(std::move(d));
-        }
+            PersistentState tmp = a_state;
+            Reader r(a_bytes);
+            std::uint32_t dragCount = 0;
+            std::uint32_t wallCount = 0;
+            std::uint32_t ledCount = 0;
 
-        if (!r.ReadPod(wallCount) || wallCount > kMaxVecItems)
-        {
-            return false;
-        }
-        a_state.wordWallSightings.clear();
-        a_state.wordWallSightings.reserve(wallCount);
-        for (std::uint32_t i = 0; i < wallCount; ++i)
-        {
-            WordWallSighting w{};
-            if (!r.ReadString(w.locationName) ||
-                !r.ReadString(w.hold) ||
-                !r.ReadPod(w.discoveredDay) ||
-                !r.ReadBool(w.reportedToDragonborn) ||
-                !r.ReadBool(w.absorbedByDragonborn) ||
-                !IsFiniteNonNeg(w.discoveredDay))
+            if (!r.ReadPod(tmp.broadsheetIssue) ||
+                !r.ReadString(tmp.latestBroadsheetText) ||
+                !r.ReadPod(dragCount) || dragCount > kMaxVecItems)
             {
                 return false;
             }
-            a_state.wordWallSightings.push_back(std::move(w));
-        }
 
-        if (!r.ReadPod(ledCount) || ledCount > kMaxVecItems)
-        {
-            return false;
-        }
-        a_state.trackersLedger.clear();
-        a_state.trackersLedger.reserve(ledCount);
-        for (std::uint32_t i = 0; i < ledCount; ++i)
-        {
-            LedgerEntry e{};
-            if (!r.ReadPod(e.dayStamp) ||
-                !r.ReadString(e.hold) ||
-                !r.ReadString(e.source) ||
-                !r.ReadString(e.summary) ||
-                !IsFiniteNonNeg(e.dayStamp))
+            tmp.unclaimedDragons.clear();
+            tmp.unclaimedDragons.reserve(dragCount);
+            for (std::uint32_t i = 0; i < dragCount; ++i)
+            {
+                UnclaimedDragonRecord d{};
+                if (!r.ReadString(d.locationHold) ||
+                    !r.ReadString(d.dragonName) ||
+                    !r.ReadPod(d.slainDay) ||
+                    !r.ReadBool(d.reportedToDragonborn) ||
+                    !r.ReadBool(d.soulClaimed) ||
+                    !IsFiniteNonNeg(d.slainDay))
+                {
+                    return false;
+                }
+                tmp.unclaimedDragons.push_back(std::move(d));
+            }
+
+            if (!r.ReadPod(wallCount) || wallCount > kMaxVecItems)
             {
                 return false;
             }
-            a_state.trackersLedger.push_back(std::move(e));
-        }
+            tmp.wordWallSightings.clear();
+            tmp.wordWallSightings.reserve(wallCount);
+            for (std::uint32_t i = 0; i < wallCount; ++i)
+            {
+                WordWallSighting w{};
+                if (!r.ReadString(w.locationName) ||
+                    !r.ReadString(w.hold) ||
+                    !r.ReadPod(w.discoveredDay) ||
+                    !r.ReadBool(w.reportedToDragonborn) ||
+                    !r.ReadBool(w.absorbedByDragonborn) ||
+                    !IsFiniteNonNeg(w.discoveredDay))
+                {
+                    return false;
+                }
+                tmp.wordWallSightings.push_back(std::move(w));
+            }
 
-        return r.AtEnd();
+            if (!r.ReadPod(ledCount) || ledCount > kMaxVecItems)
+            {
+                return false;
+            }
+            tmp.trackersLedger.clear();
+            tmp.trackersLedger.reserve(ledCount);
+            for (std::uint32_t i = 0; i < ledCount; ++i)
+            {
+                LedgerEntry e{};
+                if (!r.ReadPod(e.dayStamp) ||
+                    !r.ReadString(e.hold) ||
+                    !r.ReadString(e.source) ||
+                    !r.ReadString(e.summary) ||
+                    !IsFiniteNonNeg(e.dayStamp))
+                {
+                    return false;
+                }
+                tmp.trackersLedger.push_back(std::move(e));
+            }
+
+            if (!r.AtEnd())
+            {
+                return false;
+            }
+            a_state = std::move(tmp);
+            return true;
+        }
+        catch (...)
+        {
+            return false;
+        }
     }
 } // namespace TrueBlood::Core

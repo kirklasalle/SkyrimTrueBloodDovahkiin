@@ -231,6 +231,7 @@ namespace TrueBlood::Core
     {
         std::string name{"Hrolfrik Storm-Blade"};
         std::uint16_t level{11};
+        std::uint16_t appliedScaledLevel{11};
         ArmorTier armorTier{ArmorTier::IronAndStudded};
         std::uint32_t unlockedShoutsMask{0};
         std::uint32_t dragonSoulsStored{0};

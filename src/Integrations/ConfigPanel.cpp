@@ -299,9 +299,9 @@ namespace TrueBlood::Integrations
             return RE::BSEventNotifyControl::kContinue;
         }
 
-        const auto cfg = Engine::RuntimeDriver::Get().GetConfigCopy();
-        const auto hotkey = cfg.configPanelHotkey;
-        const auto orderHotkey = cfg.squadOrderHotkey;
+        const auto& driver = Engine::RuntimeDriver::Get();
+        const auto hotkey = driver.ConfigPanelHotkeyFast();
+        const auto orderHotkey = driver.SquadOrderHotkeyFast();
         if (hotkey == 0u && orderHotkey == 0u)
         {
             return RE::BSEventNotifyControl::kContinue;
@@ -331,7 +331,7 @@ namespace TrueBlood::Integrations
             }
             if (hotkey != 0u && btn->GetIDCode() == hotkey)
             {
-                ShowPageOnMainThread(Page::Hub);
+                Open(Page::Hub);
                 break;
             }
             if (orderHotkey != 0u && btn->GetIDCode() == orderHotkey)
@@ -340,10 +340,16 @@ namespace TrueBlood::Integrations
                 static constexpr const char* kOrders[4] = {"follow", "hold", "flank", "rally"};
                 const char* chosen = kOrders[s_cycle % 4u];
                 ++s_cycle;
+                const auto epoch = driver.SessionEpoch();
                 if (auto* tasks = SKSE::GetTaskInterface())
                 {
-                    tasks->AddTask([chosen]() {
-                        Engine::RuntimeDriver::Get().IssuePlayerSquadOrder(chosen);
+                    tasks->AddTask([chosen, epoch]() {
+                        auto& drv = Engine::RuntimeDriver::Get();
+                        if (epoch != drv.SessionEpoch())
+                        {
+                            return;
+                        }
+                        drv.IssuePlayerSquadOrder(chosen);
                     });
                 }
                 break;

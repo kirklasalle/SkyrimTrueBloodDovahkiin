@@ -54,6 +54,7 @@ VANILLA_TPLT_STENVAR = 0x000B9983
 VANILLA_TPLT_VORSTAG = 0x000B997F
 VANILLA_TPLT_JENASSA = 0x000B9982
 VANILLA_TPLT_MARCURIO = 0x000B9980
+VANILLA_TPLT_LYDIA = 0x000A2C8E
 
 VANILLA_RACE_NORD = 0x00013746
 VANILLA_RACE_DARK_ELF = 0x00013742
@@ -473,7 +474,7 @@ def build_packages() -> list[bytes]:
             subrec(b"ANAM", zstr("Float")),
             subrec(b"CNAM", bytes.fromhex("00008043")),
             subrec(b"ANAM", zstr("Bool")),
-            subrec(b"CNAM", b"\x3f"),
+            subrec(b"CNAM", b"\x01"),
             subrec(b"ANAM", zstr("Bool")),
             subrec(b"CNAM", b"\x00"),
             subrec(b"ANAM", zstr("Bool")),
@@ -504,7 +505,7 @@ def build_trauma_mgef(form_id: int, edid: str, full_name: str, primary_av: int) 
     # ValueModifier (archetype=0), ConstantEffect (0), Self (0), Detrimental|Recover|NoDuration|NoArea|Painless
     data_152 = struct.pack(
         "<IfIiiIIfIIIIffffIiIIIIiIIIfIfIIIIIIIff",
-        0x00004A06,  # flags: Recover (0x2) | Detrimental (0x4) | NoDuration (0x200) | NoArea (0x800) | Painless (0x4000)
+        0x04000A06,  # flags: Recover (0x2) | Detrimental (0x4) | NoDuration (0x200) | NoArea (0x800) | Painless (1<<26 = 0x04000000)
         0.0,         # baseCost
         0,           # assocItem
         -1,          # magicSkill (None)
@@ -629,8 +630,8 @@ def build_plugin(out_path: Path) -> bytes:
             level=8,
             health_offset=10,
             stamina_offset=30,
-            tplt_id=VANILLA_TPLT_JENASSA,
-            race_id=VANILLA_RACE_DARK_ELF,
+            tplt_id=VANILLA_TPLT_LYDIA,
+            race_id=VANILLA_RACE_NORD,
             class_id=VANILLA_CLASS_COMBAT_RANGER,
             csty_id=VANILLA_CSTY_MISSILE,
             outfit_id=VANILLA_OTFT_STUDDED,
@@ -667,7 +668,7 @@ def build_plugin(out_path: Path) -> bytes:
             level=8,
             health_offset=20,
             stamina_offset=35,
-            tplt_id=VANILLA_TPLT_JENASSA,
+            tplt_id=VANILLA_TPLT_LYDIA,
             race_id=VANILLA_RACE_NORD,
             class_id=VANILLA_CLASS_COMBAT_RANGER,
             csty_id=VANILLA_CSTY_MISSILE,
@@ -781,6 +782,9 @@ def verify_plugin(path: Path) -> None:
                 edid = ""
                 full = ""
                 pack_subtags: set[bytes] = set()
+                last_anam = ""
+                mgef_flags = None
+                npc_tplt = None
                 while sp < len(rbody):
                     st = rbody[sp : sp + 4]
                     sl = struct.unpack_from("<H", rbody, sp + 4)[0]
@@ -795,6 +799,16 @@ def verify_plugin(path: Path) -> None:
                     assert st != b"VMAD", f"Record {edid} must not contain Papyrus VMAD!"
                     if rt == b"PACK":
                         pack_subtags.add(st)
+                        if st == b"ANAM":
+                            last_anam = sd.rstrip(b"\x00").decode("latin1")
+                        elif st == b"CNAM" and last_anam == "Bool":
+                            assert sd in (b"\x00", b"\x01"), (
+                                f"PACK {edid} Bool CNAM must be 0x00 or 0x01, got {sd!r}"
+                            )
+                    if rt == b"MGEF" and st == b"DATA":
+                        mgef_flags = struct.unpack_from("<I", sd, 0)[0]
+                    if rt == b"NPC_" and st == b"TPLT":
+                        npc_tplt = struct.unpack_from("<I", sd, 0)[0]
                     if st == b"EDID":
                         edid = sd.rstrip(b"\x00").decode("latin1")
                     elif st == b"FULL":
@@ -804,6 +818,14 @@ def verify_plugin(path: Path) -> None:
                 if rt == b"PACK":
                     assert b"PKDT" in pack_subtags and b"PKCU" in pack_subtags, (
                         f"PACK {edid} missing PKDT/PKCU structure!"
+                    )
+                if rt == b"MGEF":
+                    assert mgef_flags == 0x04000A06, (
+                        f"MGEF {edid} flags mismatch: 0x{mgef_flags or 0:08X} != 0x04000A06"
+                    )
+                if rt == b"NPC_" and rform == FORM_NPC_CAND_SCOUT:
+                    assert npc_tplt == VANILLA_TPLT_LYDIA, (
+                        f"NPC_ {edid} TPLT mismatch: 0x{npc_tplt or 0:08X} != 0x{VANILLA_TPLT_LYDIA:08X}"
                     )
                 seen_records.append((rt.decode(), rform, edid, full))
         assert p2 == end_pos, f"GRUP size mismatch at {p2} vs {end_pos}"

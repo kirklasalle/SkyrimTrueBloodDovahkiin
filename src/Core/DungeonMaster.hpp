@@ -23,7 +23,11 @@ namespace TrueBlood::Core
         DungeonMaster() = default;
 
         void Reset(const RuntimeConfig& a_config);
-        void SetConfig(const RuntimeConfig& a_config) noexcept { _config = a_config; }
+        void SetConfig(const RuntimeConfig& a_config) noexcept
+        {
+            _config = a_config;
+            _roster.ApplyConfig(_config);
+        }
         [[nodiscard]] const RuntimeConfig& Config() const noexcept { return _config; }
 
         std::vector<DMDirective> OnHelgenExited(double a_gameDaysPassed,
@@ -100,6 +104,10 @@ namespace TrueBlood::Core
 
         [[nodiscard]] std::uint32_t DragonbornRefFormId() const noexcept { return _dragonbornRefFormId; }
         void SetDragonbornRefFormId(std::uint32_t a_formId) noexcept { _dragonbornRefFormId = a_formId; }
+        void SetDragonbornAppliedScaledLevel(std::uint16_t a_level) noexcept
+        {
+            _campaign.MutableDragonborn().appliedScaledLevel = a_level;
+        }
         [[nodiscard]] std::uint32_t MirmulnirRefFormId() const noexcept { return _mirmulnirRefFormId; }
         void SetMirmulnirRefFormId(std::uint32_t a_formId) noexcept { _mirmulnirRefFormId = a_formId; }
         [[nodiscard]] std::uint32_t WordsSuppressedCount() const noexcept { return _wordsSuppressedCount; }

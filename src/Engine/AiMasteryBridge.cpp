@@ -2,6 +2,7 @@
 
 #include "Engine/DungeonAftermathApplier.hpp"
 #include "Engine/PluginForms.hpp"
+#include "Engine/RuntimeDriver.hpp"
 #include "Engine/VanillaWorldBridge.hpp"
 #include "Integrations/TrueGazeBridge.hpp"
 #include "PCH.h"
@@ -131,10 +132,13 @@ namespace TrueBlood::Engine
             snap.assistance = static_cast<std::uint8_t>(baseNpc->GetAssistanceLevel());
         }
 
-        const auto it = _watchdogs.find(snap.formId);
-        if (it != _watchdogs.end())
         {
-            snap.stuckFlagged = it->second.stalledSeconds >= 4.5;
+            std::lock_guard lock(_stateMutex);
+            const auto it = _watchdogs.find(snap.formId);
+            if (it != _watchdogs.end())
+            {
+                snap.stuckFlagged = it->second.stalledSeconds >= 4.5;
+            }
         }
         return snap;
     }
@@ -193,43 +197,48 @@ namespace TrueBlood::Engine
         }
         const auto fid = a_actor->GetFormID();
         const auto pos = a_actor->GetPosition();
-        auto& entry = _watchdogs[fid];
-
-        if (!entry.initialized)
+        bool shouldReeval = false;
         {
+            std::lock_guard lock(_stateMutex);
+            auto& entry = _watchdogs[fid];
+
+            if (!entry.initialized)
+            {
+                entry.lastX = pos.x;
+                entry.lastY = pos.y;
+                entry.lastZ = pos.z;
+                entry.stalledSeconds = 0.0;
+                entry.initialized = true;
+                return false;
+            }
+
+            const float dx = pos.x - entry.lastX;
+            const float dy = pos.y - entry.lastY;
+            const float dz = pos.z - entry.lastZ;
+            const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+
             entry.lastX = pos.x;
             entry.lastY = pos.y;
             entry.lastZ = pos.z;
-            entry.stalledSeconds = 0.0;
-            entry.initialized = true;
-            return false;
-        }
 
-        const float dx = pos.x - entry.lastX;
-        const float dy = pos.y - entry.lastY;
-        const float dz = pos.z - entry.lastZ;
-        const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
-
-        entry.lastX = pos.x;
-        entry.lastY = pos.y;
-        entry.lastZ = pos.z;
-
-        const bool activelyMoving =
-            a_actor->IsInCombat() ||
-            (a_actor->GetActorRuntimeData().currentProcess &&
-             a_actor->GetActorRuntimeData().currentProcess->currentPackage.package != nullptr);
-        if (activelyMoving && dist < 12.0f)
-        {
-            entry.stalledSeconds += a_elapsedSeconds;
-            if (entry.stalledSeconds >= 4.5)
+            const bool activelyMoving =
+                a_actor->IsInCombat() ||
+                (a_actor->GetActorRuntimeData().currentProcess &&
+                 a_actor->GetActorRuntimeData().currentProcess->currentPackage.package != nullptr);
+            if (activelyMoving && dist < 12.0f)
             {
-                a_actor->EvaluatePackage(true, false);
-                return true;
+                entry.stalledSeconds += a_elapsedSeconds;
+                shouldReeval = (entry.stalledSeconds >= 4.5);
+            }
+            else
+            {
+                entry.stalledSeconds = 0.0;
             }
         }
-        else
+        if (shouldReeval)
         {
-            entry.stalledSeconds = 0.0;
+            a_actor->EvaluatePackage(true, false);
+            return true;
         }
         return false;
     }
@@ -373,10 +382,12 @@ namespace TrueBlood::Engine
             if (a_actor->Is3DLoaded() && a_actor->Get3D())
             {
                 a_actor->Update3DModel();
+                std::lock_guard lock(_stateMutex);
                 _pendingVisualRefreshIds.erase(a_actor->GetFormID());
             }
             else
             {
+                std::lock_guard lock(_stateMutex);
                 _pendingVisualRefreshIds.insert(a_actor->GetFormID());
             }
             logger::info("[TrueBlood::AI] Updated Dragonborn outfit tier -> '{}' ({:#x}, 3dLoaded={}).",
@@ -384,17 +395,17 @@ namespace TrueBlood::Engine
         }
     }
 
-    void AiMasteryBridge::ApplyHeroLevelScaling(RE::Actor* a_actor, std::uint16_t a_targetLevel)
+    void AiMasteryBridge::ApplyHeroLevelScaling(RE::Actor* a_actor,
+                                                std::uint16_t a_targetLevel,
+                                                std::uint16_t& a_inOutAppliedLevel)
     {
         if (!a_actor || a_actor->IsDead() || a_targetLevel == 0u)
         {
             return;
         }
         const auto fid = a_actor->GetFormID();
-        const auto baseLv = a_actor->GetLevel();
-        auto it = _appliedHeroLevels.find(fid);
         const std::uint16_t currentApplied =
-            (it != _appliedHeroLevels.end()) ? it->second : baseLv;
+            (a_inOutAppliedLevel > 0u) ? a_inOutAppliedLevel : a_actor->GetLevel();
         if (a_targetLevel <= currentApplied)
         {
             return;
@@ -413,26 +424,28 @@ namespace TrueBlood::Engine
                                levelDelta * 6.0f);
             avo->RestoreActorValue(RE::ActorValue::kHealth, levelDelta * 12.0f);
         }
-        _appliedHeroLevels[fid] = a_targetLevel;
+        a_inOutAppliedLevel = a_targetLevel;
         logger::info("[TrueBlood::Scaling] Scaled Dragonborn ref={:#x} to Lv.{} (+{} levels).",
                      fid, a_targetLevel, static_cast<unsigned>(a_targetLevel - currentApplied));
     }
 
     void AiMasteryBridge::FlushPendingVisualRefreshes()
     {
-        for (auto it = _pendingVisualRefreshIds.begin(); it != _pendingVisualRefreshIds.end();)
+        std::vector<std::uint32_t> readyIds;
         {
-            if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(*it);
+            std::lock_guard lock(_stateMutex);
+            readyIds.assign(_pendingVisualRefreshIds.begin(), _pendingVisualRefreshIds.end());
+        }
+        for (const auto fid : readyIds)
+        {
+            if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(fid);
                 actor && actor->Is3DLoaded() && actor->Get3D() && !actor->IsInCombat())
             {
                 actor->Update3DModel();
                 logger::debug("[TrueBlood::AI] Flushed deferred Update3DModel for loaded actor {:#x}.",
-                              *it);
-                it = _pendingVisualRefreshIds.erase(it);
-            }
-            else
-            {
-                ++it;
+                              fid);
+                std::lock_guard lock(_stateMutex);
+                _pendingVisualRefreshIds.erase(fid);
             }
         }
     }
@@ -442,13 +455,16 @@ namespace TrueBlood::Engine
         const std::array<Core::FollowerSlot, 4>& a_slots,
         double a_elapsedSeconds)
     {
-        if (a_elapsedSeconds > 0.0)
         {
-            _antiBlockCooldownSec = std::max(0.0, _antiBlockCooldownSec - a_elapsedSeconds);
-        }
-        if (_antiBlockCooldownSec > 0.0)
-        {
-            return false;
+            std::lock_guard lock(_stateMutex);
+            if (a_elapsedSeconds > 0.0)
+            {
+                _antiBlockCooldownSec = std::max(0.0, _antiBlockCooldownSec - a_elapsedSeconds);
+            }
+            if (_antiBlockCooldownSec > 0.0)
+            {
+                return false;
+            }
         }
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player || player->IsInCombat())
@@ -480,7 +496,10 @@ namespace TrueBlood::Engine
             {
                 a_ally->MoveToNearestNavmesh(110.0f);
                 a_ally->EvaluatePackage(true, false);
-                _antiBlockCooldownSec = 2.0;
+                {
+                    std::lock_guard lock(_stateMutex);
+                    _antiBlockCooldownSec = 2.0;
+                }
                 logger::debug("[TrueBlood::AI] Anti-blocking nudge applied to '{}' ({:#x}).",
                               a_ally->GetName() ? a_ally->GetName() : "Ally",
                               a_ally->GetFormID());
@@ -521,7 +540,7 @@ namespace TrueBlood::Engine
         }
         else if (a_order == "flank" || a_order == "Ranged" || a_order == "Scout")
         {
-            intent = Core::PackageIntent::TravelToNode;
+            intent = Core::PackageIntent::SandboxCurrent;
             hud = "Company Order: Spread & Flank!";
         }
 
@@ -901,10 +920,16 @@ namespace TrueBlood::Engine
                 const std::string label = "Fallen Remains: " + a_fallenName;
                 (void)spawned->SetDisplayName(label.c_str(), true);
 
+                auto* dispatchBook = PluginForms::Get().DispatchBook();
+                auto* ledgerBook = PluginForms::Get().LedgerBook();
                 auto inv = player->GetInventory();
                 for (auto& [obj, entry] : inv)
                 {
                     if (!obj || entry.first <= 0)
+                    {
+                        continue;
+                    }
+                    if (obj == dispatchBook || obj == ledgerBook)
                     {
                         continue;
                     }
@@ -979,18 +1004,30 @@ namespace TrueBlood::Engine
             player->ApplyEffectShader(absorb, 8.0f, nullptr, true);
         }
 
-        auto* db = EnsureDragonbornActor(0u, a_inOutDragonbornRefFormId);
-        if (auto* sovMarker = PluginForms::LookupSovngardeMarker())
+        (void)EnsureDragonbornActor(0u, a_inOutDragonbornRefFormId);
+        const std::uint32_t dbRefId = a_inOutDragonbornRefFormId;
+        const auto epoch = RuntimeDriver::Get().SessionEpoch();
+        const bool movedCell = player->CenterOnCell("Sovngarde01");
+        if (movedCell)
         {
-            player->MoveTo(sovMarker);
-            player->MoveToNearestNavmesh(0.0f);
-            if (db)
+            if (auto* tasks = SKSE::GetTaskInterface())
             {
-                db->MoveTo(sovMarker);
-                db->MoveToNearestNavmesh(0.0f);
+                tasks->AddTask([dbRefId, epoch]() {
+                    if (epoch != RuntimeDriver::Get().SessionEpoch())
+                    {
+                        return;
+                    }
+                    auto* p = RE::PlayerCharacter::GetSingleton();
+                    auto* db = dbRefId ? RE::TESForm::LookupByID<RE::Actor>(dbRefId) : nullptr;
+                    if (p && db)
+                    {
+                        db->MoveTo(p);
+                        db->MoveToNearestNavmesh(0.0f);
+                    }
+                });
             }
         }
-        else if (db)
+        else if (auto* db = dbRefId ? RE::TESForm::LookupByID<RE::Actor>(dbRefId) : nullptr)
         {
             player->MoveTo(db);
             player->MoveToNearestNavmesh(0.0f);
@@ -1004,32 +1041,44 @@ namespace TrueBlood::Engine
                                                      const std::array<Core::FollowerSlot, 4>& a_slots)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
-        auto* skuldafnMarker = PluginForms::LookupSkuldafnMarker();
-        if (!player || !skuldafnMarker)
+        if (!player || !player->CenterOnCell("Skuldafn01"))
         {
             RE::SendHUDMessage::ShowHUDMessage(
                 "Odahviing circles above, ready to carry the company toward Skuldafn.");
             return false;
         }
 
-        if (a_dragonborn)
+        const std::uint32_t dbRefId = a_dragonborn ? a_dragonborn->GetFormID() : 0u;
+        const auto epoch = RuntimeDriver::Get().SessionEpoch();
+        if (auto* tasks = SKSE::GetTaskInterface())
         {
-            a_dragonborn->MoveTo(skuldafnMarker);
-            a_dragonborn->MoveToNearestNavmesh(0.0f);
-        }
-        player->MoveTo(skuldafnMarker);
-        player->MoveToNearestNavmesh(0.0f);
-
-        for (const auto& slot : a_slots)
-        {
-            if (slot.occupied && !slot.isPlayer && slot.alive && slot.actorFormId != 0u)
-            {
-                if (auto* comp = RE::TESForm::LookupByID<RE::Actor>(slot.actorFormId))
+            tasks->AddTask([dbRefId, slots = a_slots, epoch]() {
+                if (epoch != RuntimeDriver::Get().SessionEpoch())
                 {
-                    comp->MoveTo(skuldafnMarker);
-                    comp->MoveToNearestNavmesh(0.0f);
+                    return;
                 }
-            }
+                auto* p = RE::PlayerCharacter::GetSingleton();
+                if (!p)
+                {
+                    return;
+                }
+                if (auto* db = dbRefId ? RE::TESForm::LookupByID<RE::Actor>(dbRefId) : nullptr)
+                {
+                    db->MoveTo(p);
+                    db->MoveToNearestNavmesh(0.0f);
+                }
+                for (const auto& slot : slots)
+                {
+                    if (slot.occupied && !slot.isPlayer && slot.alive && slot.actorFormId != 0u)
+                    {
+                        if (auto* comp = RE::TESForm::LookupByID<RE::Actor>(slot.actorFormId))
+                        {
+                            comp->MoveTo(p);
+                            comp->MoveToNearestNavmesh(0.0f);
+                        }
+                    }
+                }
+            });
         }
 
         RE::SendHUDMessage::ShowHUDMessage(
@@ -1128,6 +1177,7 @@ namespace TrueBlood::Engine
         const Core::RuntimeConfig& a_config,
         std::uint32_t& a_inOutDragonbornRefFormId,
         std::uint32_t& a_inOutMirmulnirRefFormId,
+        std::uint16_t& a_inOutAppliedScaledLevel,
         std::vector<std::pair<std::uint8_t, std::uint32_t>>& a_outBoundSlots)
     {
         for (const auto& d : a_directives)
@@ -1162,7 +1212,8 @@ namespace TrueBlood::Engine
             case Core::DirectiveType::ApplyAsymmetricLevel:
             {
                 auto* db = EnsureDragonbornActor(0u, a_inOutDragonbornRefFormId);
-                ApplyHeroLevelScaling(db, static_cast<std::uint16_t>(d.numericValue));
+                ApplyHeroLevelScaling(
+                    db, static_cast<std::uint16_t>(d.numericValue), a_inOutAppliedScaledLevel);
                 break;
             }
 
@@ -1202,7 +1253,18 @@ namespace TrueBlood::Engine
             case Core::DirectiveType::RecruitFollower:
             {
                 const auto baseLocalId = static_cast<std::uint32_t>(d.scalarValue);
-                if (baseLocalId != 0u && d.numericValue >= 1u && d.numericValue <= 4u)
+                if (baseLocalId == 0u)
+                {
+                    if (auto* player = RE::PlayerCharacter::GetSingleton())
+                    {
+                        if (auto* fac = PluginForms::Get().CompanyFaction();
+                            fac && !player->IsInFaction(fac))
+                        {
+                            player->AddToFaction(fac, 0);
+                        }
+                    }
+                }
+                else if (d.numericValue >= 1u && d.numericValue <= 4u)
                 {
                     auto& forms = PluginForms::Get();
                     RE::TESNPC* npcBase = nullptr;
@@ -1356,7 +1418,6 @@ namespace TrueBlood::Engine
             }
 
             case Core::DirectiveType::EscalateAlduinThreat:
-            case Core::DirectiveType::DismissFollower:
                 if (a_config.enableTrueGazeCooperation && a_inOutDragonbornRefFormId != 0u)
                 {
                     Integrations::TrueGazeBridge::Get().OverrideActorMode(
@@ -1365,6 +1426,43 @@ namespace TrueBlood::Engine
                 RE::SendHUDMessage::ShowHUDMessage(d.detail.c_str());
                 logger::info("[TrueBlood::DM] [{}] {}", d.targetId, d.detail);
                 break;
+
+            case Core::DirectiveType::DismissFollower:
+            {
+                const auto dismissedRefId = static_cast<std::uint32_t>(d.scalarValue);
+                if (dismissedRefId == 0x14u)
+                {
+                    if (auto* player = RE::PlayerCharacter::GetSingleton())
+                    {
+                        if (auto* fac = PluginForms::Get().CompanyFaction();
+                            fac && player->IsInFaction(fac))
+                        {
+                            player->RemoveFromFaction(fac);
+                        }
+                    }
+                }
+                else if (dismissedRefId != 0u)
+                {
+                    if (auto* comp = RE::TESForm::LookupByID<RE::Actor>(dismissedRefId))
+                    {
+                        if (auto* fac = PluginForms::Get().CompanyFaction();
+                            fac && comp->IsInFaction(fac))
+                        {
+                            comp->RemoveFromFaction(fac);
+                        }
+                        comp->extraList.SetLinkedRef(nullptr, nullptr);
+                        (void)ApplyNativePackage(comp, nullptr, Core::PackageIntent::SandboxCurrent);
+                    }
+                }
+                if (a_config.enableTrueGazeCooperation && a_inOutDragonbornRefFormId != 0u)
+                {
+                    Integrations::TrueGazeBridge::Get().OverrideActorMode(
+                        a_inOutDragonbornRefFormId, Integrations::HcepCognitiveMode::Spirit, 6.0f);
+                }
+                RE::SendHUDMessage::ShowHUDMessage(d.detail.c_str());
+                logger::info("[TrueBlood::DM] [{}] {}", d.targetId, d.detail);
+                break;
+            }
 
             case Core::DirectiveType::NotifyPlayer:
                 RE::SendHUDMessage::ShowHUDMessage(d.detail.c_str());
@@ -1380,8 +1478,8 @@ namespace TrueBlood::Engine
 
     void AiMasteryBridge::ResetWatchdogs()
     {
+        std::lock_guard lock(_stateMutex);
         _watchdogs.clear();
-        _appliedHeroLevels.clear();
         _pendingVisualRefreshIds.clear();
         _antiBlockCooldownSec = 0.0;
     }

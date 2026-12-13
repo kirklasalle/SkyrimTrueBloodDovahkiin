@@ -20,11 +20,24 @@ namespace TrueBlood::Core
         _playerPreferredRole = FollowerRole::Vanguard;
         _playerName = "Adventurer";
         _fallenNpcCandidates.clear();
+        ApplyConfig(a_config);
+    }
+
+    void PartyRosterManager::ApplyConfig(const RuntimeConfig& a_config) noexcept
+    {
         _slotMinimums = a_config.slotWorthinessMinimums;
         _aerialThreshold = a_config.aerialDamageThreshold;
         _flankThreshold = a_config.flankStaggerThreshold;
         _potionsThreshold = a_config.potionsBurnedThreshold;
         _ambushThreshold = a_config.ambushThreshold;
+    }
+
+    void PartyRosterManager::SetPlayerName(std::string_view a_playerName)
+    {
+        if (!a_playerName.empty())
+        {
+            _playerName = std::string{a_playerName};
+        }
     }
 
     void PartyRosterManager::ImportFromState(const PersistentState& a_state)
@@ -83,8 +96,9 @@ namespace TrueBlood::Core
         {
             // Phase 2+: Rapid warband expansion up to hard cap 4
             std::uint8_t telemetryDriven = 2;
-            if (_telemetry.NeedsRanged() || _telemetry.NeedsVanguard() || _telemetry.NeedsHealer() ||
-                _telemetry.NeedsScout() || a_node.recommendedParty >= 3)
+            if (_telemetry.NeedsRanged(_aerialThreshold) || _telemetry.NeedsVanguard(_flankThreshold) ||
+                _telemetry.NeedsHealer(_potionsThreshold) || _telemetry.NeedsScout(_ambushThreshold) ||
+                a_node.recommendedParty >= 3)
             {
                 telemetryDriven = std::max<std::uint8_t>(telemetryDriven, a_node.recommendedParty);
             }
@@ -314,12 +328,14 @@ namespace TrueBlood::Core
         {
             auto& slot = _slots[static_cast<std::size_t>(weakestIdx)];
             const std::string displacedName = slot.name;
+            const std::uint32_t displacedFormId = slot.actorFormId;
             a_outDirectives.push_back(DMDirective{
                 .type = DirectiveType::DismissFollower,
                 .targetId = displacedName,
                 .detail = displacedName + " stepped aside from Slot #" +
                           std::to_string(weakestIdx + 1) + " in favor of " + _playerName + ".",
-                .numericValue = static_cast<std::uint32_t>(weakestIdx + 1)
+                .numericValue = static_cast<std::uint32_t>(weakestIdx + 1),
+                .scalarValue = static_cast<double>(displacedFormId)
             });
 
             slot.occupied = true;
@@ -384,12 +400,15 @@ namespace TrueBlood::Core
         }
 
         // Exceeded grace -> expel player from slot!
+        _friendlyFireStrikes = 0;
         for (auto& s : _slots)
         {
             if (s.occupied && s.isPlayer)
             {
+                const std::uint32_t playerFormId = s.actorFormId ? s.actorFormId : 0x14u;
                 s.occupied = false;
                 s.isPlayer = false;
+                s.actorFormId = 0;
                 s.name.clear();
                 s.role = FollowerRole::Unassigned;
                 s.trust = 0.0;
@@ -398,7 +417,8 @@ namespace TrueBlood::Core
                     .type = DirectiveType::DismissFollower,
                     .targetId = _playerName,
                     .detail = "Dismissed from the company for repeated friendly fire.",
-                    .numericValue = static_cast<std::uint32_t>(s.slotIndex + 1)
+                    .numericValue = static_cast<std::uint32_t>(s.slotIndex + 1),
+                    .scalarValue = static_cast<double>(playerFormId)
                 });
                 break;
             }
@@ -414,6 +434,7 @@ namespace TrueBlood::Core
         }
         const std::string fallenName = _slots[a_slotIndex].name;
         const FollowerRole lostRole = _slots[a_slotIndex].role;
+        const std::uint32_t fallenFormId = _slots[a_slotIndex].actorFormId;
         if (!fallenName.empty() && !IsNpcCandidateDead(fallenName))
         {
             _fallenNpcCandidates.push_back(fallenName);
@@ -430,7 +451,8 @@ namespace TrueBlood::Core
             .targetId = fallenName,
             .detail = fallenName + " (" + std::string{ToString(lostRole)} +
                       ") fell in battle! Slot #" + std::to_string(a_slotIndex + 1) + " is now open.",
-            .numericValue = static_cast<std::uint32_t>(a_slotIndex + 1)
+            .numericValue = static_cast<std::uint32_t>(a_slotIndex + 1),
+            .scalarValue = static_cast<double>(fallenFormId)
         });
         return true;
     }

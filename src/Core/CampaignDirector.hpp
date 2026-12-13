@@ -124,7 +124,8 @@ namespace TrueBlood::Core
         void BuildDefaultGraph();
         void AdvanceToNextNode(WorldClock& a_clock,
                                const RuntimeConfig& a_config,
-                               std::vector<DMDirective>& a_outDirectives);
+                               std::vector<DMDirective>& a_outDirectives,
+                               double a_enteredDayOverride = -1.0);
         void SyncProgressionMilestones(double a_currentDay, std::vector<DMDirective>& a_outDirectives);
         void RecordAftermathKey(const std::string& a_key, std::vector<DMDirective>* a_outDirectives = nullptr);
 

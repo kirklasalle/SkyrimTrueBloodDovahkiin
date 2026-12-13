@@ -91,7 +91,7 @@ namespace TrueBlood::Core
                 .displayName = "Riften Ratway Vaults",
                 .cellFormIds = {0x00043B32u},
                 .locationFormId = 0x0001928Au,
-                .nameTokens = {"Ratway"},
+                .nameTokens = {"RatwayVaults", "Ratway Vaults"},
                 .unlockClawAndPuzzleDoors = true,
                 .disarmTraps = true,
                 .cullHostiles = true,
@@ -188,15 +188,15 @@ namespace TrueBlood::Core
         bool a_isWordWall) noexcept
     {
         if (a_isWordWall ||
-            ContainsAnyToken(a_editorId, {"WordWall", "WordOfPower"}) ||
-            ContainsAnyToken(a_baseName, {"Word Wall"}))
+            ContainsAnyToken(a_editorId, {"WordWallTrigger", "WordOfPower"}) ||
+            (a_isActivator && ContainsAnyToken(a_editorId, {"WordWall"}) &&
+             ContainsAnyToken(a_editorId, {"Trigger"})))
         {
             return AftermathTargetKind::WordWall;
         }
 
         if (a_isDoor &&
-            (ContainsAnyToken(a_editorId, {"Puzzle", "Claw", "Gate", "Portcullis", "IronDoor", "Barred"}) ||
-             ContainsAnyToken(a_baseName, {"Door", "Gate", "Portcullis"})))
+            ContainsAnyToken(a_editorId, {"Puzzle", "Claw", "Gate", "Portcullis", "Barred"}))
         {
             return AftermathTargetKind::ClawOrPuzzleDoor;
         }

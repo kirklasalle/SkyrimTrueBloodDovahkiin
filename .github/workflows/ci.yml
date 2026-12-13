@@ -30,3 +30,31 @@ jobs:
 
       - name: Verify Clean-Room ESL / SEQ / WAV Artifacts
         run: python scripts/Build-TrueBloodEsl.py --verify-only
+
+  skse-plugin-build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository (with CommonLibSSE-NG submodule)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgGitCommitId: 'ee12231b20c95013c6638d845d04c91559a1d1ff'
+
+      - name: Configure Windows Release SKSE Plugin
+        run: cmake --preset windows-release
+
+      - name: Build SKSE DLL & Tests
+        run: cmake --build --preset release --config Release
+
+      - name: Run CTest Suite (Release)
+        run: ctest --preset release --output-on-failure

@@ -53,7 +53,7 @@
 ### FR-6: Mortal Player, Two-Stage Bleedout & Lineage Mode
 * **FR-6.1:** Player has zero essential protection, cannot absorb Dragon Souls, and cannot learn Words of Power from Word Walls.
 * **FR-6.2:** Lethal hits intercept at `1 HP` into **Follower Bleedout** (`fPlayerBleedoutSeconds`). Rescue by allies applies a temporary trauma/injury debuff; expiry triggers true death.
-* **FR-6.3 (`Standard` vs. `Lineage`):** In `Lineage` mode, bleedout expiry logs the fallen character into the **Hall of the Fallen**, spawns a persistent memorial marker at death coordinates, advances the world clock (`fLineageClockAdvanceDays`), resets `PlayerRef` cleanly to Level 1, and lets a new mortal recruit pursue the **same ongoing Dragonborn timeline**.
+* **FR-6.3 (`Standard` vs. `Lineage`):** In `Lineage` mode, bleedout expiry logs the fallen character into the **Hall of the Fallen**, spawns a persistent Fallen Remains chest preserving non-quest gear (while keeping *The Dovahkiin Dispatch* & *The Tracker's Ledger*), advances the world clock (`fLineageClockAdvanceDays`), restores vitals, relocates the successor to Riverwood, and opens `RaceSexMenu` to continue the **same ongoing Dragonborn timeline** (soft-reset preserving third-party perk/quest mod compatibility).
 
 ### FR-7: Dragonborn Combat Vulnerability
 * **FR-7.1 (`HeroicRetreat`, Default):** Dropping the Dragonborn to 0 HP triggers prolonged bleedout / emergency withdrawal to the nearest Hold inn for `fDragonbornRecoveryDays` (2–4 days) convalescence, costing campaign momentum and risking companion attrition without soft-locking Skyrim.
@@ -80,6 +80,6 @@
 | :--- | :--- |
 | **Performance** | Real-time `PlayerCharacter::Update` (`0x0AD`/`0x0AF`) heartbeat throttled cleanly (`0.5s` Micro/Bleedout, `1.5s` Macro); combat/death/cell-load mutations deferred via `SKSE::GetTaskInterface()->AddTask`; lock-free combat health checks. |
 | **Runtime Compatibility** | Single DLL targeting SE 1.5.97, AE 1.6.x / 1.7.104+, and VR via `CommonLibSSE-NG v7.5.4` + Address Library. |
-| **Save Safety** | Zero baked runtime state in vanilla `.esp`/`.ess` quests; 100% DM state persisted in bounds- & `std::isfinite`-checked SKSE Co-Save v6 (`'TBDV'`). |
+| **Save Safety** | Zero baked runtime state in vanilla `.esp`/`.ess` quests; 100% DM state persisted in bounds- & `std::isfinite`-checked SKSE Co-Save v7 (`'TBDV'`). |
 | **Testability** | Pure C++23 `TrueBloodCore` compiles and passes **10/10** automated unit + soak + hardening CTest suites without Skyrim installed (`TRUEBLOOD_STANDALONE=ON`). |
 | **Diagnostics** | Non-destructive 27-command `tbd*` console harness, rotating SKSE logs, & SHA-256 install/uninstall trace logs (`TrueBloodManager.bat`). |

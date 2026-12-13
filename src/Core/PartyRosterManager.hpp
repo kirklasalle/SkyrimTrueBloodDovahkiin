@@ -15,6 +15,8 @@ namespace TrueBlood::Core
     {
     public:
         void Reset(const RuntimeConfig& a_config);
+        void ApplyConfig(const RuntimeConfig& a_config) noexcept;
+        void SetPlayerName(std::string_view a_playerName);
         void ImportFromState(const PersistentState& a_state);
         void ExportToState(PersistentState& a_state) const;
 

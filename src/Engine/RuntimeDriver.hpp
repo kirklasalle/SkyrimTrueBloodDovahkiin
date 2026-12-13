@@ -47,6 +47,10 @@ namespace TrueBlood::Engine
         void OnDragonbornTelemetryDamage(double a_aerialDamage,
                                          std::uint32_t a_flankStaggers,
                                          std::uint32_t a_potionsBurned);
+        void AccumulateDragonbornTelemetryLockFree(double a_aerialDamage,
+                                                   std::uint32_t a_flankStaggers,
+                                                   std::uint32_t a_potionsBurned) noexcept;
+        [[nodiscard]] bool TryBeginDragonbornFall() noexcept;
 
         void OnWatchtowerHitObserved();
         void OnWordWallSuppressedFromEngine(std::string_view a_wordName,
@@ -121,6 +125,22 @@ namespace TrueBlood::Engine
         {
             return _enabledAtomic.load(std::memory_order_relaxed);
         }
+        [[nodiscard]] std::uint64_t SessionEpoch() const noexcept
+        {
+            return _sessionEpoch.load(std::memory_order_acquire);
+        }
+        [[nodiscard]] bool PreserveExistingPlayerShoutsFast() const noexcept
+        {
+            return _preserveShoutsAtomic.load(std::memory_order_relaxed);
+        }
+        [[nodiscard]] std::uint32_t ConfigPanelHotkeyFast() const noexcept
+        {
+            return _configHotkeyAtomic.load(std::memory_order_relaxed);
+        }
+        [[nodiscard]] std::uint32_t SquadOrderHotkeyFast() const noexcept
+        {
+            return _squadOrderHotkeyAtomic.load(std::memory_order_relaxed);
+        }
         [[nodiscard]] Core::PlayerHealthState SnapshotPlayerHealthState() const noexcept
         {
             return static_cast<Core::PlayerHealthState>(
@@ -152,6 +172,14 @@ namespace TrueBlood::Engine
         std::atomic<bool> _uninstallPreparedAtomic{false};
         std::atomic<bool> _coSaveLoadedAtomic{false};
         std::atomic<std::uint8_t> _playerHealthStateAtomic{0u};
+        std::atomic<std::uint64_t> _sessionEpoch{1u};
+        std::atomic<bool> _preserveShoutsAtomic{false};
+        std::atomic<std::uint32_t> _configHotkeyAtomic{68u};
+        std::atomic<std::uint32_t> _squadOrderHotkeyAtomic{34u};
+        std::atomic<std::uint64_t> _pendingAerialDamageTenths{0u};
+        std::atomic<std::uint32_t> _pendingFlankStaggers{0u};
+        std::atomic<std::uint32_t> _pendingPotionBurns{0u};
+        std::atomic<bool> _dragonbornFallInProgress{false};
         PendingAdoptionSummary _pendingAdoption{};
     };
 } // namespace TrueBlood::Engine

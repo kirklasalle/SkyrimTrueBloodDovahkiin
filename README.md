@@ -29,7 +29,7 @@ In *True Blood Dovahkiin*, you are **not** the Dragonborn. An authored, persiste
 - **Live NPC Level Scaling, Shout Cone Safety & Tactical Orders:** Wired `ApplyAsymmetricLevel` into live permanent Health/Stamina/Magicka scaling, activated 3D forward Shout cone-safety evaluation, interior doorway anti-blocking nudges, and interactive tactical squad orders (**`G`** hotkey / `tbdorder <follow|hold|flank|rally>`).
 - **Zero-Link `SkyrimTrueGaze` Cooperation:** Dynamically detects [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll`) at `kDataLoaded` to drive Hrolfrik's cognitive gaze modes (`Spirit`, `Think`, `Heart`), reward sustained mutual eye contact (`+5 Worthiness`), and surface gaze-aware bleedout rescue.
 - **Readable Staggered 2-Beat HUD Rumors + Ledger Archival:** Innkeeper rumors display as crisp, non-truncated gameplay notifications staggered `2.4s` apart (preserving `bUseModalRumorDialog` as an optional accessibility toggle) while archiving full rumors into *The Tracker's Ledger*.
-- **Full `JsonLite` Config/Graph Parity & Security Hardening:** Bounded RFC-8259 parser ([JsonLite.hpp](src/Core/JsonLite.hpp)) honors every key in [DragonbornProfile.json](config/DragonbornProfile.json) and [CampaignGraph.json](config/CampaignGraph.json); added Co-Save enum/`NaN` guards (`10/10` CTest suites), path-traversal-hardened uninstallers, MIT `LICENSE`, and GitHub Actions CI.
+- **Full `JsonLite` Config/Graph Parity & Security Hardening:** Bounded RFC-8259 parser ([JsonLite.hpp](src/Core/JsonLite.hpp)) honors configurable identity/temperament/scaling/telemetry/slot-worthiness keys in [DragonbornProfile.json](config/DragonbornProfile.json) and node overrides in [CampaignGraph.json](config/CampaignGraph.json) (with [TrueBloodDovahkiin.ini](config/TrueBloodDovahkiin.ini) overriding JSON defaults); added transactional Co-Save v7 enum/`NaN` guards (`10/10` CTest suites), allowlist-hardened uninstallers, MIT `LICENSE`, and full SKSE + standalone GitHub Actions CI.
 
 ---
 
@@ -116,7 +116,7 @@ ctest --preset standalone --output-on-failure
 ```
 
 ### 2. Full Multi-Runtime SKSE64 DLL (`TrueBloodDovahkiin.dll`) + ESL Verification
-Requires `VCPKG_ROOT` (e.g., `D:\vcpkg`), Visual Studio 2022+ Build Tools (x64), Python 3.10+, and CMake 3.23+:
+Requires `VCPKG_ROOT` (e.g., `D:\vcpkg`), Visual Studio 2022+ Build Tools (x64), Python 3.10+, and CMake 3.23+ (and for **Skyrim VR**, both *VR Address Library* and *Skyrim VR ESL Support* are required at runtime for `.esl` loading):
 ```powershell
 python scripts/Build-TrueBloodEsl.py --verify-only
 cmake --preset windows-release

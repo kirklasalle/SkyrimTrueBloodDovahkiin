@@ -58,7 +58,7 @@ namespace TrueBlood::Core
             }
             char* endPtr = nullptr;
             const double parsed = std::strtod(trimmed.c_str(), &endPtr);
-            if (endPtr == trimmed.c_str())
+            if (endPtr == trimmed.c_str() || !std::isfinite(parsed))
             {
                 return a_fallback;
             }
@@ -89,14 +89,22 @@ namespace TrueBlood::Core
 
     bool RuntimeConfig::LoadFromIni(const std::filesystem::path& a_path) noexcept
     {
-        std::ifstream file(a_path);
-        if (!file.is_open())
+        try
         {
-            return false;
-        }
+            std::error_code ec;
+            const auto sz = std::filesystem::file_size(a_path, ec);
+            if (ec || sz > 1024u * 1024u)
+            {
+                return false;
+            }
+            std::ifstream file(a_path);
+            if (!file.is_open())
+            {
+                return false;
+            }
 
-        std::string section;
-        std::string line;
+            std::string section;
+            std::string line;
         while (std::getline(file, line))
         {
             const auto trimmed = Trim(line);
@@ -336,22 +344,31 @@ namespace TrueBlood::Core
                 }
             }
         }
-        return true;
+            watchtowerWindowEndDays =
+                std::clamp(watchtowerWindowEndDays, watchtowerWindowStartDays + 0.5, 60.0);
+            return true;
+        }
+        catch (...)
+        {
+            return false;
+        }
     }
 
     bool RuntimeConfig::SaveToIni(const std::filesystem::path& a_path) const noexcept
     {
-        std::error_code ec;
-        if (a_path.has_parent_path())
+        try
         {
-            std::filesystem::create_directories(a_path.parent_path(), ec);
-        }
+            std::error_code ec;
+            if (a_path.has_parent_path())
+            {
+                std::filesystem::create_directories(a_path.parent_path(), ec);
+            }
 
-        std::ofstream file(a_path, std::ios::trunc);
-        if (!file.is_open())
-        {
-            return false;
-        }
+            std::ofstream file(a_path, std::ios::trunc);
+            if (!file.is_open())
+            {
+                return false;
+            }
 
         file << "[General]\n"
              << "bEnabled=" << (enabled ? "true" : "false") << "\n"
@@ -403,16 +420,23 @@ namespace TrueBlood::Core
              << "uInnRumorInfoLocalId=0x" << std::hex << innRumorInfoLocalId << std::dec << "\n"
              << "uTraumaSpellLocalId=0x" << std::hex << traumaSpellLocalId << std::dec << "\n";
 
-        return file.good();
+            return file.good();
+        }
+        catch (...)
+        {
+            return false;
+        }
     }
 
     bool RuntimeConfig::LoadProfileJson(const std::filesystem::path& a_path) noexcept
     {
-        JsonValue root;
-        if (!LoadJsonFile(a_path, root) || !root.IsObject())
+        try
         {
-            return false;
-        }
+            JsonValue root;
+            if (!LoadJsonFile(a_path, root) || !root.IsObject())
+            {
+                return false;
+            }
 
         if (const auto* identity = root.Find("identity"); identity && identity->IsObject())
         {
@@ -530,6 +554,15 @@ namespace TrueBlood::Core
             }
         }
 
-        return true;
+            for (std::size_t i = 0; i < 3; ++i)
+            {
+                actLevelCeilings[i] = std::max(actLevelCeilings[i], actLevelFloors[i]);
+            }
+            return true;
+        }
+        catch (...)
+        {
+            return false;
+        }
     }
 } // namespace TrueBlood::Core

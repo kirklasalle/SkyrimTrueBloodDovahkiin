@@ -1,5 +1,7 @@
 #include "Core/SimulationSeam.hpp"
 
+#include <cmath>
+
 namespace TrueBlood::Core
 {
     void SimulationSeamController::Reset(SimulationTier a_initialTier) noexcept
@@ -19,6 +21,10 @@ namespace TrueBlood::Core
                                                     std::uint32_t a_currentLandmarkFormId,
                                                     std::uint32_t a_nextLandmarkFormId) noexcept
     {
+        if (!std::isfinite(a_playerDistanceToDragonborn) || a_playerDistanceToDragonborn < 0.0)
+        {
+            a_playerDistanceToDragonborn = kMacroEnterDistance;
+        }
         const SimulationTier prev = _currentTier;
         SimulationTier next = prev;
 
@@ -74,6 +80,25 @@ namespace TrueBlood::Core
             ++_telemetry.blockedTeleportCount;
         }
 
+        _lastDecision.tier = next;
+        _lastDecision.previousTier = prev;
+        _lastDecision.tierChanged = (next != prev);
+        _lastDecision.allowMacroTeleport = allowTeleport;
+
+        return RefreshPackageIntent(a_status,
+                                    a_currentNodeIndex,
+                                    a_nextNodeIndex,
+                                    a_currentLandmarkFormId,
+                                    a_nextLandmarkFormId);
+    }
+
+    SeamDecision SimulationSeamController::RefreshPackageIntent(
+        DragonbornStatus a_status,
+        std::uint32_t a_currentNodeIndex,
+        std::uint32_t a_nextNodeIndex,
+        std::uint32_t a_currentLandmarkFormId,
+        std::uint32_t a_nextLandmarkFormId) noexcept
+    {
         PackageIntent pkg = PackageIntent::SandboxCurrent;
         std::uint32_t targetNode = a_currentNodeIndex;
         std::uint32_t targetLandmark = a_currentLandmarkFormId;
@@ -95,15 +120,9 @@ namespace TrueBlood::Core
             targetLandmark = a_nextLandmarkFormId;
         }
 
-        _lastDecision = SeamDecision{
-            .tier = next,
-            .previousTier = prev,
-            .tierChanged = (next != prev),
-            .allowMacroTeleport = allowTeleport,
-            .desiredPackage = pkg,
-            .targetNodeIndex = targetNode,
-            .targetLandmarkFormId = targetLandmark
-        };
+        _lastDecision.desiredPackage = pkg;
+        _lastDecision.targetNodeIndex = targetNode;
+        _lastDecision.targetLandmarkFormId = targetLandmark;
         return _lastDecision;
     }
 } // namespace TrueBlood::Core

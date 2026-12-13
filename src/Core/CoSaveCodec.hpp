@@ -15,7 +15,7 @@ namespace TrueBlood::Core
         static constexpr std::uint32_t kTagRoster = 0x54424452u;     // 'TBDR'
         static constexpr std::uint32_t kTagMortality = 0x5442444Fu;  // 'TBDO'
         static constexpr std::uint32_t kTagIntel = 0x54424449u;      // 'TBDI'
-        static constexpr std::uint32_t kSerializationVersion = 6u;
+        static constexpr std::uint32_t kSerializationVersion = 7u;
         static constexpr std::size_t kMaxRecordBytes = 4u * 1024u * 1024u;
 
         [[nodiscard]] static std::vector<std::uint8_t> EncodeCampaign(const PersistentState& a_state);

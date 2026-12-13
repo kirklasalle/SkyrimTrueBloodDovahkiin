@@ -22,8 +22,8 @@ namespace TrueBlood::Integrations
         _getActorGaze = nullptr;
         _overrideActorMode = nullptr;
 
-        HMODULE mod = ::GetModuleHandleW(L"TrueGaze.dll");
-        if (!mod)
+        HMODULE mod = nullptr;
+        if (!::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"TrueGaze.dll", &mod) || !mod)
         {
             logger::info("[TrueBlood::TrueGaze] TrueGaze.dll not loaded (standalone gaze mode).");
             return;
@@ -31,6 +31,8 @@ namespace TrueBlood::Integrations
 
         _getVersion = reinterpret_cast<GetVersionFn>(
             ::GetProcAddress(mod, "TrueGaze_GetVersion"));
+        const auto getTelemetrySize = reinterpret_cast<GetTelemetryStructSizeFn>(
+            ::GetProcAddress(mod, "TrueGaze_GetTelemetryStructSize"));
         _isHcepConnected = reinterpret_cast<IsHcepConnectedFn>(
             ::GetProcAddress(mod, "TrueGaze_IsHcepConnected"));
         _getActorGaze = reinterpret_cast<GetActorGazeFn>(
@@ -41,8 +43,21 @@ namespace TrueBlood::Integrations
         if (_getVersion && _getActorGaze && _overrideActorMode)
         {
             const std::uint32_t ver = _getVersion();
-            _packedVersion.store(ver, std::memory_order_relaxed);
-            _detected.store(true, std::memory_order_relaxed);
+            const unsigned major = (ver >> 24) & 0xFFu;
+            if (major != 1u)
+            {
+                logger::warn("[TrueBlood::TrueGaze] Incompatible TrueGaze ABI major v{} (expected v1); cooperation disabled.",
+                             major);
+                return;
+            }
+            if (getTelemetrySize && getTelemetrySize() != sizeof(TrueGazeTelemetry))
+            {
+                logger::warn("[TrueBlood::TrueGaze] Telemetry struct size mismatch ({} != {}); cooperation disabled.",
+                             getTelemetrySize(), sizeof(TrueGazeTelemetry));
+                return;
+            }
+            _packedVersion.store(ver, std::memory_order_release);
+            _detected.store(true, std::memory_order_release);
             logger::info("[TrueBlood::TrueGaze] Detected TrueGaze.dll {} (HCEP={}) -- cognitive gaze cooperation active.",
                          VersionString(),
                          IsHcepConnected() ? "Connected" : "Offline");
@@ -55,11 +70,11 @@ namespace TrueBlood::Integrations
 
     std::string TrueGazeBridge::VersionString() const
     {
-        if (!_detected.load(std::memory_order_relaxed))
+        if (!_detected.load(std::memory_order_acquire))
         {
             return "Not Installed";
         }
-        const std::uint32_t v = _packedVersion.load(std::memory_order_relaxed);
+        const std::uint32_t v = _packedVersion.load(std::memory_order_acquire);
         const unsigned major = (v >> 24) & 0xFFu;
         const unsigned minor = (v >> 16) & 0xFFu;
         const unsigned patch = (v >> 8) & 0xFFu;
@@ -70,7 +85,7 @@ namespace TrueBlood::Integrations
 
     bool TrueGazeBridge::IsHcepConnected() const noexcept
     {
-        if (!_detected.load(std::memory_order_relaxed) || !_isHcepConnected)
+        if (!_detected.load(std::memory_order_acquire) || !_isHcepConnected)
         {
             return false;
         }
@@ -80,7 +95,7 @@ namespace TrueBlood::Integrations
     bool TrueGazeBridge::TryGetActorGaze(std::uint32_t a_actorFormId,
                                          TrueGazeTelemetry& a_outTelemetry) const noexcept
     {
-        if (!_detected.load(std::memory_order_relaxed) || !_getActorGaze || a_actorFormId == 0u)
+        if (!_detected.load(std::memory_order_acquire) || !_getActorGaze || a_actorFormId == 0u)
         {
             return false;
         }
@@ -91,7 +106,7 @@ namespace TrueBlood::Integrations
                                            HcepCognitiveMode a_mode,
                                            float a_durationSec) const noexcept
     {
-        if (!_detected.load(std::memory_order_relaxed) || !_overrideActorMode || a_actorFormId == 0u)
+        if (!_detected.load(std::memory_order_acquire) || !_overrideActorMode || a_actorFormId == 0u)
         {
             return;
         }

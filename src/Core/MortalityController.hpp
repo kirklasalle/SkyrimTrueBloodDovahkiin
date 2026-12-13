@@ -36,7 +36,7 @@ namespace TrueBlood::Core
                           bool a_allowLegendEnding = false);
 
         void RefreshInjuryRecovery(double a_currentDay,
-                                   std::vector<DMDirective>& a_outDirectives) noexcept;
+                                   std::vector<DMDirective>& a_outDirectives);
         void ResetTransientStateForUninstall() noexcept;
 
         [[nodiscard]] PlayerHealthState HealthState() const noexcept { return _healthState; }

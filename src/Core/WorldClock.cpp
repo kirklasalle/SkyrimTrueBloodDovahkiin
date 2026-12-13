@@ -46,6 +46,15 @@ namespace TrueBlood::Core
         _state.nodeEnteredDay = safeDay;
     }
 
+    void WorldClock::MarkNodeEnteredAt(double a_enteredDay) noexcept
+    {
+        if (!std::isfinite(a_enteredDay))
+        {
+            return;
+        }
+        _state.nodeEnteredDay = std::clamp(a_enteredDay, 0.0, _state.gameDaysPassed);
+    }
+
     void WorldClock::ApplyRestHold(double a_holdDays, PacingMode a_pacingMode) noexcept
     {
         if (a_pacingMode == PacingMode::Strict || a_holdDays <= 0.0)

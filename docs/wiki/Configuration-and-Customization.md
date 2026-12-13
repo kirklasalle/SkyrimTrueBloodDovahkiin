@@ -23,7 +23,7 @@
 | :--- | :--- | :--- |
 | `bEnabled` | `true` | Master toggle for the Dungeon Master simulation. |
 | `sPacingMode` | `Elastic` | `Elastic` (Act-gate rest holds, missable early events) or `Strict` (pure calendar simulation). |
-| `sMortalityMode` | `Standard` | `Standard` (bleedout then normal reload on death) or `Lineage` (bleedout then Level 1 successor in the same living world). |
+| `sMortalityMode` | `Standard` | `Standard` (bleedout then normal reload on death) or `Lineage` (bleedout then non-destructive soft successor transition in the same living world). |
 | `sDragonbornVulnerability` | `HeroicRetreat` | `HeroicRetreat` (2–4 day inn convalescence) or `HardcoreAlduinEscalation` (Alduin threat spikes when Hrolfrik falls). |
 | `fTickIntervalSeconds` | `1.50` | Evaluation heartbeat interval in real-time seconds. |
 | `iLogLevel` | `2` | SKSE log verbosity (`0=trace`, `1=debug`, `2=info`, `3=warn`, `4=error`). |

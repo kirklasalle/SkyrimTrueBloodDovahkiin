@@ -167,7 +167,7 @@ namespace TrueBlood::Core
     }
 
     void MortalityController::RefreshInjuryRecovery(double a_currentDay,
-                                                    std::vector<DMDirective>& a_outDirectives) noexcept
+                                                    std::vector<DMDirective>& a_outDirectives)
     {
         if (_healthState == PlayerHealthState::WoundedRecovery && a_currentDay >= _injuryEndDay)
         {

@@ -1,5 +1,6 @@
 #include "Engine/HudAndWordWallHook.hpp"
 
+#include "Core/SaveStateReconciler.hpp"
 #include "Engine/RuntimeDriver.hpp"
 #include "PCH.h"
 
@@ -22,20 +23,14 @@ namespace TrueBlood::Engine
 
         [[nodiscard]] bool IsSuppressedMainQuestId(RE::FormID a_formId) noexcept
         {
-            switch (a_formId)
+            for (const auto qid : Core::SaveStateReconciler::CanonicalMainQuestIds())
             {
-            case 0x0004E50Du: // MQ102
-            case 0x0002BF9Cu: // MQ102A
-            case 0x0002610Au: // MQ102B
-            case 0x000D0800u: // MQ103
-            case 0x0002610Cu: // MQ104
-            case 0x000242BAu: // MQ105
-            case 0x00032926u: // MQ106
-            case 0x00035D56u: // MQKillDragon
-                return true;
-            default:
-                return false;
+                if (qid != Core::VanillaMQ::kMQ101 && qid == a_formId)
+                {
+                    return true;
+                }
             }
+            return false;
         }
 
         void QueueMortalHudNotification(std::string a_msg)
@@ -64,7 +59,11 @@ namespace TrueBlood::Engine
                     a_message->type == RE::UI_MESSAGE_TYPE::kUpdate &&
                     a_message->data)
                 {
-                    auto* hudData = static_cast<RE::HUDData*>(a_message->data);
+                    auto* hudData = skyrim_cast<RE::HUDData*>(a_message->data);
+                    if (!hudData)
+                    {
+                        return _original(a_this, a_message);
+                    }
                     const auto msgType = hudData->type.get();
 
                     if (msgType == NormalizeHudMsg(RE::HUD_MESSAGE_TYPE::kWordOfPowerLearned))
@@ -108,15 +107,19 @@ namespace TrueBlood::Engine
 
                     if (msgType == NormalizeHudMsg(RE::HUD_MESSAGE_TYPE::kDragonSoulAbsorbed))
                     {
-                        if (auto* player = RE::PlayerCharacter::GetSingleton())
+                        if (!driver.PreserveExistingPlayerShoutsFast())
                         {
-                            if (auto* avo = player->AsActorValueOwner())
+                            if (auto* player = RE::PlayerCharacter::GetSingleton())
                             {
-                                avo->SetActorValue(RE::ActorValue::kDragonSouls, 0.0f);
+                                if (auto* avo = player->AsActorValueOwner())
+                                {
+                                    avo->SetActorValue(RE::ActorValue::kDragonSouls, 0.0f);
+                                }
                             }
                         }
                         logger::info("[TrueBlood::Soul] Suppressed vanilla Dragon Soul HUD banner "
-                                     "on mortal player.");
+                                     "on mortal player (preserveExisting={}).",
+                                     driver.PreserveExistingPlayerShoutsFast());
                         return true;
                     }
 

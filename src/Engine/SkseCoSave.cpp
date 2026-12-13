@@ -170,7 +170,8 @@ namespace TrueBlood::Engine
                 }
                 else
                 {
-                    ok = true;
+                    logger::warn("[TrueBlood] Ignoring unknown co-save chunk {:#x}.", type);
+                    continue;
                 }
 
                 if (ok)

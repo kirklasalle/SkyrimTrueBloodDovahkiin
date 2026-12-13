@@ -56,7 +56,7 @@ TrueBloodDovahkiin.dll
 | `DispatchCourierBrief` | Major milestone, casualty, or open role vacancy occurs. | Updates *The Dovahkiin Dispatch* text buffer and schedules Skyrim Courier delivery. |
 | `ExecuteHeroicRetreat` | Dragonborn drops to 0 HP under `HeroicRetreat`. | Places Dragonborn in convalescence package at nearest Hold inn for 2–4 days. |
 | `EscalateAlduinThreat` | Dragonborn falls under `HardcoreAlduinEscalation`. | Updates threat tier, increases ambush cadence, issues urgent broadsheet warning. |
-| `TriggerLineageReset` | Player bleedout expires in `Lineage` mode. | Spawns memorial marker, resets player level/inventory/factions, opens `ShowRaceMenu`. |
+| `TriggerLineageReset` | Player bleedout expires in `Lineage` mode. | Spawns Fallen Remains chest (preserving Dispatch/Ledger), restores vitals, advances clock, relocates to Riverwood, and opens `RaceSexMenu` (soft successor transition preserving third-party perk/quest mods). |
 
 ---
 
@@ -91,18 +91,18 @@ Registered via `SKSE::GetSerializationInterface()` with unique plugin ID `0x5442
 
 | Chunk Tag | Version | Contents |
 | :--- | :---: | :--- |
-| `'TBDM'` (`0x5442444D`) | `1..6` | `WorldClock` (`gameDaysPassed`, `helgenExitDay`, `nodeEnteredDay`, `restHoldUntilDay`), `CampaignDirector` (current node, Helgen/Watchtower flags, Dragonborn state, Alduin threat, aftermath keys, Climax outcome, applied cells, v6 mid-save adoption + vanilla MQ snapshot + silenced Word Walls). |
-| `'TBDR'` (`0x54424452`) | `1..6` | `PartyRosterManager` (`maxUnlockedSlots`, 4 `FollowerSlot` entries, `CombatTelemetry`, player `WorthinessScore`, `StandingRank`, friendly-fire strikes, `battleWitnessedWatchtower`, v4 fallen NPC candidates). |
-| `'TBDO'` (`0x5442444F`) | `1..6` | `MortalityController` (`playerHealthState`, bleedout/injury timers, `HallOfTheFallen` vector of `FallenCharacterRecord`). |
-| `'TBDI'` (`0x54424449`) | `1..6` | `DiegeticIntel` (unclaimed dragon corpse records, Word Wall sightings, Tracker’s Ledger entries, latest Broadsheet issue number & text). |
+| `'TBDM'` (`0x5442444D`) | `1..7` | `WorldClock` (`gameDaysPassed`, `helgenExitDay`, `nodeEnteredDay`, `restHoldUntilDay`), `CampaignDirector` (current node, Helgen/Watchtower flags, Dragonborn state + `appliedScaledLevel`, Alduin threat, aftermath keys, Climax outcome, applied cells, v6 mid-save adoption + vanilla MQ snapshot + silenced Word Walls). |
+| `'TBDR'` (`0x54424452`) | `1..7` | `PartyRosterManager` (`maxUnlockedSlots`, 4 `FollowerSlot` entries, `CombatTelemetry`, player `WorthinessScore`, `StandingRank`, friendly-fire strikes, `battleWitnessedWatchtower`, v4 fallen NPC candidates). |
+| `'TBDO'` (`0x5442444F`) | `1..7` | `MortalityController` (`playerHealthState`, bleedout/injury timers, `HallOfTheFallen` vector of `FallenCharacterRecord`). |
+| `'TBDI'` (`0x54424449`) | `1..7` | `DiegeticIntel` (unclaimed dragon corpse records, Word Wall sightings, Tracker’s Ledger entries, latest Broadsheet issue number & text). |
 
-Every string, enum discriminant, float/double (`std::isfinite`), and vector length in `CoSaveCodec` (`kSerializationVersion = 6`) is explicitly bounds-checked against maximum sanity limits (`kMaxRecordBytes = 4 MiB`, `kMaxVecItems = 4096`) to guarantee corrupt/truncated saves fail safely without undefined behavior.
+Every string, enum discriminant, float/double (`std::isfinite`), and vector length in `CoSaveCodec` (`kSerializationVersion = 7`) is transactionally decoded and bounds-checked against maximum sanity limits (`kMaxRecordBytes = 4 MiB`, `kMaxVecItems = 4096`) to guarantee corrupt/truncated saves fail safely without undefined behavior or torn state.
 
 ---
 
 ## 6. Thread Safety, Logging Ownership & Lifecycle
 
-* **Single-Owner `spdlog` Sink:** `Main.cpp` creates `_logSink` (`TrueBloodDovahkiin.log`), installs it as `spdlog::default_logger()` with 3-session `.prev1..prev3` rotation, and passes `SKSE::InitInfo{ .log = false }` to `SKSE::Init()` so SKSE never re-opens or truncates our log.
-* **Real-Time Heartbeat & Deferred Main-Thread Execution:** `CombatMortalityHook` installs a zero-clobber `PlayerCharacter::Update(float)` VTable hook (`0x0AD` SE/AE, `0x0AF` VR) throttling `RuntimeDriver::OnPlayerTick()` (`0.50s` Micro/Bleedout, `fTickIntervalSeconds` Macro) and staggered `2.4s` Beat-2 HUD notifications. All combat, death, hit, and cell-load (`TESCellFullyLoadedEvent`) world mutations dispatch through `SKSE::GetTaskInterface()->AddTask(...)` (`DispatchAndCommitDeferred`), while `SnapshotPlayerHealthState()` reads an atomic lock-free state.
-* **Bounded Configuration & Zero-Link Interop:** `JsonLite.hpp` parses `DragonbornProfile.json` and `CampaignGraph.json` strictly within a 1 MiB / depth-32 ceiling without third-party runtime overhead in `TrueBloodCore`. `TrueGazeBridge` probes `TrueGaze.dll` dynamically via `GetModuleHandleW`/`GetProcAddress` at `kDataLoaded`.
+* **Single-Owner `spdlog` Sink:** `Main.cpp` creates `g_logSink` (`TrueBloodDovahkiin.log`), installs it as `spdlog::default_logger()` with 3-session `.prev1..prev3` rotation, and passes `SKSE::InitInfo{ .log = false }` to `SKSE::Init()` so SKSE never re-opens or truncates our log.
+* **Real-Time Heartbeat & Deferred Main-Thread Execution:** `CombatMortalityHook` installs a zero-clobber `PlayerCharacter::Update(float)` VTable hook (`0x0AD` SE/AE, `0x0AF` VR) throttling `RuntimeDriver::OnPlayerTick()` (`0.50s` Micro/Bleedout, `fTickIntervalSeconds` Macro) and staggered `2.4s` Beat-2 HUD notifications. All combat, death, hit, and cell-load (`TESCellFullyLoadedEvent`) world mutations dispatch through `SKSE::GetTaskInterface()->AddTask(...)` guarded by a monotonic `_sessionEpoch`, while `SnapshotPlayerHealthState()` reads an atomic lock-free state.
+* **Bounded Configuration & Zero-Link Interop:** `JsonLite.hpp` parses `DragonbornProfile.json` and `CampaignGraph.json` strictly within a 1 MiB / depth-32 ceiling without third-party runtime overhead in `TrueBloodCore` (with `TrueBloodDovahkiin.ini` layered on top as user overrides). `TrueGazeBridge` probes and pins `TrueGaze.dll` dynamically via `GetModuleHandleExW`/`GetProcAddress` at `kDataLoaded` with major-version ABI checking.
 * **Clean Session Boundaries:** `kPreLoadGame` / `kNewGame` reset transient runtime state and watchdog/hero-scaling caches; `kPostLoadGame` reconciles Co-Save state or opens existing-save adoption prompts; `kSaveGame` flushes clean state before Skyrim writes `.ess` + `.skse`.

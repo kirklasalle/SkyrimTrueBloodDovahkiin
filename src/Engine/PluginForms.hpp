@@ -44,8 +44,6 @@ namespace TrueBlood::Engine
         [[nodiscard]] static RE::TESObjectCONT* LookupFallenMemorialChestBase();
         [[nodiscard]] static RE::TESFaction* LookupVanillaCurrentFollowerFaction();
         [[nodiscard]] static RE::TESGlobal* LookupGameDaysPassedGlobal();
-        [[nodiscard]] static RE::TESObjectREFR* LookupSkuldafnMarker();
-        [[nodiscard]] static RE::TESObjectREFR* LookupSovngardeMarker();
         [[nodiscard]] static RE::TESEffectShader* LookupGhostEffectShader();
 
     private:

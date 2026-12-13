@@ -185,16 +185,22 @@ int main()
         TBD_ASSERT(state.silencedWordWallRefIds.size() == 2);
         TBD_ASSERT(!state.baselineVanillaQuests.empty());
 
-        const auto v6Bytes = CoSaveCodec::EncodeCampaign(state);
+        const auto v7Bytes = CoSaveCodec::EncodeCampaign(state);
+        PersistentState decodedV7{};
+        TBD_ASSERT(CoSaveCodec::DecodeCampaign(v7Bytes, decodedV7, CoSaveCodec::kSerializationVersion));
+        TBD_ASSERT(decodedV7.adoptionKind == SaveAdoptionKind::MidCampaignAdopted);
+        TBD_ASSERT(decodedV7.adoptedMidSave);
+        TBD_ASSERT(decodedV7.preserveExistingPlayerShouts);
+        TBD_ASSERT(decodedV7.uninstallPrepared);
+        TBD_ASSERT(decodedV7.baselineNodeIndex == 5u);
+        TBD_ASSERT(decodedV7.baselineVanillaQuests.size() == state.baselineVanillaQuests.size());
+        TBD_ASSERT(decodedV7.silencedWordWallRefIds.size() == 2);
+
+        // Explicit v6 backward-compatibility decode (strip trailing 2-byte appliedScaledLevel)
+        std::vector<std::uint8_t> v6Bytes(v7Bytes.begin(), v7Bytes.end() - sizeof(std::uint16_t));
         PersistentState decodedV6{};
         TBD_ASSERT(CoSaveCodec::DecodeCampaign(v6Bytes, decodedV6, 6u));
-        TBD_ASSERT(decodedV6.adoptionKind == SaveAdoptionKind::MidCampaignAdopted);
-        TBD_ASSERT(decodedV6.adoptedMidSave);
-        TBD_ASSERT(decodedV6.preserveExistingPlayerShouts);
-        TBD_ASSERT(decodedV6.uninstallPrepared);
-        TBD_ASSERT(decodedV6.baselineNodeIndex == 5u);
-        TBD_ASSERT(decodedV6.baselineVanillaQuests.size() == state.baselineVanillaQuests.size());
-        TBD_ASSERT(decodedV6.silencedWordWallRefIds.size() == 2);
+        TBD_ASSERT(decodedV6.dragonborn.appliedScaledLevel == decodedV6.dragonborn.level);
 
         cfg.enableMidSaveAdoption = false;
         cfg.preserveExistingPlayerShoutsOnMidSave = false;
@@ -251,6 +257,23 @@ int main()
         TBD_ASSERT(!hud1.empty() && !hud2.empty());
         TBD_ASSERT(hud1.size() <= 88u && hud2.size() <= 88u);
         TBD_ASSERT(hud1.find("Riverwood") != std::string::npos);
+    }
+
+    // 8. ARCH-05: MQ304 completed without MQ305 must keep adopted campaign at Skuldafn (13), not instant Sovngarde victory
+    {
+        RuntimeConfig cfg{};
+        DungeonMaster dm;
+        dm.Reset(cfg);
+
+        auto snaps = MakeBaselineSnapshots();
+        MarkQuest(snaps, VanillaMQ::kMQ101, 1000, false, true);
+        MarkQuest(snaps, VanillaMQ::kMQ104, 160, false, true);
+        MarkQuest(snaps, VanillaMQ::kMQ304, 200, false, true);
+
+        const auto preview = dm.PreviewExistingSaveAdoption(snaps);
+        TBD_ASSERT(preview.kind == SaveAdoptionKind::MidCampaignAdopted);
+        TBD_ASSERT(!preview.alduinAlreadyDefeated);
+        TBD_ASSERT(preview.targetNodeIndex == 13u);
     }
 
     std::printf("[PASS] SaveAdoptionAndUninstallTests\n");

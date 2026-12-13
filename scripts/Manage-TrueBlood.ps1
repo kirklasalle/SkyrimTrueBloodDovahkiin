@@ -32,25 +32,32 @@ function Write-TraceLog {
 
 function Resolve-SkyrimPath {
     param([string]$Explicit)
-    if ($Explicit -and (Test-Path (Join-Path $Explicit "SkyrimSE.exe"))) {
+    if ($Explicit -and ((Test-Path (Join-Path $Explicit "SkyrimSE.exe")) -or (Test-Path (Join-Path $Explicit "SkyrimVR.exe")))) {
         return (Resolve-Path $Explicit).Path
     }
     $candidates = @(
-        "G:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition",
-        "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition"
+        "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition",
+        "C:\Program Files (x86)\Steam\steamapps\common\SkyrimVR",
+        "D:\SteamLibrary\steamapps\common\Skyrim Special Edition",
+        "D:\SteamLibrary\steamapps\common\SkyrimVR"
     )
     try {
-        $reg = Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\Bethesda Softworks\Skyrim Special Edition" -ErrorAction SilentlyContinue
-        if ($reg -and $reg.'Installed Path') {
-            $candidates = @($reg.'Installed Path') + $candidates
+        foreach ($regPath in @(
+            "HKLM:\SOFTWARE\WOW6432Node\Bethesda Softworks\Skyrim Special Edition",
+            "HKLM:\SOFTWARE\WOW6432Node\Bethesda Softworks\Skyrim VR"
+        )) {
+            $reg = Get-ItemProperty -Path $regPath -ErrorAction SilentlyContinue
+            if ($reg -and $reg.'Installed Path') {
+                $candidates = @($reg.'Installed Path') + $candidates
+            }
         }
     } catch {}
     foreach ($c in $candidates) {
-        if ($c -and (Test-Path (Join-Path $c "SkyrimSE.exe"))) {
+        if ($c -and ((Test-Path (Join-Path $c "SkyrimSE.exe")) -or (Test-Path (Join-Path $c "SkyrimVR.exe")))) {
             return (Resolve-Path $c).Path
         }
     }
-    return "G:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition"
+    return "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition"
 }
 
 function Get-Sha256Hex {
@@ -288,6 +295,34 @@ function Set-PluginsTxtEslState {
     [System.IO.File]::WriteAllLines($PluginsTxtPath, $filtered.ToArray(), $utf8NoBom)
 }
 
+function Test-AllowedOwnedRelPath {
+    param([string]$RelativePath)
+    if ([string]::IsNullOrWhiteSpace($RelativePath)) { return $false }
+    $norm = $RelativePath.Replace('/', '\').TrimStart('\')
+    if ($norm.Contains('..') -or [System.IO.Path]::IsPathRooted($norm)) { return $false }
+
+    $exactAllowed = @(
+        "TrueBloodDovahkiin.esl",
+        "SEQ\TrueBloodDovahkiin.seq",
+        "SKSE\Plugins\TrueBloodDovahkiin.dll",
+        "SKSE\Plugins\TrueBloodDovahkiin.ini"
+    )
+    foreach ($ex in $exactAllowed) {
+        if ($norm -ieq $ex) { return $true }
+    }
+    if ($norm.StartsWith("SKSE\Plugins\TrueBloodDovahkiin\", [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    if ($norm.StartsWith("Sound\Voice\TrueBloodDovahkiin.esl\", [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    return $false
+}
+
+function Test-IsReparsePoint {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item) { return $false }
+    return (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
+}
+
 function Remove-TrackedInstallFiles {
     param([string]$TargetSkyrim)
     $dataDir = Join-Path $TargetSkyrim "Data"
@@ -310,6 +345,11 @@ function Remove-TrackedInstallFiles {
     $removed = 0
     foreach ($rel in $relPaths) {
         if ([string]::IsNullOrWhiteSpace($rel)) { continue }
+        if (-not (Test-AllowedOwnedRelPath -RelativePath $rel)) {
+            Write-TraceLog "Blocked non-owned manifest path during uninstall: $rel" "WARN"
+            Write-Warning "Skipping non-TrueBlood manifest path: $rel"
+            continue
+        }
         $full = Join-Path $dataDir $rel
         $canonFull = [System.IO.Path]::GetFullPath($full)
         if (-not $canonFull.StartsWith($canonDataDir, [StringComparison]::OrdinalIgnoreCase)) {
@@ -317,18 +357,23 @@ function Remove-TrackedInstallFiles {
             Write-Warning "Skipping unsafe manifest path outside Data\: $rel"
             continue
         }
-        if (Test-Path $canonFull) {
-            Remove-Item -Path $canonFull -Force
+        if (Test-IsReparsePoint -Path $canonFull) {
+            Write-TraceLog "Blocked reparse point during uninstall: $canonFull" "WARN"
+            Write-Warning "Skipping reparse point / junction: $canonFull"
+            continue
+        }
+        if (Test-Path -LiteralPath $canonFull) {
+            Remove-Item -LiteralPath $canonFull -Force
             $removed++
         }
     }
-    if (Test-Path $manifestPath) {
-        Remove-Item -Path $manifestPath -Force
+    if ((Test-Path -LiteralPath $manifestPath) -and -not (Test-IsReparsePoint -Path $manifestPath)) {
+        Remove-Item -LiteralPath $manifestPath -Force
         $removed++
     }
     $installTracePath = Join-Path $dataDir "SKSE\Plugins\TrueBloodDovahkiin\install_trace.log"
-    if (Test-Path $installTracePath) {
-        Remove-Item -Path $installTracePath -Force
+    if ((Test-Path -LiteralPath $installTracePath) -and -not (Test-IsReparsePoint -Path $installTracePath)) {
+        Remove-Item -LiteralPath $installTracePath -Force
         $removed++
     }
 
@@ -337,8 +382,12 @@ function Remove-TrackedInstallFiles {
         (Join-Path $dataDir "Sound\Voice\TrueBloodDovahkiin.esl")
     )
     foreach ($d in $dirsToPrune) {
-        if (Test-Path $d) {
-            Remove-Item -Path $d -Recurse -Force
+        if (Test-Path -LiteralPath $d) {
+            if (Test-IsReparsePoint -Path $d) {
+                Write-TraceLog "Blocked reparse point directory prune: $d" "WARN"
+                continue
+            }
+            Remove-Item -LiteralPath $d -Recurse -Force
         }
     }
     return $removed

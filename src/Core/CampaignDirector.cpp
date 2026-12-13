@@ -112,6 +112,7 @@ namespace TrueBlood::Core
         _dragonborn = DragonbornState{};
         _dragonborn.name = a_config.dragonbornName;
         _dragonborn.level = a_config.dragonbornInitialLevel;
+        _dragonborn.appliedScaledLevel = a_config.dragonbornInitialLevel;
         _dragonborn.honorScore = a_config.temperamentHonor * 100.0;
         _dragonborn.ruthlessnessScore = a_config.temperamentRuthlessness * 100.0;
         _dragonborn.status = DragonbornStatus::ActiveMarch;
@@ -129,7 +130,18 @@ namespace TrueBlood::Core
 
     void CampaignDirector::ImportFromState(const PersistentState& a_state)
     {
-        BuildDefaultGraph();
+        if (_nodes.size() != 15u)
+        {
+            BuildDefaultGraph();
+        }
+        else
+        {
+            for (auto& node : _nodes)
+            {
+                node.visited = false;
+                node.cleared = false;
+            }
+        }
         _currentNodeIndex =
             std::min<std::uint32_t>(a_state.currentNodeIndex, static_cast<std::uint32_t>(_nodes.size() - 1));
         for (std::uint32_t i = 0; i <= _currentNodeIndex && i < _nodes.size(); ++i)
@@ -344,62 +356,82 @@ namespace TrueBlood::Core
         if (a_clock.IsHoldingAtActGate(a_config.pacingMode))
         {
             _dragonborn.status = DragonbornStatus::RestingAtHold;
-            const auto holdDec = _seam.Evaluate(a_playerDistanceToDragonborn,
-                                                a_playerHasLineOfSight,
-                                                _dragonborn.status,
-                                                _currentNodeIndex,
-                                                nextIdx,
-                                                _nodes[_currentNodeIndex].landmarkMarkerFormId,
-                                                _nodes[nextIdx].landmarkMarkerFormId);
+            const auto holdDec = _seam.RefreshPackageIntent(
+                _dragonborn.status,
+                _currentNodeIndex,
+                nextIdx,
+                _nodes[_currentNodeIndex].landmarkMarkerFormId,
+                _nodes[nextIdx].landmarkMarkerFormId);
             emitPackageIfChanged(holdDec);
             return;
         }
 
         _dragonborn.status = DragonbornStatus::ActiveMarch;
 
-        // Calculate effective travel requirement
-        const auto& nextNode = _nodes[_currentNodeIndex + 1];
-        double requiredTravelDays = nextNode.travelDays;
+        auto computeRequiredTravelDays = [&](std::uint32_t a_nextIdx) noexcept -> double {
+            const auto& nextNode = _nodes[a_nextIdx];
+            if (!_watchtowerCompleted && nextNode.id == "WesternWatchtower")
+            {
+                return nextNode.travelDays;
+            }
+            if (_watchtowerCompleted)
+            {
+                const double mult = std::max(0.5, a_config.postWatchtowerSpeedMultiplier);
+                const double partyPenalty =
+                    (a_activeFollowers < nextNode.recommendedParty) ? 1.25 : 1.0;
+                return (nextNode.travelDays * partyPenalty) / mult;
+            }
+            return nextNode.travelDays;
+        };
 
-        // Keep Watchtower prospect accessible inside the Day 2..4 window in Elastic mode
-        if (!_watchtowerCompleted && nextNode.id == "WesternWatchtower")
+        if (a_config.pacingMode == PacingMode::Strict)
         {
-            const double daysSinceHelgen = a_clock.DaysSinceHelgen();
-            if (a_config.pacingMode == PacingMode::Elastic && daysSinceHelgen < a_config.watchtowerWindowStartDays)
+            // Strict mode advances proportionally across multiple nodes on multi-day waits
+            while (_currentNodeIndex + 1 < _nodes.size())
+            {
+                const double reqDays = computeRequiredTravelDays(_currentNodeIndex + 1);
+                if (a_clock.DaysAtCurrentNode() < reqDays)
+                {
+                    break;
+                }
+                const double stepDay = a_clock.State().nodeEnteredDay + reqDays;
+                AdvanceToNextNode(a_clock, a_config, a_outDirectives, stepDay);
+            }
+        }
+        else
+        {
+            const auto& nextNode = _nodes[_currentNodeIndex + 1];
+            const double requiredTravelDays = computeRequiredTravelDays(_currentNodeIndex + 1);
+
+            // Keep Watchtower prospect accessible inside the Day 2..4 window in Elastic mode
+            if (!_watchtowerCompleted && nextNode.id == "WesternWatchtower" &&
+                a_clock.DaysSinceHelgen() < a_config.watchtowerWindowStartDays)
             {
                 emitPackageIfChanged(decision);
                 return;
             }
-        }
-        else if (_watchtowerCompleted)
-        {
-            // Post-Watchtower rapid ascent multiplier!
-            const double mult = std::max(0.5, a_config.postWatchtowerSpeedMultiplier);
-            // Hardcore Alduin Escalation can slow recovery or add danger, but Dragonborn pushes harder
-            const double partyPenalty = (a_activeFollowers < nextNode.recommendedParty) ? 1.25 : 1.0;
-            requiredTravelDays = (nextNode.travelDays * partyPenalty) / mult;
-        }
 
-        if (a_clock.DaysAtCurrentNode() >= requiredTravelDays)
-        {
-            AdvanceToNextNode(a_clock, a_config, a_outDirectives);
+            if (a_clock.DaysAtCurrentNode() >= requiredTravelDays)
+            {
+                AdvanceToNextNode(a_clock, a_config, a_outDirectives);
+            }
         }
 
         const auto finalNext = (_currentNodeIndex + 1 < _nodes.size()) ? (_currentNodeIndex + 1)
                                                                        : _currentNodeIndex;
-        const auto finalDec = _seam.Evaluate(a_playerDistanceToDragonborn,
-                                             a_playerHasLineOfSight,
-                                             _dragonborn.status,
-                                             _currentNodeIndex,
-                                             finalNext,
-                                             _nodes[_currentNodeIndex].landmarkMarkerFormId,
-                                             _nodes[finalNext].landmarkMarkerFormId);
+        const auto finalDec = _seam.RefreshPackageIntent(
+            _dragonborn.status,
+            _currentNodeIndex,
+            finalNext,
+            _nodes[_currentNodeIndex].landmarkMarkerFormId,
+            _nodes[finalNext].landmarkMarkerFormId);
         emitPackageIfChanged(finalDec);
     }
 
     void CampaignDirector::AdvanceToNextNode(WorldClock& a_clock,
                                              const RuntimeConfig& a_config,
-                                             std::vector<DMDirective>& a_outDirectives)
+                                             std::vector<DMDirective>& a_outDirectives,
+                                             double a_enteredDayOverride)
     {
         if (_currentNodeIndex + 1 >= _nodes.size())
         {
@@ -413,7 +445,14 @@ namespace TrueBlood::Core
         ++_currentNodeIndex;
         auto& arriving = _nodes[_currentNodeIndex];
         arriving.visited = true;
-        a_clock.MarkNodeEntered(a_clock.State().gameDaysPassed);
+        if (a_enteredDayOverride >= 0.0)
+        {
+            a_clock.MarkNodeEnteredAt(a_enteredDayOverride);
+        }
+        else
+        {
+            a_clock.MarkNodeEntered(a_clock.State().gameDaysPassed);
+        }
 
         // Apply Elastic Act-gate rest hold if configured on the node
         if (arriving.restHoldDays > 0.0)
@@ -794,96 +833,103 @@ namespace TrueBlood::Core
 
     bool CampaignDirector::LoadGraphOverridesFromJson(const std::filesystem::path& a_path) noexcept
     {
-        JsonValue root;
-        if (!LoadJsonFile(a_path, root) || !root.IsObject())
+        try
         {
-            return false;
-        }
-        const auto* nodesArr = root.Find("nodes");
-        if (!nodesArr || !nodesArr->AsArray())
-        {
-            return false;
-        }
+            JsonValue root;
+            if (!LoadJsonFile(a_path, root) || !root.IsObject())
+            {
+                return false;
+            }
+            const auto* nodesArr = root.Find("nodes");
+            if (!nodesArr || !nodesArr->AsArray())
+            {
+                return false;
+            }
 
-        bool updatedAny = false;
-        for (const auto& entry : *nodesArr->AsArray())
-        {
-            if (!entry.IsObject())
+            bool updatedAny = false;
+            for (const auto& entry : *nodesArr->AsArray())
             {
-                continue;
-            }
-            const auto* idVal = entry.Find("id");
-            if (!idVal || !idVal->IsString())
-            {
-                continue;
-            }
-            const auto nodeId = idVal->AsString();
-            for (auto& node : _nodes)
-            {
-                if (node.id != nodeId)
+                if (!entry.IsObject())
                 {
                     continue;
                 }
-                if (const auto* actVal = entry.Find("act"); actVal && actVal->IsString())
+                const auto* idVal = entry.Find("id");
+                if (!idVal || !idVal->IsString())
                 {
-                    node.act = ParseCampaignAct(actVal->AsString(), node.act);
+                    continue;
                 }
-                if (const auto* holdVal = entry.Find("hold"); holdVal && holdVal->IsString())
+                const auto nodeId = idVal->AsString();
+                for (auto& node : _nodes)
                 {
-                    const auto h = holdVal->AsString();
-                    if (!h.empty())
+                    if (node.id != nodeId)
                     {
-                        node.hold = h;
+                        continue;
                     }
-                }
-                if (const auto* td = entry.Find("travelDays"); td && td->IsNumber() && std::isfinite(td->AsDouble()))
-                {
-                    node.travelDays = std::max(0.0, td->AsDouble());
-                }
-                if (const auto* rhd = entry.Find("restHoldDays"); rhd && rhd->IsNumber() && std::isfinite(rhd->AsDouble()))
-                {
-                    node.restHoldDays = std::max(0.0, rhd->AsDouble());
-                }
-                if (const auto* rp = entry.Find("recommendedParty"); rp && rp->IsNumber())
-                {
-                    node.recommendedParty =
-                        static_cast<std::uint8_t>(std::clamp<std::int64_t>(rp->AsInt(node.recommendedParty), 0, 4));
-                }
-                if (const auto* ak = entry.Find("aftermathKey"); ak && ak->IsString())
-                {
-                    node.aftermathKey = ak->AsString();
-                }
-                if (const auto* lm = entry.Find("landmarkMarkerFormId"); lm && lm->IsString())
-                {
-                    const auto hex = lm->AsString();
-                    if (!hex.empty())
+                    if (const auto* actVal = entry.Find("act"); actVal && actVal->IsString())
                     {
-                        char* endPtr = nullptr;
-                        const unsigned long parsedId = std::strtoul(hex.c_str(), &endPtr, 0);
-                        if (endPtr != hex.c_str() && parsedId != 0ul)
+                        node.act = ParseCampaignAct(actVal->AsString(), node.act);
+                    }
+                    if (const auto* holdVal = entry.Find("hold"); holdVal && holdVal->IsString())
+                    {
+                        const auto h = holdVal->AsString();
+                        if (!h.empty())
                         {
-                            node.landmarkMarkerFormId = static_cast<std::uint32_t>(parsedId);
+                            node.hold = h;
                         }
                     }
-                }
-                if (const auto* pos = entry.Find("worldPos"); pos && pos->AsArray() && pos->AsArray()->size() == 3u)
-                {
-                    const auto& arr = *pos->AsArray();
-                    if (arr[0].IsNumber() && arr[1].IsNumber() && arr[2].IsNumber() &&
-                        std::isfinite(arr[0].AsDouble()) &&
-                        std::isfinite(arr[1].AsDouble()) &&
-                        std::isfinite(arr[2].AsDouble()))
+                    if (const auto* td = entry.Find("travelDays"); td && td->IsNumber() && std::isfinite(td->AsDouble()))
                     {
-                        node.worldX = static_cast<float>(arr[0].AsDouble());
-                        node.worldY = static_cast<float>(arr[1].AsDouble());
-                        node.worldZ = static_cast<float>(arr[2].AsDouble());
+                        node.travelDays = std::max(0.0, td->AsDouble());
                     }
+                    if (const auto* rhd = entry.Find("restHoldDays"); rhd && rhd->IsNumber() && std::isfinite(rhd->AsDouble()))
+                    {
+                        node.restHoldDays = std::max(0.0, rhd->AsDouble());
+                    }
+                    if (const auto* rp = entry.Find("recommendedParty"); rp && rp->IsNumber())
+                    {
+                        node.recommendedParty =
+                            static_cast<std::uint8_t>(std::clamp<std::int64_t>(rp->AsInt(node.recommendedParty), 0, 4));
+                    }
+                    if (const auto* ak = entry.Find("aftermathKey"); ak && ak->IsString())
+                    {
+                        node.aftermathKey = ak->AsString();
+                    }
+                    if (const auto* lm = entry.Find("landmarkMarkerFormId"); lm && lm->IsString())
+                    {
+                        const auto hex = lm->AsString();
+                        if (!hex.empty())
+                        {
+                            char* endPtr = nullptr;
+                            const unsigned long parsedId = std::strtoul(hex.c_str(), &endPtr, 0);
+                            if (endPtr != hex.c_str() && parsedId != 0ul)
+                            {
+                                node.landmarkMarkerFormId = static_cast<std::uint32_t>(parsedId);
+                            }
+                        }
+                    }
+                    if (const auto* pos = entry.Find("worldPos"); pos && pos->AsArray() && pos->AsArray()->size() == 3u)
+                    {
+                        const auto& arr = *pos->AsArray();
+                        if (arr[0].IsNumber() && arr[1].IsNumber() && arr[2].IsNumber() &&
+                            std::isfinite(arr[0].AsDouble()) &&
+                            std::isfinite(arr[1].AsDouble()) &&
+                            std::isfinite(arr[2].AsDouble()))
+                        {
+                            node.worldX = static_cast<float>(arr[0].AsDouble());
+                            node.worldY = static_cast<float>(arr[1].AsDouble());
+                            node.worldZ = static_cast<float>(arr[2].AsDouble());
+                        }
+                    }
+                    updatedAny = true;
+                    break;
                 }
-                updatedAny = true;
-                break;
             }
+            return updatedAny;
         }
-        return updatedAny;
+        catch (...)
+        {
+            return false;
+        }
     }
 
     void CampaignDirector::GrantEarnedSkuldafnPassage(std::vector<DMDirective>& a_outDirectives)
@@ -989,6 +1035,7 @@ namespace TrueBlood::Core
         _dragonborn.level = ComputeAsymmetricDragonbornLevel(
             static_cast<std::uint16_t>(std::max(1, static_cast<int>(bounded) * 3)),
             a_config);
+        _dragonborn.appliedScaledLevel = _dragonborn.level;
         if (bounded >= 5u)
         {
             _dragonborn.armorTier = ArmorTier::SteelPlate;

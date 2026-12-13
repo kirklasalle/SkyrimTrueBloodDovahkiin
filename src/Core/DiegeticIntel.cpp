@@ -218,7 +218,8 @@ namespace TrueBlood::Core
         }
         else
         {
-            ss << a_dragonborn.name << " rides with a full shield-wall of four through "
+            ss << a_dragonborn.name << " rides with a full shield-wall of "
+               << static_cast<unsigned>(a_activeFollowers) << " through "
                << a_currentNode.hold << " toward " << a_currentNode.id << ".";
         }
         return ss.str();
@@ -273,8 +274,9 @@ namespace TrueBlood::Core
             }
             else
             {
-                line2 = "Company rides full (" + std::to_string(a_activeFollowers) +
-                        "/4) -- challenge & intel in Tracker's Ledger.";
+                line2 = "Company rides full (" + std::to_string(a_activeFollowers) + "/" +
+                        std::to_string(a_maxUnlockedSlots) +
+                        ") -- challenge & intel in Tracker's Ledger.";
             }
         }
 
@@ -341,7 +343,7 @@ namespace TrueBlood::Core
                 {
                     body += ch;
                 }
-                else
+                else if ((static_cast<unsigned char>(ch) & 0xC0u) != 0x80u)
                 {
                     body += '-';
                 }

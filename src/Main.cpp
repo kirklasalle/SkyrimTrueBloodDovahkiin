@@ -117,11 +117,16 @@ namespace
             ApplyLogLevel(driver.GetConfigCopy().logLevel);
             if (!driver.WasCoSaveLoaded())
             {
+                const auto epoch = driver.SessionEpoch();
                 if (auto* tasks = SKSE::GetTaskInterface())
                 {
-                    tasks->AddTask([]() {
-                        const auto res =
-                            TrueBlood::Engine::RuntimeDriver::Get().PreviewExistingSaveOnPostLoad();
+                    tasks->AddTask([epoch]() {
+                        auto& drv = TrueBlood::Engine::RuntimeDriver::Get();
+                        if (epoch != drv.SessionEpoch())
+                        {
+                            return;
+                        }
+                        const auto res = drv.PreviewExistingSaveOnPostLoad();
                         if (res == TrueBlood::Engine::RuntimeDriver::AdoptionResult::NeedsMidSavePrompt)
                         {
                             TrueBlood::Integrations::ConfigPanel::Get().Open(

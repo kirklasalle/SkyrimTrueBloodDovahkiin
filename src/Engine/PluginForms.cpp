@@ -163,16 +163,6 @@ namespace TrueBlood::Engine
         return RE::TESForm::LookupByID<RE::TESGlobal>(0x00000039u); // GameDaysPassed
     }
 
-    RE::TESObjectREFR* PluginForms::LookupSkuldafnMarker()
-    {
-        return RE::TESForm::LookupByID<RE::TESObjectREFR>(0x000B2985u);
-    }
-
-    RE::TESObjectREFR* PluginForms::LookupSovngardeMarker()
-    {
-        return RE::TESForm::LookupByID<RE::TESObjectREFR>(0x0001EA69u);
-    }
-
     RE::TESEffectShader* PluginForms::LookupGhostEffectShader()
     {
         return RE::TESForm::LookupByID<RE::TESEffectShader>(0x0003B6CBu);

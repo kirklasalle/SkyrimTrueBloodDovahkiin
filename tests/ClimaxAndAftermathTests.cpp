@@ -177,6 +177,19 @@ int main()
             "WordWallFUS", "Word Wall", false, false, false, true) ==
             AftermathTargetKind::WordWall);
 
+        // CRIT-01 regressions: ordinary doors, non-trigger WordWall meshes, and Ragged Flagon must NOT match
+        TBD_ASSERT(DungeonAftermathRegistry::ClassifyReference(
+            "NorDoorLoad01", "Wooden Door", true, false, false, false) ==
+            AftermathTargetKind::Ignore);
+        TBD_ASSERT(DungeonAftermathRegistry::ClassifyReference(
+            "WordWallStaticMesh01", "Word Wall", false, false, false, false) ==
+            AftermathTargetKind::Ignore);
+        const std::vector<std::string> clearedEsbern{"esbern_vault"};
+        TBD_ASSERT(!DungeonAftermathRegistry::FindProfileForCell(
+            0x00016F60u, 0x00019289u, "RiftenRaggedFlagon", "The Ragged Flagon - Ratway", clearedEsbern).has_value());
+        TBD_ASSERT(DungeonAftermathRegistry::FindProfileForCell(
+            0x00043B32u, 0x0001928Au, "RiftenRatway02", "The Ratway Vaults", clearedEsbern).has_value());
+
         int culled = 0;
         for (std::uint32_t i = 1; i <= 200; ++i)
         {

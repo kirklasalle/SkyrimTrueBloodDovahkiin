@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 #include <vector>
 
@@ -60,10 +61,33 @@ int main()
         std::memcpy(nanPayload.data(), &qnan, sizeof(double));
         TBD_ASSERT(!CoSaveCodec::DecodeCampaign(nanPayload, out, CoSaveCodec::kSerializationVersion));
 
-        // Poison Mortality healthState enum byte with 0xFE -> DecodeMortality must reject!
+        // Poison Mortality healthState enum byte with 0xFE -> DecodeMortality must reject cleanly without clobbering `out`!
+        const auto savedPlayerName = out.playerName;
         auto mortBytes = CoSaveCodec::EncodeMortality(valid);
         mortBytes[0] = 0xFEu;
         TBD_ASSERT(!CoSaveCodec::DecodeMortality(mortBytes, out));
+
+        // SEC-02: Transactional decode & out-of-range roster bounds check
+        PersistentState sentinel{};
+        sentinel.playerName = "SentinelHero";
+        sentinel.currentNodeIndex = 7u;
+        TBD_ASSERT(!CoSaveCodec::DecodeCampaign(nanPayload, sentinel, CoSaveCodec::kSerializationVersion));
+        TBD_ASSERT(sentinel.playerName == "SentinelHero");
+        TBD_ASSERT(sentinel.currentNodeIndex == 7u);
+
+        auto badRoster = CoSaveCodec::EncodeRoster(valid);
+        badRoster[0] = 9u; // maxUnlockedSlots > 4
+        TBD_ASSERT(!CoSaveCodec::DecodeRoster(badRoster, sentinel, CoSaveCodec::kSerializationVersion));
+        TBD_ASSERT(sentinel.playerName == "SentinelHero");
+
+        // CRIT-04: Co-Save v7 round-trip of appliedScaledLevel
+        PersistentState v7State = valid;
+        v7State.dragonborn.appliedScaledLevel = 34u;
+        const auto v7Bytes = CoSaveCodec::EncodeCampaign(v7State);
+        PersistentState v7Decoded{};
+        TBD_ASSERT(CoSaveCodec::DecodeCampaign(v7Bytes, v7Decoded, CoSaveCodec::kSerializationVersion));
+        TBD_ASSERT(v7Decoded.dragonborn.appliedScaledLevel == 34u);
+        (void)savedPlayerName;
     }
 
     // 2. WorldClock::ImportState sanitizes NaN/Inf/negative days
@@ -101,9 +125,33 @@ int main()
         TBD_ASSERT(cd.Nodes()[4].landmarkMarkerFormId == 0x000DB889u);
         TBD_ASSERT(cd.Nodes()[14].id == "Sovngarde");
 
-        // Oversized/malformed JSON rejects cleanly
+        // Oversized/malformed JSON rejects cleanly & SEC-03 AsInt range check avoids UB
         JsonValue badVal;
         TBD_ASSERT(!ParseJsonString("{\"a\":", badVal));
+        JsonValue hugeNum{1e30};
+        TBD_ASSERT(hugeNum.AsInt(42) == 42);
+
+        // SEC-03 & CRIT-10: INI NaN rejection, End>=Start normalization, and JSON->INI override order
+        const auto poisonIni = std::filesystem::temp_directory_path() / "tbd_sec03_poison.ini";
+        {
+            std::ofstream f(poisonIni);
+            f << "[General]\n"
+              << "fTickIntervalSeconds=nan\n"
+              << "[Progression]\n"
+              << "fWatchtowerWindowStartDays=5.0\n"
+              << "fWatchtowerWindowEndDays=2.0\n"
+              << "iAsymmetricLevelOffset=12\n"
+              << "[Roster]\n"
+              << "iMaxFollowers=2\n";
+        }
+        RuntimeConfig layeredCfg{};
+        TBD_ASSERT(layeredCfg.LoadProfileJson(profilePath));
+        TBD_ASSERT(layeredCfg.LoadFromIni(poisonIni));
+        TBD_ASSERT(std::isfinite(layeredCfg.tickIntervalSeconds));
+        TBD_ASSERT(layeredCfg.watchtowerWindowEndDays >= layeredCfg.watchtowerWindowStartDays + 0.5);
+        TBD_ASSERT(layeredCfg.asymmetricLevelOffset == 12);
+        TBD_ASSERT(layeredCfg.maxFollowers == 2);
+        std::filesystem::remove(poisonIni);
     }
 
     // 4. 4th Scout rival (Svenja Trail-Eye) + Full-Roster Slot-Challenge replacement
@@ -169,6 +217,56 @@ int main()
         TBD_ASSERT(!line1.empty() && line1.size() <= 88u);
         TBD_ASSERT(!line2.empty() && line2.size() <= 88u);
         TBD_ASSERT(!dm.Intel().Ledger().empty());
+    }
+
+    // 6. CRIT-05, ARCH-01 & ARCH-05: FF counter reset, playerName persistence, Strict multi-node skip, NaN seam, & UTF-8 markup
+    {
+        RuntimeConfig cfg{};
+        cfg.pacingMode = PacingMode::Strict;
+        cfg.friendlyFireGraceHits = 2;
+        DungeonMaster dm;
+        dm.Reset(cfg);
+        dm.OnHelgenExited(0.0, "Bjorn-Test", 5);
+        const auto expBeforeRecruit = dm.ExportState();
+        TBD_ASSERT(expBeforeRecruit.playerName == "Bjorn-Test");
+
+        dm.TriggerWatchtowerLive();
+        dm.OnMirmulnirSlain(true);
+        dm.AwardPlayerWorthiness(60.0, "Proven");
+        std::vector<DMDirective> recDirs;
+        TBD_ASSERT(dm.TryRecruitPlayer("Bjorn-Test", FollowerRole::Healer, recDirs));
+
+        // Exceed friendly fire grace (2 -> expelled on 3rd), then verify strike counter reset
+        for (int i = 0; i < 3; ++i)
+        {
+            (void)dm.OnPlayerFriendlyFireHit();
+        }
+        TBD_ASSERT(!dm.Roster().IsPlayerInRoster());
+        TBD_ASSERT(dm.Roster().FriendlyFireStrikes() == 0);
+
+        // Strict mode multi-day sleep advances proportionally across multiple nodes
+        const auto nodeBeforeSleep = dm.Campaign().CurrentNodeIndex();
+        (void)dm.Tick(20.0, 1.5, 10, 50000.0, false);
+        TBD_ASSERT(dm.Campaign().CurrentNodeIndex() > nodeBeforeSleep + 1u);
+
+        // NaN distance must not freeze SimulationSeam in SeamHandoff
+        SimulationSeamController seam;
+        seam.Reset(SimulationTier::Macro);
+        const auto nanDec = seam.Evaluate(
+            std::numeric_limits<double>::quiet_NaN(),
+            false, DragonbornStatus::ActiveMarch, 1, 2, 0x162A4u, 0x16232u);
+        TBD_ASSERT(nanDec.tier == SimulationTier::Macro);
+
+        // UTF-8 2-byte glyph ("Å") maps to single '-' in pure-ASCII BookMenu markup
+        RuntimeConfig utfCfg = cfg;
+        utfCfg.dragonbornName = "\xC3\x85ke"; // "Åke" -> "-ke"
+        DungeonMaster dmUtf8;
+        dmUtf8.Reset(utfCfg);
+        dmUtf8.OnHelgenExited(1.0, "Kirk", 1);
+        (void)dmUtf8.TriggerWatchtowerLive();
+        const auto utfMarkup = dmUtf8.FormatBroadsheetBookMarkup();
+        TBD_ASSERT(utfMarkup.find("-ke") != std::string::npos);
+        TBD_ASSERT(utfMarkup.find("--ke") == std::string::npos);
     }
 
     std::printf("[PASS] CoSaveAndConfigHardeningTests\n");

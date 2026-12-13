@@ -95,14 +95,21 @@ namespace TrueBlood::Engine
                         const float hp = avo->GetActorValue(RE::ActorValue::kHealth);
                         const float maxHp = avo->GetPermanentActorValue(RE::ActorValue::kHealth);
                         const std::uint32_t lowPotionBurn = (maxHp > 0.0f && hp < maxHp * 0.35f) ? 1u : 0u;
-                        driver.OnDragonbornTelemetryDamage(aerialDmg, flankStagger, lowPotionBurn);
+                        if (aerialDmg > 0.0 || flankStagger > 0u || lowPotionBurn > 0u)
+                        {
+                            driver.AccumulateDragonbornTelemetryLockFree(
+                                aerialDmg, flankStagger, lowPotionBurn);
+                        }
 
                         if (hp > 0.0f && a_damage >= hp - 5.0f)
                         {
                             const float clamped = std::max(0.0f, hp - 5.0f);
                             _original(a_this, a_attacker, clamped);
                             avo->RestoreActorValue(RE::ActorValue::kHealth, 35.0f);
-                            driver.SimulateDragonbornFall();
+                            if (driver.TryBeginDragonbornFall())
+                            {
+                                driver.SimulateDragonbornFall();
+                            }
                             return;
                         }
                     }

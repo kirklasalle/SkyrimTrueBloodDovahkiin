@@ -208,7 +208,7 @@ namespace TrueBlood::Core
             if (IsQuestCompleted(a_snapshots, VanillaMQ::kMQ303) ||
                 IsQuestCompleted(a_snapshots, VanillaMQ::kMQ304))
             {
-                node = std::max(node, 14u); // Sovngarde finale
+                node = std::max(node, 13u); // Keep at Skuldafn portal until MQ305 (Alduin slain) completes
                 ++completedBeats;
             }
 
