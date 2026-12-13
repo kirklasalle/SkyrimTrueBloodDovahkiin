@@ -2,7 +2,7 @@
 
 ## 1. The 15-Node Canonical Campaign Graph
 
-The DM drives the Dragonborn along 15 canonical milestones defined in [CampaignGraph.json](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/config/CampaignGraph.json):
+The DM drives the Dragonborn along 15 canonical milestones defined in [CampaignGraph.json](../config/CampaignGraph.json):
 
 ![15-Node Campaign Graph Diagram](images/diagram_campaign_graph.svg)
 

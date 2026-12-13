@@ -40,7 +40,7 @@
 - [x] Co-Save v6 baseline vanilla MQ snapshot + Two-Stage Safe Uninstall teardown (`AiMasteryBridge::ExecuteCleanUninstallTeardown`, `F10 -> Prepare Clean Uninstall`, `tbdadopt`, `tbduninstall`) + `SaveAdoptionAndUninstallTests`
 
 ## Phase 7 — Managed Installer / Launcher Utility & Verified Clean Install *(Completed)*
-- [x] Interactive [TrueBloodManager.bat](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/TrueBloodManager.bat) + [Manage-TrueBlood.ps1](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/scripts/Manage-TrueBlood.ps1) menu (`Play`, `Clean Install`, `Clean Uninstall`, `Preflight`, `Backup`, `Rebuild`) with `install_manifest.json` SHA-256 verification and automatic `Saves/` + `plugins.txt` backup
+- [x] Interactive [TrueBloodManager.bat](TrueBloodManager.bat) + [Manage-TrueBlood.ps1](scripts/Manage-TrueBlood.ps1) menu (`Play`, `Clean Install`, `Clean Uninstall`, `Preflight`, `Backup`, `Rebuild`) with `install_manifest.json` SHA-256 verification and automatic `Saves/` + `plugins.txt` backup
 - [x] Verified live Clean Install onto `Skyrim Special Edition` (`1.7.104.0` + `skse64_1_7_104.dll` + `versionlib-1-7-104-0.bin`) with `*TrueBloodDovahkiin.esl` activated cleanly in `plugins.txt`
 
 ## Phase 8 — Principal-Engineer Hardening, `0 → 4` Economy Closure & `TrueGaze` Cooperation *(Completed — v1.2.0)*
