@@ -1,6 +1,6 @@
 # Beginner’s Walkthrough — From Zero to Running *True Blood Dovahkiin* (`v1.2.0`)
 
-Welcome, Kirk! This walkthrough takes you step by step from the very beginning of this repository to compiling, testing, inspecting the C++ code, staging the plugin, and running diagnostics inside Skyrim. For the interactive campaign explorer and command directory, visit [**skyrimtrueblooddovahkiin.com**](https://skyrimtrueblooddovahkiin.com).
+Welcome! This walkthrough takes you step by step from the very beginning of this repository to compiling, testing, inspecting the C++ code, staging the plugin, and running diagnostics inside Skyrim. For the full handbooks, see the [Complete Player Guide](PLAYER_GUIDE.md), [Comprehensive Developer Guide](DEVELOPER_GUIDE.md), or visit [**skyrimtrueblooddovahkiin.com**](https://skyrimtrueblooddovahkiin.com).
 
 ---
 
@@ -9,9 +9,9 @@ Welcome, Kirk! This walkthrough takes you step by step from the very beginning o
 Think of the project in **four clean folders**:
 
 1. **`config/` — Knobs & Data (Edit Without Recompiling!)**
-   - [TrueBloodDovahkiin.ini](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/config/TrueBloodDovahkiin.ini): Switch between `Elastic` vs. `Strict` pacing, `Standard` vs. `Lineage` mortality, and `HeroicRetreat` vs. `HardcoreAlduinEscalation`.
-   - [DragonbornProfile.json](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/config/DragonbornProfile.json): Customize your Nord Dragonborn’s name, starting level, armor ladder, Shout order, and `0 → 4` recruitment thresholds.
-   - [CampaignGraph.json](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/config/CampaignGraph.json): The 15-stop Main Quest journey across Skyrim.
+   - [TrueBloodDovahkiin.ini](../config/TrueBloodDovahkiin.ini): Switch between `Elastic` vs. `Strict` pacing, `Standard` vs. `Lineage` mortality, and `HeroicRetreat` vs. `HardcoreAlduinEscalation`.
+   - [DragonbornProfile.json](../config/DragonbornProfile.json): Customize your Nord Dragonborn’s name, starting level, armor ladder, Shout order, and `0 → 4` recruitment thresholds.
+   - [CampaignGraph.json](../config/CampaignGraph.json): The 15-stop Main Quest journey across Skyrim.
 
 2. **`src/Core/` — The Pure C++ "Dungeon Master" Brain**
    - Zero Skyrim engine dependencies! Every rule of the world lives here: clock, campaign progression, `0 → 4` roster selection, bleedout/Lineage, broadsheet text, and binary Co-Save encoding.
@@ -27,7 +27,7 @@ Think of the project in **four clean folders**:
 
 ## Step 2: Build & Run the Standalone Tests First (Fastest Feedback Loop)
 
-Whenever you tweak game math, pacing, or roster rules in `src/Core/`, you don’t even need to launch Skyrim to verify them. Open PowerShell in `D:\Projects\GameDevelopment\SkyrimTrueBloodDovahkiin` and run:
+Whenever you tweak game math, pacing, or roster rules in `src/Core/`, you don’t even need to launch Skyrim to verify them. Open PowerShell in `<repo-root>` and run:
 
 ```powershell
 cmake --preset standalone
@@ -67,8 +67,8 @@ Notice that **zero files inside your Steam Skyrim folder** are touched during co
 ## Step 4: Install, Launch, and Test Inside Skyrim
 
 You have **two ways** to install & play:
-- **Option A — One-Click Managed Menu (Recommended for Direct Steam Install):** Double-click [TrueBloodManager.bat](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/TrueBloodManager.bat) and pick `[2] Clean Install` (runs full preflight checks, backs up `Saves/` + `plugins.txt`, verifies SHA-256 hashes, and enables `*TrueBloodDovahkiin.esl`), then hit `[1] Play Skyrim`! When you ever want to remove it cleanly mid-run, use `F10 -> Prepare Clean Uninstall` (or `tbduninstall`), save, exit, and pick `[3] Clean Uninstall` in `TrueBloodManager.bat`.
-- **Option B — Mod Organizer 2:** Point Mod Organizer 2 to `D:\Projects\GameDevelopment\SkyrimTrueBloodDovahkiin\skyrim\Data` as a mod folder (which already contains **both** `TrueBloodDovahkiin.esl` and `SKSE/Plugins/TrueBloodDovahkiin.dll`).
+- **Option A — One-Click Managed Menu (Recommended for Direct Steam Install):** Double-click [TrueBloodManager.bat](../TrueBloodManager.bat) and pick `[2] Clean Install` (runs full preflight checks, backs up `Saves/` + `plugins.txt`, verifies SHA-256 hashes, and enables `*TrueBloodDovahkiin.esl`), then hit `[1] Play Skyrim`! When you ever want to remove it cleanly mid-run, use `F10 -> Prepare Clean Uninstall` (or `tbduninstall`), save, exit, and pick `[3] Clean Uninstall` in [TrueBloodManager.bat](../TrueBloodManager.bat).
+- **Option B — Mod Organizer 2:** Point Mod Organizer 2 to `<repo-root>\skyrim\Data` as a mod folder (which already contains **both** `TrueBloodDovahkiin.esl` and `SKSE/Plugins/TrueBloodDovahkiin.dll`).
 
 2. Ensure **SKSE64**, **Address Library for SKSE Plugins** (`versionlib-1-7-104-0.bin` — already present in your install!), and `TrueBloodDovahkiin.esl` are enabled in your load order.
 3. Launch Skyrim via `skse64_loader.exe` (works on **both** a Fresh New Game and **any existing save** via automatic Mid-Save Adoption!), open the console (`~`), and run:
@@ -100,4 +100,4 @@ You have **two ways** to install & play:
 
 ## Step 5: Customizing `TrueBloodDovahkiin.esl` (Optional)
 
-The thin ESL stub (`skyrim/Data/TrueBloodDovahkiin.esl`) is now built and verified automatically by [Build-TrueBloodEsl.py](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/scripts/Build-TrueBloodEsl.py) with zero vanilla record edits and zero Papyrus scripts. If you customize your Nord Dragonborn's appearance, voice, or companion candidates in Creation Kit / SSEEdit later, keep their local hex FormIDs aligned with `[Forms]` inside `TrueBloodDovahkiin.ini`—the DLL resolves them automatically across ESL `FE` slots at `kDataLoaded`.
+The thin ESL stub (`skyrim/Data/TrueBloodDovahkiin.esl`) is now built and verified automatically by [Build-TrueBloodEsl.py](../scripts/Build-TrueBloodEsl.py) with zero vanilla record edits and zero Papyrus scripts. If you customize your Nord Dragonborn's appearance, voice, or companion candidates in Creation Kit / SSEEdit later, keep their local hex FormIDs aligned with `[Forms]` inside `TrueBloodDovahkiin.ini`—the DLL resolves them automatically across ESL `FE` slots at `kDataLoaded`.

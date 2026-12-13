@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" width="1120" height="820" role="img" aria-labelledby="title desc">
+  <title id="title">True Blood Dovahkiin — End-to-End Player Gameplay &amp; Decision Flowchart</title>
+  <desc>Player progression flowchart from Helgen MQ101 or Mid-Save Adoption through Diegetic Tracking, Western Watchtower Prospect, 0-to-4 Shield-Company Economy, Two-Stage Bleedout, and Dual Climax Endings.</desc>
+  <defs>
+    <style>
+      .bg { fill: #12151a; }
+      .panel { fill: #181d25; stroke: #384354; stroke-width: 1.6; rx: 10; }
+      .box { fill: #202734; stroke: #586a84; stroke-width: 1.6; rx: 8; }
+      .box-gold { fill: #2a2216; stroke: #d8a94e; stroke-width: 2; rx: 8; }
+      .box-blue { fill: #162332; stroke: #5a9bd4; stroke-width: 1.8; rx: 8; }
+      .box-green { fill: #15261f; stroke: #4caf87; stroke-width: 1.8; rx: 8; }
+      .box-red { fill: #29191c; stroke: #cf5c5c; stroke-width: 1.8; rx: 8; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 22px; font-weight: 700; fill: #f3ecdd; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; fill: #a4b1c4; }
+      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #ecc575; }
+      .hdr-blue { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #84c1f5; }
+      .hdr-green { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #77ddb0; }
+      .hdr-red { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #ef8a8a; }
+      .txt { font-family: 'Consolas', monospace; font-size: 12.5px; fill: #e3e8f0; }
+      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; fill: #b2bfd2; }
+      .arr { stroke: #d4a64a; stroke-width: 2; fill: none; }
+      .arr-blue { stroke: #5a9bd4; stroke-width: 2; fill: none; }
+      .arr-green { stroke: #4caf87; stroke-width: 2; fill: none; }
+      .arr-red { stroke: #cf5c5c; stroke-width: 2; fill: none; }
+    </style>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d4a64a"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5a9bd4"/>
+    </marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4caf87"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#cf5c5c"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="820" class="bg"/>
+  <text x="28" y="38" class="title">PLAYER GAMEPLAY &amp; DECISION FLOWCHART (v1.2.0)</text>
+  <text x="28" y="60" class="subtitle">From Helgen Exit or Existing Save -&gt; Diegetic Tracking -&gt; Watchtower Prospect -&gt; Shield-Company -&gt; Mortality &amp; Climax</text>
+
+  <!-- Row 1: Two Entry Paths -->
+  <rect x="28" y="82" width="510" height="104" class="box-blue"/>
+  <text x="46" y="108" class="hdr-blue">PATH A: Fresh New Game (Helgen Cart MQ101)</text>
+  <text x="46" y="132" class="txt">1. Complete Helgen Cave Exit (stage &gt;= 900)</text>
+  <text x="46" y="152" class="muted">2. MQ102 suppressed; Hrolfrik spawns solo (0/4) at Riverwood</text>
+  <text x="46" y="172" class="muted">3. Receive The Dovahkiin Dispatch + The Tracker's Ledger</text>
+
+  <rect x="582" y="82" width="510" height="104" class="box-green"/>
+  <text x="600" y="108" class="hdr-green">PATH B: Mid-Save Adoption (Any Existing .ess)</text>
+  <text x="600" y="132" class="txt">1. Reconciler scans MQ101..MQ306 vanilla milestones</text>
+  <text x="600" y="152" class="muted">2. Places Hrolfrik proportionately; banks existing Shouts/Souls</text>
+  <text x="600" y="172" class="muted">3. Pre-Watchtower / Mid-Campaign (+45..90 Trust) / Post-Alduin</text>
+
+  <!-- Merge arrows into Diegetic Tracking -->
+  <path d="M 283 186 L 283 206 L 560 206 L 560 222" class="arr-blue" marker-end="url(#ab)"/>
+  <path d="M 837 186 L 837 206 L 560 206 L 560 222" class="arr-green" marker-end="url(#agr)"/>
+
+  <!-- Row 2: Diegetic Tracking Loop & Western Watchtower -->
+  <rect x="28" y="226" width="540" height="148" class="box"/>
+  <text x="46" y="254" class="hdr">DIEGETIC INTELLIGENCE LOOP (Zero Quest Arrows)</text>
+  <text x="46" y="280" class="txt">- Read Dovahkiin Dispatch (Hold, Threat, Need, Slots)</text>
+  <text x="46" y="302" class="txt">- Ask Innkeepers ("Any word on the Nord Dragonborn?")</text>
+  <text x="46" y="324" class="txt">- Chart Word Walls (silenced) &amp; Unclaimed Dragons</text>
+  <text x="46" y="346" class="muted">- Deliver intel (`tbdreport`) + mutual TrueGaze (+5 Worthiness)</text>
+
+  <line x1="568" y1="300" x2="608" y2="300" class="arr" marker-end="url(#ag)"/>
+
+  <rect x="612" y="226" width="480" height="148" class="box-gold"/>
+  <text x="630" y="254" class="hdr">WESTERN WATCHTOWER PROSPECT (Days 2.0 .. 4.0)</text>
+  <text x="630" y="280" class="txt">- Hrolfrik holds solo (0/4) in Whiterun prior to battle</text>
+  <text x="630" y="302" class="txt">- Arrive &amp; fight Mirmulnir beside him (`BattleWitnessed`)</text>
+  <text x="630" y="324" class="muted">  -&gt; Earns +22 Worthiness bonus &amp; early Sworn Shield fast-track</text>
+  <text x="630" y="346" class="muted">- Post-battle: Whiterun gate opens, world dragons wake, 1.65x</text>
+
+  <!-- Arrow down from Watchtower & Loop into Economy + Combat -->
+  <path d="M 852 374 L 852 400 L 560 400 L 560 418" class="arr" marker-end="url(#ag)"/>
+
+  <!-- Row 3: 0->4 Company Economy (Left) & Tactical + Aftermath (Right) -->
+  <rect x="28" y="422" width="590" height="172" class="box-gold"/>
+  <text x="46" y="450" class="hdr">EARN A SEAT IN THE 0 -&gt; 2 -&gt; 4 SHIELD-COMPANY</text>
+  <text x="46" y="476" class="txt">- High Hrothgar unlocks 2 slots | Riften Ratway unlocks all 4</text>
+  <text x="46" y="498" class="txt">- Open Slot Minimums: #1=35 | #2=45 | #3=58 | #4=70 Worthiness</text>
+  <text x="46" y="520" class="txt">- Full 4/4? Beat Weakest Rival Trust by +25.0 -&gt; Displace NPC</text>
+  <text x="46" y="542" class="muted">- Apply via console (`tbdapply [role]`) or F10 Company menu</text>
+  <text x="46" y="564" class="muted">- Friendly-Fire Guard: 3 hostile strikes grace (heals are safe!)</text>
+
+  <line x1="618" y1="508" x2="646" y2="508" class="arr-blue" marker-end="url(#ab)"/>
+
+  <rect x="650" y="422" width="442" height="172" class="box-blue"/>
+  <text x="668" y="450" class="hdr-blue">SQUAD COMMANDS, AFTERMATH &amp; RETENTION</text>
+  <text x="668" y="476" class="txt">- Press `G` (or `tbdorder`): follow/hold/flank/rally</text>
+  <text x="668" y="498" class="txt">- Personal Vanilla Followers remain 100% separate</text>
+  <text x="668" y="520" class="muted">- Visit cleared Bleak Falls / Ustengrav / Ratway Vaults</text>
+  <text x="668" y="542" class="muted">  -&gt; Opened claw doors, disarmed traps, dimmed Word Walls</text>
+  <text x="668" y="564" class="muted">- F10 Panel saves settings; `tbduninstall` reverts cleanly</text>
+
+  <!-- Arrows down to Mortality & Climax -->
+  <line x1="323" y1="594" x2="323" y2="626" class="arr-red" marker-end="url(#ar)"/>
+  <line x1="871" y1="594" x2="871" y2="626" class="arr-green" marker-end="url(#agr)"/>
+
+  <!-- Row 4: Two-Stage Mortality (Left) & Climax Branch (Right) -->
+  <rect x="28" y="630" width="520" height="162" class="box-red"/>
+  <text x="46" y="658" class="hdr-red">MORTAL STAKES: BLEEDOUT, LINEAGE &amp; RETREAT</text>
+  <text x="46" y="684" class="txt">- Lethal hit -&gt; 22s Follower Bleedout (HP clamped at 1)</text>
+  <text x="46" y="706" class="txt">- Rescued (&lt;600u ally out of combat) -&gt; Trauma (-25 HP/Stam)</text>
+  <text x="46" y="728" class="muted">- Unrescued (Standard): True Death | (Lineage): Remains Chest</text>
+  <text x="46" y="750" class="muted">  + Hall of the Fallen + +3.5d + Riverwood + RaceSexMenu</text>
+  <text x="46" y="772" class="muted">- Hrolfrik falls: Heroic Retreat (Inn) or Alduin Threat Crisis</text>
+
+  <rect x="572" y="630" width="520" height="162" class="box-green"/>
+  <text x="590" y="658" class="hdr-green">ACT III DUAL CLIMAX (Skuldafn01 -&gt; Sovngarde01)</text>
+  <text x="590" y="684" class="txt">1. EARNED PASSAGE: Lieutenant / 85+ Worthiness at Trap</text>
+  <text x="590" y="704" class="muted">   -&gt; Ride Odahviing (`F10` / `tbdskuldafn`) to Skuldafn01</text>
+  <text x="590" y="728" class="txt">2. LEGEND ENDING: Sworn &amp; fall at Skuldafn in Lineage</text>
+  <text x="590" y="748" class="muted">   -&gt; Spectral companion follows into Sovngarde01 finale</text>
+  <text x="590" y="772" class="txt">3. STANDALONE: Unsworn player receives Victory Dispatch</text>
+</svg>

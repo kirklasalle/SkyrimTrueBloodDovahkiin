@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 720" width="1120" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">SKSE Co-Save v7 ('TBDV') Binary Format &amp; SaveStateReconciler Map</title>
+  <desc>Binary layout of SKSE co-save chunks TBDM, TBDR, TBDO, TBDI under UID 0x54424456 version 7, transactional decode and validation rules, and SaveStateReconciler vanilla MQ quest milestone table.</desc>
+  <defs>
+    <style>
+      .bg { fill: #12151a; }
+      .panel { fill: #181d25; stroke: #384354; stroke-width: 1.6; rx: 10; }
+      .chunk { fill: #202734; stroke: #5a9bd4; stroke-width: 1.6; rx: 8; }
+      .chunk-gold { fill: #292216; stroke: #d8a94e; stroke-width: 1.8; rx: 8; }
+      .chunk-green { fill: #15261f; stroke: #4caf87; stroke-width: 1.8; rx: 8; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 21px; font-weight: 700; fill: #f3ecdd; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; fill: #a4b1c4; }
+      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #ecc575; }
+      .hdr-blue { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #84c1f5; }
+      .hdr-green { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #77ddb0; }
+      .txt { font-family: 'Consolas', monospace; font-size: 12px; fill: #e3e8f0; }
+      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11.5px; fill: #b2bfd2; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="720" class="bg"/>
+  <text x="28" y="38" class="title">SKSE CO-SAVE v7 ('TBDV') CHUNK LAYOUT &amp; SAVE RECONCILIATION</text>
+  <text x="28" y="60" class="subtitle">Unique Serialization ID: 0x54424456 ('TBDV') | Backward-Compatible v1..v7 Reader | Staging Commit Protection</text>
+
+  <!-- Left Side: 4 Co-Save Chunks -->
+  <rect x="28" y="80" width="600" height="440" class="panel"/>
+  <text x="46" y="108" class="hdr">FOUR BINARY CHUNKS WRITTEN ON SAVE (src/Core/CoSaveCodec.cpp)</text>
+
+  <rect x="46" y="124" width="564" height="92" class="chunk-gold"/>
+  <text x="62" y="148" class="hdr">'TBDM' (0x5442444D) — Campaign &amp; Dragonborn Core</text>
+  <text x="62" y="170" class="txt">clock (gameDaysPassed, helgenExitDay, nodeEnteredDay, restHoldUntil)</text>
+  <text x="62" y="188" class="txt">nodeIdx, climax, armor, shoutsMask, dbLevel, dbRefId, mirmulnirRefId</text>
+  <text x="62" y="206" class="muted">v7 adds u16 appliedScaledLevel (v1..v6 saves fall back cleanly to dbLevel)</text>
+
+  <rect x="46" y="226" width="564" height="84" class="chunk"/>
+  <text x="62" y="250" class="hdr-blue">'TBDR' (0x54424452) — 0-&gt;4 Shield-Company &amp; Worthiness</text>
+  <text x="62" y="272" class="txt">maxUnlockedSlots (&lt;=4), 4x FollowerSlot (unlocked/occupied/actorFormId/trust)</text>
+  <text x="62" y="290" class="txt">CombatTelemetry (aerial/staggers/potions/ambushes), playerWorthiness/FF/Standing</text>
+
+  <rect x="46" y="320" width="564" height="84" class="chunk"/>
+  <text x="62" y="344" class="hdr-blue">'TBDO' (0x5442444F) — Mortality, Threat &amp; Clean Uninstall Flags</text>
+  <text x="62" y="366" class="txt">healthState, bleedoutRem, traumaRem, alduinThreat% + ambushMult (&gt;0.0)</text>
+  <text x="62" y="384" class="txt">adoptionKind, uninstallPrepared, silencedWordWallRefIds (FormID resolved)</text>
+
+  <rect x="46" y="414" width="564" height="90" class="chunk"/>
+  <text x="62" y="438" class="hdr-blue">'TBDI' (0x5442444I) — Diegetic Ledger, Sightings &amp; Aftermath</text>
+  <text x="62" y="460" class="txt">Cleared aftermath keys, appliedAftermathCellIds (FormID resolved),</text>
+  <text x="62" y="478" class="txt">wordWallSightings, unclaimedDragons, ledgerHistory, hallOfTheFallen (cap 256k strings)</text>
+
+  <!-- Right Side: Validation & SaveStateReconciler -->
+  <rect x="648" y="80" width="444" height="440" class="panel"/>
+  <text x="666" y="108" class="hdr-green">MID-SAVE RECONCILER (SaveStateReconciler.cpp)</text>
+
+  <rect x="666" y="124" width="408" height="380" class="chunk-green"/>
+  <text x="680" y="148" class="txt">Vanilla MQ Snapshot      -&gt; Target DM Node</text>
+  <text x="680" y="168" class="txt">---------------------------------------------</text>
+  <text x="680" y="188" class="txt">!helgenDone &amp; !watchtower-&gt; 0 (FreshNewGame)</text>
+  <text x="680" y="210" class="txt">helgenDone, !MQ104       -&gt; 1..4 (PreWatch)</text>
+  <text x="680" y="232" class="txt">MQ104 &gt;= stage 160       -&gt; 5  (HighHrothgar)</text>
+  <text x="680" y="254" class="txt">MQ105 completed          -&gt; 6  (Ustengrav)</text>
+  <text x="680" y="276" class="txt">MQ105Ustengrav completed -&gt; 7  (Kynesgrove)</text>
+  <text x="680" y="298" class="txt">MQ106 completed          -&gt; 8  (ThalmorEmbassy)</text>
+  <text x="680" y="320" class="txt">MQ201 completed          -&gt; 9  (RiftenRatway)</text>
+  <text x="680" y="342" class="txt">MQ202 completed          -&gt; 10 (SkyHaven)</text>
+  <text x="680" y="364" class="txt">MQ203 completed          -&gt; 11 (ThroatOfWorld)</text>
+  <text x="680" y="386" class="txt">MQ204/205/206 completed  -&gt; 12 (Dragonsreach)</text>
+  <text x="680" y="408" class="txt">MQ301/MQ303/MQ304 done   -&gt; 13 (Skuldafn)</text>
+  <text x="680" y="430" class="txt">MQ305&gt;=200 / MQ306 active-&gt; 14 (PostAlduin)</text>
+  <text x="680" y="462" class="muted">Mid-campaign adoption adds 45..90 Trust (+25 if</text>
+  <text x="680" y="480" class="muted">Watchtower witnessed) &amp; preserves banked Shouts.</text>
+
+  <!-- Bottom: Security & Recovery Guarantees -->
+  <rect x="28" y="538" width="1064" height="156" class="panel"/>
+  <text x="46" y="568" class="hdr">SECURITY &amp; TRANSACTIONAL DESERIALIZATION GUARANTEES (SEC-02)</text>
+  <text x="46" y="596" class="txt">- Size &amp; Allocation Caps: Every chunk &lt;= 4 MiB (kMaxRecordBytes); vectors capped (2048); strings capped (65536).</text>
+  <text x="46" y="620" class="txt">- Transactional Staging: OnLoad decodes into a temporary PersistentState; partial/corrupt chunks never leave torn state.</text>
+  <text x="46" y="644" class="txt">- Bounds &amp; IEEE-754 Guards: Rejects non-finite doubles (NaN/Inf), invalid enums, slotIndex &gt;= 4, and ambushMult &lt;= 0.0.</text>
+  <text x="46" y="668" class="txt">- FormID Remapping: Every dynamic FormID passes SKSE ResolveFormID() on load so ESL FE slot changes never corrupt saves.</text>
+</svg>

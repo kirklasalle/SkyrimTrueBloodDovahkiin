@@ -74,7 +74,7 @@ In *True Blood Dovahkiin*, you are **not** the Dragonborn. An authored, persiste
 
 ```mermaid
 flowchart LR
-  Core["TrueBloodCore (C++23, SDK-Free)<br/>WorldClock · CampaignDirector · Roster<br/>Mortality · DiegeticIntel · CoSave v6"]
+  Core["TrueBloodCore (C++23, SDK-Free)<br/>WorldClock · CampaignDirector · Roster<br/>Mortality · DiegeticIntel · CoSave v7"]
   Bus["DMDirective[] &amp; SeamDecision Bus"]
   DLL["TrueBloodDovahkiin.dll (CommonLibSSE-NG v7.5.4)<br/>Update 0x0AD Heartbeat · HandleHealthDamage 0x104<br/>SKSE::AddTask Deferral · Scaleform BookMenu &amp; F10 UI"]
   ESL["TrueBloodDovahkiin.esl (0x201, FormVer 44)<br/>Dragonborn + 4 Rivals · 4 AI Packages · Zero Papyrus"]
@@ -160,9 +160,12 @@ Or run the managed helper & FOMOD release packager:
 
 | Document | Purpose |
 | :--- | :--- |
+| **[Complete Player Guide](docs/PLAYER_GUIDE.md)** | Illustrated end-to-end player handbook: Watchtower, Diegetic Intel, `0 → 4` Rivals, Mortality, Climax, `F10` UI & `27` Commands. |
+| **[Comprehensive Developer Guide](docs/DEVELOPER_GUIDE.md)** | Exhaustive C++23 & SKSE engineering reference: concurrency, VTable hooks, Co-Save v7 binary spec, ESL compiler & `TrueGaze` ABI. |
+| **[Master Verification & Playtest Checklist](docs/TEST_CHECKLIST.md)** | Automated CI gates, SSEEdit binary validation, installer security checks & live in-game QA suite. |
 | [GitHub Wiki (Online)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/wiki) | Full 11-page player & developer guide ([local Markdown source](docs/wiki/Home.md)). |
 | [Product Requirements Document (PRD)](docs/PRD.md) | Functional & non-functional requirements (`FR-1`–`FR-10`), gameplay loops, and config contracts. |
-| [Software Architecture](docs/ARCHITECTURE.md) | 7-module design, `DMDirective` bus, deferred task execution, hysteresis seam, and Co-Save v6 format. |
+| [Software Architecture](docs/ARCHITECTURE.md) | 7-module design, `DMDirective` bus, deferred task execution, hysteresis seam, and Co-Save v7 format. |
 | [Skyrim AI Mastery Guide](docs/SKYRIM_AI_MASTERY.md) | Commanding `TESPackage`, `AIProcess`, `TESCombatStyle`, cone-safety, doorway anti-blocking, & TrueGaze. |
 | [World & Campaign Spec](docs/WORLD_AND_CAMPAIGN_SPEC.md) | 15-node graph, Watchtower Days 2–4 prospect, asymmetric scaling, mortality modes, & Skuldafn climax. |
 | [R&D Innovation Program](docs/RD_INNOVATION_PROGRAM.md) | Technical register (`NOV-01`–`NOV-07`), clean-room ESL binary compiler, & field verification gates. |

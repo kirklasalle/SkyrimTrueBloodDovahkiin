@@ -14,42 +14,43 @@ The codebase cleanly separates deterministic **domain state** (standalone C++23 
 
 | Layer | Responsibility |
 | :--- | :--- |
-| **`Campaign/`** | 15-node living-world graph, Western Watchtower Days 2–4 prospect anchor, asymmetric scaling, mid-save vanilla progress adoption, Heroic Retreat, and Skuldafn climax state. |
-| **`Follower/`** | `0 → 2 → 4` slot economy, 4 named rivals (`Torbjorn`, `Astrid`, `Bror`, `Svenja`), Worthiness `+25.0` trust challenge, bleedout/rescue trauma, True Death, and Lineage succession. |
-| **`AI/`** | Native Skyrim `TESPackage` / `AIProcess` / `TESCombatStyle` coordination, combat cone-safety, doorway anti-blocking hysteresis, and Dragonborn soul/Word-Wall redirection. |
-| **`Herald/`** | Paged 2-line HUD rumor dispatch (`bRumorUsePopupBox` optional modal), *Northern Chronicle* courier broadsheets, Hall of the Fallen memorial, and Skuldafn aftermath updates. |
-| **`Integrations/`** | `SkyrimTrueGaze` soft-detection & focus telemetry cooperation, `F10` Configuration Menu, `G` Squad Orders HUD, and all 27 `tbd*` console commands. |
-| **`Serialization/`** | SKSE co-save `TBDH` chunk read/write with backward-compatible versioning and clean `tbduninstall` reset. |
-| **`Scripts/`** | [`scripts/Build-TrueBloodEsl.py`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Build-TrueBloodEsl.py) clean-room deterministic ESL generator + [`scripts/Deploy-TrueBlood.ps1`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Deploy-TrueBlood.ps1) SHA-256 verified installer. |
+| **`src/Core/` (`TrueBloodCore`)** | SDK-free C++23 domain brain: `WorldClock`, `CampaignDirector` (15-node graph & scaling), `PartyRosterManager` (`0 → 2 → 4` & `+25.0` challenge), `MortalityController` (`Standard` vs `Lineage` soft-reset), `SimulationSeam`, `DiegeticIntel`, `SaveStateReconciler`, `DungeonAftermath`, and `CoSaveCodec` (v7). |
+| **`src/Engine/`** | CommonLibSSE-NG v7.5.4 bridge: `RuntimeDriver` (`0x0AD`/`0x0AF` heartbeat & `_sessionEpoch`), `CombatMortalityHook` (`0x104`/`0x106` lock-free path), `HudAndWordWallHook` (`skyrim_cast<RE::HUDData*>` & Scaleform `BookMenu`), `AiMasteryBridge` (`SetRunOncePackage`, cone-safety, doorway anti-blocking, `CenterOnCell` Skuldafn/Sovngarde), `VanillaWorldBridge`, `DungeonAftermathApplier`, and `SkseCoSave` (`'TBDV'`). |
+| **`src/Integrations/`** | `TrueGazeBridge` (pinned `TrueGaze.dll` ABI v1 cooperation), `ConfigPanel` (`F10` panel & `G` tactical squad orders), and `ConsoleCommands` (`27` `tbd*` commands). |
+| **`scripts/`** | [`scripts/Build-TrueBloodEsl.py`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Build-TrueBloodEsl.py) clean-room deterministic ESL compiler + [`scripts/Manage-TrueBlood.ps1`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Manage-TrueBlood.ps1) allowlist-hardened, SHA-256 verified installer/uninstaller. |
 
 ---
 
 ## Core Engineering Patterns
 
-1. **Deferred Task Execution (`DMDirective` Bus):**
-   Background simulation ticks emit value-typed `DMDirective` commands instead of touching live `RE::Actor` / `RE::TESQuest` pointers directly from non-main contexts. The SKSE `TaskInterface` flushes directives safely on Skyrim's main frame boundary.
-2. **Hysteresis Seam (`AI/` & Package Transitions):**
-   Follow/camp/engage/retreat transitions apply hysteresis thresholds so Hrolfrik and his company never thrash packages across load doors, stairs, or fast-travel boundaries.
+1. **Deferred Task Execution (`DMDirective` Bus & `_sessionEpoch`):**
+   Simulation ticks hold `RuntimeDriver::_mutex` briefly to emit value-typed `DMDirective[]` commands and never touch `RE::Actor` / `RE::TESQuest` pointers off the main frame. Every queued `SKSE::TaskInterface::AddTask` validates `_sessionEpoch` so quick-loads cleanly cancel stale tasks.
+2. **Hysteresis Seam (`SimulationSeam`):**
+   Follow/camp/engage/retreat transitions apply a `1500`-unit hysteresis deadband (`< 4500u` `Micro`, `4500u–6000u` `SeamHandoff`, `>= 6000u & !LoS` `Macro`) plus `AreActorsInSameSpace` cell isolation so actors never thrash across load doors or unrelated interiors.
 3. **Clean-Room Binary ESL Compiler (`Build-TrueBloodEsl.py`):**
-   Generates `TrueBloodDovahkiin.esl` (`0x201` ESL flag, Form Version `44`, `Skyrim.esm` sole master) directly in Python with deterministic FormIDs (`0x000800` for Hrolfrik Storm-Blade, `0x000810`–`0x000813` for rivals), `PACK`, `QUST`, `DIAL`/`INFO`, `BOOK`, and `GLOB` records—verified on CI via `--verify-only`.
-4. **Reversible Co-Save & `tbduninstall` Safety:**
-   Because nothing bakes Papyrus VM instances into your `.ess` save, saving after `tbduninstall` (or uninstalling via `TrueBloodManager.bat`) leaves vanilla quests clean.
+   Generates `TrueBloodDovahkiin.esl` (`0x201` ESL flag, Form Version `44`, `Skyrim.esm` sole master) directly in Python with deterministic FormIDs (`0x000800` for Hrolfrik Storm-Blade, `0x000810`–`0x000813` for rivals), `MGEF` `0x04000A06` (`kPainless`), `PACK` (`0x00`/`0x01` Bool `CNAM`), `QUST`, `DIAL`/`INFO` (`bUseModalRumorDialog` HUD vs modal toggle), `BOOK`, `FACT`, and `12` silent voice timing WAVs—verified on CI via `--verify-only`.
+4. **Transactional Co-Save v7 (`'TBDV'`) & `tbduninstall` Safety:**
+   Writes four chunks (`'TBDM'`, `'TBDR'`, `'TBDO'`, `'TBDI'`) via staging commit validation (size/enum/`NaN` bounds + backward-compatible v1–v7 decoding). Saving after `tbduninstall` restores vanilla quests cleanly with zero Papyrus VM baggage.
 
 ---
 
 ## Building & Testing from Source
 
 ```powershell
-# Standalone CMake + CTest suite (runs everywhere on Windows MSVC C++23, even without Skyrim installed)
-cmake --preset release
-cmake --build --preset release
-ctest --preset release --output-on-failure
+# Standalone C++23 Core & Simulation CTest suite (runs with zero Skyrim/vcpkg dependencies)
+cmake --preset standalone
+cmake --build --preset standalone --config Release
+ctest --preset standalone --output-on-failure
 
-# Verify deterministic ESL binary compiler
+# Full Multi-Runtime SKSE64 DLL (requires VCPKG_ROOT) + ESL verifier
 python scripts/Build-TrueBloodEsl.py --verify-only
+cmake --preset windows-release
+cmake --build --preset release --config Release
+ctest --preset release --output-on-failure
 ```
 
 See also:
+- [Comprehensive Developer Guide (`docs/DEVELOPER_GUIDE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/DEVELOPER_GUIDE.md)
 - [Software Architecture (`docs/ARCHITECTURE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/ARCHITECTURE.md)
 - [Skyrim AI Mastery Guide (`docs/SKYRIM_AI_MASTERY.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/SKYRIM_AI_MASTERY.md)
 - [R&D Innovation Program (`docs/RD_INNOVATION_PROGRAM.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/RD_INNOVATION_PROGRAM.md)

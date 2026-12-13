@@ -75,7 +75,7 @@
   <text x="64" y="772" class="muted">  or personal vanilla follower) rescue you -&gt; Battlefield Trauma (-25 HP/Stamina debuff).</text>
   <text x="64" y="800" class="txt">Stage 2A — Standard Mode: Timer expires -&gt; Lethal DoDamage -&gt; Reload Save</text>
   <text x="64" y="824" class="txt">Stage 2B — Lineage Mode: Same living Skyrim timeline continues seamlessly!</text>
-  <text x="64" y="848" class="muted">  Fallen Memorial chest drops -&gt; Logs Hall of the Fallen -&gt; Clock +3.5d -&gt; Lv.1 at Riverwood -&gt; RaceMenu</text>
+  <text x="64" y="848" class="muted">  Remains chest drops -&gt; Logs Fallen -&gt; Clock +3.5d -&gt; Soft-Reset (Keeps Books/Perks) -&gt; RaceMenu</text>
 
   <!-- Dragonborn Vulnerability -->
   <rect x="48" y="892" width="824" height="204" class="crimson"/>

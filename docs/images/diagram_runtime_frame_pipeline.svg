@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">SKSE Runtime Lifecycle, VTable Hooks &amp; Main-Thread Task Pipeline</title>
+  <desc>Execution and concurrency model showing SKSE plugin initialization, VTable hooks, lock-free combat atomics, RuntimeDriver mutex protection, DungeonMaster directive emission, and _sessionEpoch-guarded SKSE::AddTask main-thread execution.</desc>
+  <defs>
+    <style>
+      .bg { fill: #12151a; }
+      .panel { fill: #181d25; stroke: #384354; stroke-width: 1.6; rx: 10; }
+      .chip { fill: #202734; stroke: #4b5c75; stroke-width: 1.4; rx: 7; }
+      .chip-gold { fill: #292216; stroke: #d8a94e; stroke-width: 1.8; rx: 7; }
+      .chip-blue { fill: #162332; stroke: #5a9bd4; stroke-width: 1.8; rx: 7; }
+      .chip-green { fill: #15261f; stroke: #4caf87; stroke-width: 1.8; rx: 7; }
+      .chip-red { fill: #29191c; stroke: #cf5c5c; stroke-width: 1.8; rx: 7; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 21px; font-weight: 700; fill: #f3ecdd; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; fill: #a4b1c4; }
+      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #ecc575; }
+      .hdr-blue { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #84c1f5; }
+      .hdr-green { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #77ddb0; }
+      .hdr-red { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 15px; font-weight: 700; fill: #ef8a8a; }
+      .txt { font-family: 'Consolas', monospace; font-size: 12px; fill: #e3e8f0; }
+      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11.5px; fill: #b2bfd2; }
+      .arr { stroke: #d4a64a; stroke-width: 2; fill: none; }
+      .arr-blue { stroke: #5a9bd4; stroke-width: 2; fill: none; }
+      .arr-green { stroke: #4caf87; stroke-width: 2; fill: none; }
+    </style>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d4a64a"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5a9bd4"/>
+    </marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4caf87"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="760" class="bg"/>
+  <text x="28" y="38" class="title">RUNTIME EXECUTION, VTABLE HOOKS &amp; DEFERRED TASK PIPELINE</text>
+  <text x="28" y="60" class="subtitle">Zero-Deadlock Concurrency Contract: Lock-Free Combat Hot Path -&gt; RuntimeDriver::_mutex -&gt; _sessionEpoch-Guarded AddTask()</text>
+
+  <!-- Stage 1: SKSE Lifecycle -->
+  <rect x="28" y="80" width="1064" height="106" class="panel"/>
+  <text x="46" y="106" class="hdr">1. SKSE MESSAGING &amp; SESSION EPOCH BOUNDARIES (src/Main.cpp)</text>
+  <rect x="46" y="118" width="245" height="54" class="chip-blue"/>
+  <text x="58" y="140" class="txt">SKSEPluginLoad()</text>
+  <text x="58" y="158" class="muted">Allocates 1024B Trampoline + CoSave</text>
+
+  <rect x="307" y="118" width="265" height="54" class="chip-blue"/>
+  <text x="319" y="140" class="txt">kDataLoaded</text>
+  <text x="319" y="158" class="muted">JSON-&gt;INI, Forms, Hooks, TrueGaze</text>
+
+  <rect x="588" y="118" width="245" height="54" class="chip-red"/>
+  <text x="600" y="140" class="txt">kPreLoadGame / kNewGame</text>
+  <text x="600" y="158" class="muted">++_sessionEpoch (cancels stale tasks)</text>
+
+  <rect x="849" y="118" width="225" height="54" class="chip-green"/>
+  <text x="861" y="140" class="txt">kPostLoadGame / kSaveGame</text>
+  <text x="861" y="158" class="muted">Reconcile if !WasCoSaveLoaded()</text>
+
+  <line x1="291" y1="145" x2="305" y2="145" class="arr-blue" marker-end="url(#ab)"/>
+  <line x1="572" y1="145" x2="586" y2="145" class="arr-blue" marker-end="url(#ab)"/>
+  <line x1="833" y1="145" x2="847" y2="145" class="arr-blue" marker-end="url(#ab)"/>
+
+  <!-- Stage 2: Hooks & Event Sinks -->
+  <rect x="28" y="204" width="350" height="360" class="panel"/>
+  <text x="46" y="232" class="hdr-blue">2. ENGINE HOOKS &amp; SINKS</text>
+
+  <rect x="46" y="246" width="314" height="68" class="chip-blue"/>
+  <text x="58" y="268" class="txt">PlayerCharacter::Update</text>
+  <text x="58" y="286" class="muted">VTable 0x0AD (SE/AE) / 0x0AF (VR)</text>
+  <text x="58" y="302" class="muted">0.50s Micro/Bleedout | fTick Macro</text>
+
+  <rect x="46" y="326" width="314" height="72" class="chip-red"/>
+  <text x="58" y="348" class="txt">HandleHealthDamage (0x104/0x106)</text>
+  <text x="58" y="366" class="muted">Lock-free atomic combat accumulators</text>
+  <text x="58" y="384" class="muted">TryBeginDragonbornFall() burst guard</text>
+
+  <rect x="46" y="410" width="314" height="68" class="chip"/>
+  <text x="58" y="432" class="txt">HUDMenu &amp; BookMenu Hooks</text>
+  <text x="58" y="450" class="muted">skyrim_cast&lt;RE::HUDData*&gt; WordWall block</text>
+  <text x="58" y="466" class="muted">Scaleform Dispatch/Ledger live text</text>
+
+  <rect x="46" y="490" width="314" height="60" class="chip"/>
+  <text x="58" y="512" class="txt">Event Sinks &amp; Console::Accept</text>
+  <text x="58" y="530" class="muted">Death/Hit/CellLoad/Menu + split callbacks</text>
+
+  <!-- Stage 3: RuntimeDriver & Core -->
+  <rect x="404" y="204" width="340" height="360" class="panel"/>
+  <text x="422" y="232" class="hdr">3. RUNTIMEDRIVER &amp; CORE DM</text>
+
+  <rect x="422" y="246" width="304" height="78" class="chip-gold"/>
+  <text x="434" y="268" class="txt">std::mutex _mutex (Short Hold)</text>
+  <text x="434" y="286" class="muted">Drains atomic combat telemetry</text>
+  <text x="434" y="304" class="muted">Evaluates DungeonMaster::Tick()</text>
+
+  <rect x="422" y="338" width="304" height="92" class="chip-gold"/>
+  <text x="434" y="360" class="txt">SimulationSeam (1500u Deadband)</text>
+  <text x="434" y="378" class="muted">AreActorsInSameSpace() check</text>
+  <text x="434" y="396" class="muted">Computes tier + package intent</text>
+  <text x="434" y="414" class="muted">StuckWatchdog runs OUTSIDE _mutex</text>
+
+  <rect x="422" y="444" width="304" height="106" class="chip"/>
+  <text x="434" y="466" class="txt">Emits std::vector&lt;DMDirective&gt;</text>
+  <text x="434" y="486" class="muted">Pure value structs only (no RE::*)</text>
+  <text x="434" y="504" class="muted">Captures epoch = _sessionEpoch</text>
+  <text x="434" y="522" class="muted">Releases _mutex before queueing</text>
+
+  <!-- Stage 4: Main-Thread Task Execution -->
+  <rect x="770" y="204" width="322" height="360" class="panel"/>
+  <text x="788" y="232" class="hdr-green">4. MAIN-THREAD EXECUTION</text>
+
+  <rect x="788" y="246" width="286" height="68" class="chip-green"/>
+  <text x="800" y="268" class="txt">SKSE::TaskInterface::AddTask</text>
+  <text x="800" y="286" class="muted">Guard: if (epoch != drv.SessionEpoch())</text>
+  <text x="800" y="302" class="muted">abort safely (zero cross-save leak)</text>
+
+  <rect x="788" y="328" width="286" height="106" class="chip-green"/>
+  <text x="800" y="350" class="txt">AiMasteryBridge (_stateMutex)</text>
+  <text x="800" y="368" class="muted">- SetRunOncePackage + LinkedRef</text>
+  <text x="800" y="386" class="muted">- ApplyAsymmetricLevel (delta only)</text>
+  <text x="800" y="404" class="muted">- Is3DLoaded() outfit &amp; Shout cone-safe</text>
+  <text x="800" y="422" class="muted">- CenterOnCell("Skuldafn01"/"Sovngarde01")</text>
+
+  <rect x="788" y="448" width="286" height="102" class="chip"/>
+  <text x="800" y="470" class="txt">World &amp; UI Mutators</text>
+  <text x="800" y="488" class="muted">- VanillaWorldBridge soul/gate sync</text>
+  <text x="800" y="506" class="muted">- DungeonAftermathApplier (!teleport/!prot)</text>
+  <text x="800" y="524" class="muted">- 2-Beat HUD / ConfigPanel::Open</text>
+
+  <!-- Horizontal Connectors between Stages 2, 3, 4 -->
+  <line x1="378" y1="384" x2="402" y2="384" class="arr" marker-end="url(#ag)"/>
+  <line x1="744" y1="384" x2="768" y2="384" class="arr-green" marker-end="url(#agr)"/>
+
+  <!-- Bottom Guarantee Strip -->
+  <rect x="28" y="584" width="1064" height="150" class="chip"/>
+  <text x="48" y="614" class="hdr">CONCURRENCY &amp; LIFETIME INVARIANTS VERIFIED IN v1.2.0</text>
+  <text x="48" y="642" class="txt">1. NEVER acquire RuntimeDriver::_mutex inside HandleHealthDamage or InputEvent hot paths (lock-free atomics only).</text>
+  <text x="48" y="666" class="txt">2. NEVER mutate RE::Actor / RE::TESObjectREFR / Scaleform GFx objects off Skyrim's main frame task queue.</text>
+  <text x="48" y="690" class="txt">3. NEVER touch actorFormId / world pointers from an abandoned save: every queued lambda validates _sessionEpoch.</text>
+  <text x="48" y="714" class="txt">4. NEVER call HUDData cast unchecked: HudAndWordWallHook uses skyrim_cast&lt;RE::HUDData*&gt; + null guard.</text>
+</svg>

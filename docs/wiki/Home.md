@@ -20,7 +20,10 @@ Instead of making you the chosen hero of legend, an AI-driven Nord Dragonborn na
 | [[Configuration & Customization|Configuration-and-Customization]] | Complete `TrueBloodDovahkiin.ini` reference, `F10` Configuration Panel, `G` Squad Orders, and 2-line paged HUD rumors. |
 | [[Console Commands Reference|Console-Commands-Reference]] | All 27 live `tbd*` diagnostic, campaign, follower, and lifecycle commands. |
 | [[SkyrimTrueGaze Cooperation|SkyrimTrueGaze-Cooperation]] | Automatic soft-integration when `SkyrimTrueGaze.dll` / `SkyrimTrueGaze.esp` is installed. |
-| [[Architecture & Developer Guide|Architecture-and-Developer-Guide]] | Deep dive into the 7 C++23 modules, `DMDirective` bus, hysteresis seam, Co-Save `TBDH` format, and clean-room Python ESL compiler. |
+| [[Architecture & Developer Guide|Architecture-and-Developer-Guide]] | Deep dive into `src/Core/`, `src/Engine/`, `DMDirective` bus, hysteresis seam, Co-Save v7 `'TBDV'` format, and clean-room Python ESL compiler. |
+| [Complete Player Guide (`docs/PLAYER_GUIDE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/PLAYER_GUIDE.md) | Exhaustive illustrated player handbook covering every mechanic, rival, node, console command & climax path. |
+| [Comprehensive Developer Guide (`docs/DEVELOPER_GUIDE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/DEVELOPER_GUIDE.md) | Verbose C++23, SKSE64 hook/concurrency, Co-Save v7, ESL binary spec & `TrueGaze` ABI reference. |
+| [Master Test Checklist (`docs/TEST_CHECKLIST.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/TEST_CHECKLIST.md) | Full automated, SSEEdit, installer security & live in-game QA checklist. |
 | [[Troubleshooting & FAQ|Troubleshooting-and-FAQ]] | Log locations (`SKSE` & installer traces), mouse/HUD tips, SSEEdit checks, and common save-sync answers. |
 
 ---

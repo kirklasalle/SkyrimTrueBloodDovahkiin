@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-labelledby="title desc">
+  <title id="title">Clean-Room Binary ESL Compiler &amp; SkyrimTrueGaze Zero-Link C ABI</title>
+  <desc>Dual technical architecture diagram illustrating Build-TrueBloodEsl.py FormVer 44 binary generation and TrueGazeBridge zero-link runtime handshake with TrueGaze.dll.</desc>
+  <defs>
+    <style>
+      .bg { fill: #12151a; }
+      .panel-green { fill: #15211c; stroke: #4caf87; stroke-width: 1.8; rx: 10; }
+      .panel-blue { fill: #15202b; stroke: #5a9bd4; stroke-width: 1.8; rx: 10; }
+      .chip { fill: #1d2530; stroke: #475870; stroke-width: 1.3; rx: 6; }
+      .chip-gold { fill: #292216; stroke: #d8a94e; stroke-width: 1.5; rx: 6; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 21px; font-weight: 700; fill: #f3ecdd; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; fill: #a4b1c4; }
+      .hdr-green { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 16px; font-weight: 700; fill: #77ddb0; }
+      .hdr-blue { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 16px; font-weight: 700; fill: #84c1f5; }
+      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #ecc575; }
+      .txt { font-family: 'Consolas', monospace; font-size: 12px; fill: #e3e8f0; }
+      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11.5px; fill: #b2bfd2; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="660" class="bg"/>
+  <text x="28" y="38" class="title">CLEAN-ROOM ESL BINARY COMPILER &amp; SKYRIMTRUEGAZE C ABI v1</text>
+  <text x="28" y="60" class="subtitle">Zero Creation Kit Dependency (Deterministic Python Compiler) + Zero Hard-Link Dynamic Interop (TrueGaze.dll)</text>
+
+  <!-- Left Panel: Build-TrueBloodEsl.py -->
+  <rect x="28" y="80" width="522" height="552" class="panel-green"/>
+  <text x="46" y="110" class="hdr-green">A. CLEAN-ROOM ESL COMPILER (scripts/Build-TrueBloodEsl.py)</text>
+  <text x="46" y="130" class="muted">Outputs 6,580B ESL (0x201, FormVer 44) + 4B .seq + 12 PCM WAVs</text>
+
+  <rect x="46" y="146" width="486" height="186" class="chip"/>
+  <text x="60" y="170" class="hdr">Canonical Top-Level GRUPs &amp; Deterministic FormIDs</text>
+  <text x="60" y="194" class="txt">FACT: 0x01000803 TBD_CompanyFaction</text>
+  <text x="60" y="214" class="txt">MGEF: 0x01000830/831 Trauma HP/Stamina (0x04000A06 Painless)</text>
+  <text x="60" y="234" class="txt">SPEL: 0x01000832 TBD_Spell_BattlefieldTrauma</text>
+  <text x="60" y="254" class="txt">BOOK: 0x01000801 Dispatch | 0x01000802 Tracker's Ledger</text>
+  <text x="60" y="274" class="txt">NPC_: 0x01000800 Hrolfrik | 810..813 Torbjorn/Astrid/Bror/Svenja</text>
+  <text x="60" y="294" class="txt">      Svenja uses Nord Lydia TPLT 0x000A2C8E + NordRace</text>
+  <text x="60" y="314" class="txt">QUST/DIAL/DLBR/PACK: 0x01000820..823 &amp; 0x01000804..807</text>
+
+  <rect x="46" y="346" width="486" height="126" class="chip-gold"/>
+  <text x="60" y="370" class="hdr">Hardened Binary Invariants (--verify-only)</text>
+  <text x="60" y="394" class="txt">- Master list MUST equal ["Skyrim.esm"] (0 vanilla edits)</text>
+  <text x="60" y="414" class="txt">- Zero VMAD subrecords (100% native C++ SKSE, zero Papyrus)</text>
+  <text x="60" y="434" class="txt">- PACK Bool CNAM asserted strictly in {0x00, 0x01}</text>
+  <text x="60" y="454" class="txt">- Companion SEQ file registers QUST 0x01000820 at game start</text>
+
+  <rect x="46" y="486" width="486" height="128" class="chip"/>
+  <text x="60" y="510" class="hdr">Zero-FuzRoDoh Dialogue Timing WAVs (12 VoiceTypes)</text>
+  <text x="60" y="534" class="txt">Generates silent 44.1kHz 16-bit mono PCM (5.5s) WAVs at:</text>
+  <text x="60" y="554" class="txt">Sound\Voice\TrueBloodDovahkiin.esl\&lt;VoiceType&gt;\</text>
+  <text x="60" y="574" class="txt">  tbd_rumor_tbd_askdb_00000823_1.wav</text>
+  <text x="60" y="596" class="muted">Ensures innkeeper subtitles display reliably even without Fuz Ro D-oh</text>
+
+  <!-- Right Panel: TrueGazeBridge -->
+  <rect x="570" y="80" width="522" height="552" class="panel-blue"/>
+  <text x="588" y="110" class="hdr-blue">B. SKYRIMTRUEGAZE INTEROP (TrueGazeBridge.cpp)</text>
+  <text x="588" y="130" class="muted">Zero-Link Optional Cooperation Resolved at SKSE kDataLoaded</text>
+
+  <rect x="588" y="146" width="486" height="142" class="chip"/>
+  <text x="602" y="170" class="hdr">Safe Load &amp; ABI Validation Handshake</text>
+  <text x="602" y="194" class="txt">1. GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"TrueGaze.dll")</text>
+  <text x="602" y="214" class="txt">   -&gt; Pins module handle to prevent unload dangling pointers</text>
+  <text x="602" y="234" class="txt">2. Check TrueGaze_GetVersion() major == 1 ((ver &gt;&gt; 24) &amp; 0xFF)</text>
+  <text x="602" y="254" class="txt">3. Check optional TrueGaze_GetTelemetryStructSize() == 28</text>
+  <text x="602" y="274" class="txt">4. Publish _detected / _packedVersion via std::memory_order_release</text>
+
+  <rect x="588" y="302" width="486" height="156" class="chip-gold"/>
+  <text x="602" y="326" class="hdr">28-Byte #pragma pack(1) TrueGazeTelemetry Struct</text>
+  <text x="602" y="350" class="txt">[0..3]   u32 actorFormId        [4..7]   u32 targetFormId</text>
+  <text x="602" y="370" class="txt">[8..11]  f32 gazePitchDeg       [12..15] f32 gazeYawDeg</text>
+  <text x="602" y="390" class="txt">[16..19] f32 mutualGazeDurSec   [20]     u8  HcepCognitiveMode</text>
+  <text x="602" y="410" class="txt">[21]     u8  isMutualGaze       [22]     u8  isBlinking</text>
+  <text x="602" y="430" class="txt">[23..24] u8  lodTier, gazeRegion[25..27] u8  padding[3]</text>
+  <text x="602" y="448" class="muted">static_assert(sizeof(TrueGazeTelemetry) == 28u) enforced at compile time</text>
+
+  <rect x="588" y="472" width="486" height="142" class="chip"/>
+  <text x="602" y="496" class="hdr">Runtime Behavior &amp; Mutual-Gaze Worthiness</text>
+  <text x="602" y="520" class="txt">- Recruitment / Watchtower Victory -&gt; HcepCognitiveMode::Spirit</text>
+  <text x="602" y="540" class="txt">- Heroic Retreat Convalescence     -&gt; HcepCognitiveMode::Think</text>
+  <text x="602" y="560" class="txt">- Player Bleedout Rescue Check     -&gt; HcepCognitiveMode::Heart</text>
+  <text x="602" y="582" class="txt">- Mutual eye contact &gt;= 2.5s (Micro)-&gt; +5 Worthiness (1x/node)</text>
+  <text x="602" y="602" class="muted">Both TrueBlood &amp; TrueGaze chain PlayerCharacter::Update non-destructively</text>
+</svg>
