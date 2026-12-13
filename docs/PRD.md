@@ -42,8 +42,9 @@
 
 ### FR-4: Strict 4-Follower Cap & Organic `0 → 4` Growth
 * **FR-4.1:** Hard roster ceiling of `4` active followers (`1 Dragonborn + 4 Followers = 5 max`).
-* **FR-4.2:** Starts at `0/4` at Helgen exit; expands `0 → 2` after Watchtower and `2 → 4` during Act 2–3 based on real combat telemetry deficits (`NeedRanged`, `NeedVanguard`, `NeedHealer`, `NeedScout`).
-* **FR-4.3:** Player competes with named NPC candidates for slots; dismissals, friendly-fire expulsion, or NPC deaths immediately reopen specific role vacancies.
+* **FR-4.2:** Starts at `0/4` at Helgen exit; expands `0 → 2` after Watchtower and `2 → 4` during Act 2–3 based on real combat telemetry deficits (`NeedRanged`, `NeedVanguard`, `NeedHealer`, `NeedScout`) configured via [DragonbornProfile.json](config/DragonbornProfile.json).
+* **FR-4.3:** Player competes with four named NPC candidates (*Torbjorn Iron-Shield*, *Astrid Swift-String*, *Bror Dawn-Keeper*, *Svenja Trail-Eye*); dismissals, friendly-fire expulsion, NPC permadeath, or a Worthiness **Slot-Challenge** (`effectiveWorthiness >= weakestNpc.trust + 25.0`) update active membership.
+* **FR-4.4:** Skyrim's vanilla personal follower system (`CurrentFollowerFaction`) remains completely intact for the player.
 
 ### FR-5: Dual Pacing Modes
 * **FR-5.1 (`Elastic`, Default):** Early beats (like Western Watchtower) remain genuinely missable; major Act gates enforce realistic multi-day rest/re-supply holds so the player can keep pace.
@@ -59,9 +60,17 @@
 * **FR-7.2 (`HardcoreAlduinEscalation`, Optional):** Each Dragonborn fall permanently raises `AlduinThreatState` (0–100%), accelerating dragon ambush frequency, intensifying macro encounter lethality, and risking world-catastrophe thresholds if unchecked.
 
 ### FR-8: Diegetic Information & Scouting Economy
-* **FR-8.1:** Dynamic Courier Broadsheet (*The Dovahkiin Dispatch*) generated directly from DM state (dates, last Hold, `N/4` roster, role vacancies, casualties, Alduin threat).
-* **FR-8.2:** Hold-filtered Tavern Rumors and auto-updated **Tracker’s Ledger**.
+* **FR-8.1:** Dynamic Courier Broadsheet (*The Dovahkiin Dispatch*) generated directly from DM state and injected live into Scaleform `BookMenu` (zero Papyrus).
+* **FR-8.2:** Hold-filtered Tavern Rumors (via innkeeper dialogue `TBD_AskDB`) displayed as readable staggered two-beat gameplay HUD notifications (or optional accessibility modal toggle `bUseModalRumorDialog`) while archiving full rumors into **The Tracker’s Ledger**.
 * **FR-8.3:** Unclaimed Dragon Corpses (slain away from the Dragonborn) and Word Wall discoveries can be reported to the Dragonborn for Standing/Trust and direct Dragonborn progression.
+
+### FR-9: Any-Save Adoption, Native Config UI & Save-Safe Uninstall
+* **FR-9.1:** `SaveStateReconciler` inspects vanilla `MQ101`–`MQ306` stages on un-adopted `.ess` loads and presents a non-destructive prompt (`MidSaveAdoptPrompt` / `PostAlduinPrompt`) before adopting Pre-Watchtower, Mid-Campaign, or Post-Alduin timelines.
+* **FR-9.2:** Native zero-SkyUI modal Configuration Panel (`F10` / `tbdmenu`) + live Tactical Squad Order hotkey (`G` / `tbdorder`).
+* **FR-9.3:** Two-stage Graceful Uninstall (`F10 → Prepare Clean Uninstall` / `tbduninstall`) removes custom factions/books/spells/actors, re-enables silenced Word Walls, and restores snapshotted vanilla Main Quest state cleanly.
+
+### FR-10: Optional `SkyrimTrueGaze` Cooperation
+* **FR-10.1:** Dynamically detects `TrueGaze.dll` at `kDataLoaded` via `TrueGazeBridge` (zero hard link/runtime dependency), overriding Dragonborn cognitive gaze modes on story beats and rewarding sustained mutual eye contact (`+5 Worthiness`).
 
 ---
 
@@ -69,8 +78,8 @@
 
 | Category | Target |
 | :--- | :--- |
-| **Performance** | DM main-thread tick < 0.1 ms average (throttled to ~1.5s intervals); zero per-frame Papyrus polling loops. |
-| **Runtime Compatibility** | Single DLL targeting SE 1.5.97, AE 1.6.x / 1.7.104+, and VR via `CommonLibSSE-NG` + Address Library. |
-| **Save Safety** | Zero baked runtime state in vanilla `.esp`/`.ess` quests; 100% DM state persisted in versioned SKSE Co-Save (`'TBDV'`). |
-| **Testability** | Pure C++23 `TrueBloodCore` compiles and passes automated unit + full-campaign simulation tests without Skyrim installed (`TRUEBLOOD_STANDALONE=ON`). |
-| **Diagnostics** | Non-destructive `tbd*` console commands + automatic session-start/end telemetry written to `TrueBloodDovahkiin.log`. |
+| **Performance** | Real-time `PlayerCharacter::Update` (`0x0AD`/`0x0AF`) heartbeat throttled cleanly (`0.5s` Micro/Bleedout, `1.5s` Macro); combat/death/cell-load mutations deferred via `SKSE::GetTaskInterface()->AddTask`; lock-free combat health checks. |
+| **Runtime Compatibility** | Single DLL targeting SE 1.5.97, AE 1.6.x / 1.7.104+, and VR via `CommonLibSSE-NG v7.5.4` + Address Library. |
+| **Save Safety** | Zero baked runtime state in vanilla `.esp`/`.ess` quests; 100% DM state persisted in bounds- & `std::isfinite`-checked SKSE Co-Save v6 (`'TBDV'`). |
+| **Testability** | Pure C++23 `TrueBloodCore` compiles and passes **10/10** automated unit + soak + hardening CTest suites without Skyrim installed (`TRUEBLOOD_STANDALONE=ON`). |
+| **Diagnostics** | Non-destructive 27-command `tbd*` console harness, rotating SKSE logs, & SHA-256 install/uninstall trace logs (`TrueBloodManager.bat`). |

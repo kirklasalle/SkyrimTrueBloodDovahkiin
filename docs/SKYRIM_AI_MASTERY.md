@@ -72,11 +72,18 @@ Phase 1 embeds a non-destructive Scaleform console hook (`Console::Accept`) so w
 
 | Command | Output / Action |
 | :--- | :--- |
-| `tbdhelp` | Lists all `TrueBloodDovahkiin` diagnostic commands. |
-| `tbdstatus` | Prints current DM clock, Campaign Node, Act, Pacing/Mortality/Vulnerability modes, Dragonborn status, and Alduin Threat %. |
+| `tbdhelp` | Lists all 27 `TrueBloodDovahkiin` diagnostic commands. |
+| `tbdstatus` | Prints current DM clock, Campaign Node, Act, Pacing/Mortality/Vulnerability modes, Dragonborn status, Alduin Threat %, and `TrueGaze` cooperation status. |
 | `tbdai` | Inspects the currently targeted console ref (or Player/Dragonborn): `AIProcess` level (`kHigh`..`kLow`), active `TESPackage`, `CombatStyle`, `AIDATA`, combat state, and `StuckWatchdog` telemetry. |
-| `tbdroster` | Prints the `N/4` roster slots, roles, Trust/Worthiness scores, player StandingRank, and active telemetry deficits. |
+| `tbdroster` | Prints the `N/4` roster slots, roles (`Torbjorn`/`Astrid`/`Bror`/`Svenja`), Trust/Worthiness scores, player StandingRank, and active telemetry deficits. |
 | `tbddispatch` | Prints the live generated text of the current *Dovahkiin Dispatch* broadsheet. |
 | `tbdledger` | Prints the player’s Tracker’s Ledger, Word Wall sightings, unclaimed dragons, and Hall of the Fallen. |
 | `tbdadvance [hours]` | Advances DM simulation inspection clock (for QA/testing pacing & Watchtower windows). |
-| `tbdfallback [damage]` | Simulates/tests Dragonborn Heroic Retreat or Hardcore Alduin Escalation from the console. |
+| `tbdfallback` | Simulates/tests Dragonborn Heroic Retreat or Hardcore Alduin Escalation from the console. |
+| `tbdorder <mode>` | Issues live tactical squad orders (`follow`, `hold`, `flank`, `rally`) across active company companions (also bound to `G`). |
+| `tbdspawn` / `tbdgoto` | Places or locates the Nord Dragonborn and optionally moves the player nearby. |
+| `tbdwatchtower` / `tbdwordwall` / `tbdreport` / `tbdrumors` | Tests Watchtower battle, Word Wall suppression, field intel reporting, and Hold rumors. |
+| `tbdapply` / `tbdrecruit` / `tbdbleedout` / `tbdrescue` / `tbdlineage` | Tests slot recruitment, Bleedout trauma rescue, and Lineage replacement. |
+| `tbdmenu` / `tbdadopt` / `tbduninstall` | Opens the `F10` native UI, previews mid-save adoption, or prepares clean save-safe uninstall. |
+
+![0 to 4 Roster and Mortality Loop](images/diagram_roster_mortality.svg)

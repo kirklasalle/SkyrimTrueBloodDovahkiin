@@ -1,6 +1,6 @@
-# Beginner’s Walkthrough — From Zero to Running *True Blood Dovahkiin*
+# Beginner’s Walkthrough — From Zero to Running *True Blood Dovahkiin* (`v1.2.0`)
 
-Welcome, Kirk! This walkthrough takes you step by step from the very beginning of this repository to compiling, testing, inspecting the C++ code, staging the plugin, and running diagnostics inside Skyrim.
+Welcome, Kirk! This walkthrough takes you step by step from the very beginning of this repository to compiling, testing, inspecting the C++ code, staging the plugin, and running diagnostics inside Skyrim. For the interactive campaign explorer and command directory, visit [**skyrimtrueblooddovahkiin.com**](https://skyrimtrueblooddovahkiin.com).
 
 ---
 
@@ -85,7 +85,7 @@ You have **two ways** to install & play:
    - `tbdreport` — report charted Word Walls & unclaimed dragon corpses to the Dragonborn (awards Worthiness & redirects claimed souls).
    - `tbdrumors [hold]` — query a Hold-aware Tavern Rumor (also triggered automatically in-game by asking any innkeeper *"Any word on the Nord Dragonborn?"*).
    - `tbdapply [vanguard|ranged|healer|scout]` — apply for an open Dragonborn company follower slot.
-   - `tbdrecruit` — trigger autonomous `0 → 4` NPC rival recruitment (`Torbjorn`, `Astrid`, `Bror`).
+   - `tbdrecruit` — trigger autonomous `0 → 4` NPC rival recruitment (`Torbjorn`, `Astrid`, `Bror`, `Svenja`).
    - `tbdbleedout` / `tbdrescue` / `tbdlineage` — test Stage 1 Follower Bleedout, Battlefield Trauma rescue, and Lineage Mode Fallen Memorial reset.
    - *(Note: Skyrim's vanilla follower system — Lydia, Faendal, hirelings, and follower mods — remains 100% intact for you personally, and your personal follower can even pull you out of Bleedout!)*
    - `tbdstatus` — inspect the Dungeon Master clock, current node, Dragonborn state, souls redirected, and Word Walls suppressed.

@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-labelledby="title desc">
+  <title id="title">True Blood Dovahkiin v1.2.0 Architecture &amp; Hysteresis Seam</title>
+  <desc>Three-layer SKSE64 architecture showing TrueBloodCore C++23 domain brain, TrueBloodDovahkiin.dll runtime bridge with main-thread deferral and TrueGaze cooperation, TrueBloodDovahkiin.esl FormVer 44 stub, and the 1500-unit Macro/SeamHandoff/Micro hysteresis state machine.</desc>
+  <defs>
+    <style>
+      .bg { fill: #12151a; }
+      .panel { fill: #1a1f28; stroke: #333c4d; stroke-width: 1.5; rx: 10; }
+      .panel-accent { fill: #1e2430; stroke: #c59b49; stroke-width: 1.8; rx: 10; }
+      .panel-blue { fill: #162231; stroke: #5a9bd4; stroke-width: 1.6; rx: 10; }
+      .panel-green { fill: #15251f; stroke: #4caf87; stroke-width: 1.6; rx: 10; }
+      .chip { fill: #242b38; stroke: #445066; stroke-width: 1; rx: 5; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 18px; font-weight: 700; fill: #f1e8d6; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; fill: #9ba7ba; }
+      .hdr { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #e3c07b; }
+      .hdr-blue { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #7cb9f0; }
+      .hdr-green { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700; fill: #74d9ab; }
+      .txt { font-family: 'Consolas', 'JetBrains Mono', monospace; font-size: 11.5px; fill: #dce2ec; }
+      .muted { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; fill: #98a4b7; }
+      .line { stroke: #c59b49; stroke-width: 2; fill: none; }
+      .line-blue { stroke: #5a9bd4; stroke-width: 1.8; fill: none; stroke-dasharray: 5 4; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c59b49"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5a9bd4"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="620" class="bg"/>
+  <text x="28" y="34" class="title">TRUE BLOOD DOVAHKIIN v1.2.0 — THREE-LAYER ARCHITECTURE &amp; 1500u HYSTERESIS SEAM</text>
+  <text x="28" y="54" class="subtitle">Zero-Papyrus SKSE64 / CommonLibSSE-NG v7.5.4 (SE 1.5.97 | AE 1.6.x / 1.7.104+ | VR 1.4.15)</text>
+
+  <!-- Layer 1: TrueBloodCore -->
+  <rect x="28" y="76" width="335" height="290" class="panel-accent"/>
+  <text x="46" y="102" class="hdr">1. TrueBloodCore (Pure C++23, SDK-Free)</text>
+  <text x="46" y="120" class="muted">Verified standalone across 10/10 CTest suites</text>
+
+  <rect x="46" y="134" width="299" height="32" class="chip"/>
+  <text x="58" y="154" class="txt">DungeonMaster &amp; WorldClock (GameDaysPassed)</text>
+
+  <rect x="46" y="174" width="299" height="32" class="chip"/>
+  <text x="58" y="194" class="txt">CampaignDirector (15 Nodes, Asymmetric Scale)</text>
+
+  <rect x="46" y="214" width="299" height="32" class="chip"/>
+  <text x="58" y="234" class="txt">PartyRosterManager (0-&gt;4, Challenge +25)</text>
+
+  <rect x="46" y="254" width="299" height="32" class="chip"/>
+  <text x="58" y="274" class="txt">MortalityController &amp; DiegeticIntel</text>
+
+  <rect x="46" y="294" width="299" height="32" class="chip"/>
+  <text x="58" y="314" class="txt">CoSaveCodec v6 (Bounds + NaN Guards) &amp; JsonLite</text>
+
+  <text x="46" y="350" class="muted">Emits typed DMDirective[] &amp; SeamDecision (Zero raw RE:: pointers)</text>
+
+  <!-- Arrow Core <-> DLL -->
+  <line x1="363" y1="210" x2="407" y2="210" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <text x="366" y="198" class="muted">Bus</text>
+
+  <!-- Layer 2: TrueBloodDovahkiin.dll -->
+  <rect x="410" y="76" width="360" height="290" class="panel-blue"/>
+  <text x="428" y="102" class="hdr-blue">2. TrueBloodDovahkiin.dll (SKSE64 / NG)</text>
+  <text x="428" y="120" class="muted">Deferred Main-Thread Task Queue &amp; Lock-Free Hot Path</text>
+
+  <rect x="428" y="134" width="324" height="36" class="chip"/>
+  <text x="440" y="156" class="txt">PlayerCharacter::Update (0x0AD/0x0AF) Heartbeat</text>
+
+  <rect x="428" y="178" width="324" height="36" class="chip"/>
+  <text x="440" y="200" class="txt">CombatMortalityHook + HudAndWordWallHook</text>
+
+  <rect x="428" y="222" width="324" height="36" class="chip"/>
+  <text x="440" y="244" class="txt">AiMasteryBridge (SetRunOncePackage, AddTask)</text>
+
+  <rect x="428" y="266" width="324" height="36" class="chip"/>
+  <text x="440" y="288" class="txt">VanillaWorldBridge, SkseCoSave ('TBDV'), F10 UI</text>
+
+  <rect x="428" y="310" width="324" height="40" class="chip"/>
+  <text x="440" y="330" class="txt">TrueGazeBridge (Optional Zero-Link Interop)</text>
+  <text x="440" y="344" class="muted">Reads 28B GazeTelemetry; sets Spirit/Think/Heart</text>
+
+  <!-- Arrow DLL <-> ESL -->
+  <line x1="770" y1="210" x2="814" y2="210" class="line-blue" marker-end="url(#arrow-blue)" marker-start="url(#arrow-blue)"/>
+  <text x="773" y="198" class="muted">Forms</text>
+
+  <!-- Layer 3: TrueBloodDovahkiin.esl -->
+  <rect x="817" y="76" width="275" height="290" class="panel-green"/>
+  <text x="835" y="102" class="hdr-green">3. TrueBloodDovahkiin.esl</text>
+  <text x="835" y="120" class="muted">Python Clean-Room Light Master (0x201)</text>
+
+  <rect x="835" y="134" width="239" height="32" class="chip"/>
+  <text x="847" y="154" class="txt">FormVer 44 | Skyrim.esm ONLY</text>
+
+  <rect x="835" y="174" width="239" height="32" class="chip"/>
+  <text x="847" y="194" class="txt">Zero Vanilla Edits | Zero VMAD</text>
+
+  <rect x="835" y="214" width="239" height="32" class="chip"/>
+  <text x="847" y="234" class="txt">Dragonborn + 4 Named Rivals</text>
+
+  <rect x="835" y="254" width="239" height="32" class="chip"/>
+  <text x="847" y="274" class="txt">4 Reusable AI PACK Templates</text>
+
+  <rect x="835" y="294" width="239" height="32" class="chip"/>
+  <text x="847" y="314" class="txt">.seq Quest + 12 Clean WAVs</text>
+
+  <text x="835" y="350" class="muted">Dispatch &amp; Ledger live BookMenu injection</text>
+
+  <!-- Bottom: 1500-Unit Hysteresis Seam -->
+  <rect x="28" y="392" width="1064" height="202" class="panel"/>
+  <text x="48" y="420" class="hdr">Dual-Layer Simulation Seam (1500-Unit Deadband Eliminates Boundary Pop-In)</text>
+
+  <!-- Macro Box -->
+  <rect x="48" y="440" width="310" height="132" class="panel-accent"/>
+  <text x="64" y="465" class="hdr">MACRO TIER (D &gt;= 6000u &amp; !LoS)</text>
+  <text x="64" y="488" class="txt">- Advances campaign travel &amp; holds</text>
+  <text x="64" y="508" class="txt">- Records dungeon aftermath keys</text>
+  <text x="64" y="528" class="txt">- Macro transit MoveTo ALLOWED</text>
+  <text x="64" y="548" class="txt">- Polling throttle: fTickIntervalSeconds</text>
+
+  <!-- SeamHandoff Box -->
+  <rect x="406" y="440" width="308" height="132" class="panel-blue"/>
+  <text x="422" y="465" class="hdr-blue">SEAM HANDOFF (4500u .. 6000u)</text>
+  <text x="422" y="488" class="txt">- Macro teleports HARD FROZEN</text>
+  <text x="422" y="508" class="txt">- Validates NavMesh placement</text>
+  <text x="422" y="528" class="txt">- Flushes deferred 3D armor refresh</text>
+  <text x="422" y="548" class="txt">- Assigns TravelToNode native PACK</text>
+
+  <!-- Micro Box -->
+  <rect x="762" y="440" width="310" height="132" class="panel-green"/>
+  <text x="778" y="465" class="hdr-green">MICRO TIER (D &lt; 4500u | Loaded Grid)</text>
+  <text x="778" y="488" class="txt">- Native Skyrim AIProcess::kHigh owns combat</text>
+  <text x="778" y="508" class="txt">- Shout cone-safety + StuckWatchdog</text>
+  <text x="778" y="528" class="txt">- Interior doorway anti-blocking nudge</text>
+  <text x="778" y="548" class="txt">- Heartbeat 0.5s + TrueGaze mutual gaze</text>
+
+  <line x1="358" y1="506" x2="404" y2="506" class="line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <line x1="714" y1="506" x2="760" y2="506" class="line-blue" marker-end="url(#arrow-blue)" marker-start="url(#arrow-blue)"/>
+</svg>

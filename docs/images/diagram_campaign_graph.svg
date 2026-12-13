@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">15-Node Living Campaign Graph &amp; Post-Watchtower Ascent</title>
+  <desc>Canonical 15-node Skyrim Main Quest campaign graph showing Act I Awakening (Days 2-4 Western Watchtower Prospect), Act II Ascent (1.65x velocity &amp; 0-&gt;4 expansion), and Act III Climax (Skuldafn &amp; Sovngarde outcomes).</desc>
+  <defs>
+    <style>
+      .bg { fill: #12151a; }
+      .band-a1 { fill: #1a212b; stroke: #4b617d; stroke-width: 1.4; rx: 8; }
+      .band-a2 { fill: #1c2420; stroke: #4b876d; stroke-width: 1.4; rx: 8; }
+      .band-a3 { fill: #261d1c; stroke: #c45f4b; stroke-width: 1.4; rx: 8; }
+      .node { fill: #222936; stroke: #7687a1; stroke-width: 1.3; rx: 6; }
+      .node-key { fill: #2a2417; stroke: #e0b254; stroke-width: 2; rx: 6; }
+      .title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 18px; font-weight: 700; fill: #f1e8d6; }
+      .subtitle { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; fill: #9ba7ba; }
+      .band-title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #e3c07b; }
+      .n-id { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 700; fill: #f4efe6; }
+      .n-meta { font-family: 'Consolas', monospace; font-size: 10.5px; fill: #a7b3c7; }
+      .n-gold { font-family: 'Consolas', monospace; font-size: 10.5px; fill: #e6be6c; }
+      .track { stroke: #c59b49; stroke-width: 2; fill: none; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c59b49"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="560" class="bg"/>
+  <text x="28" y="34" class="title">15-NODE LIVING CAMPAIGN GRAPH (DRIVEN BY GameDaysPassed)</text>
+  <text x="28" y="54" class="subtitle">Days 2-4 Western Watchtower Prospect -&gt; 1.65x Post-Watchtower Velocity -&gt; Earned Passage &amp; Legend Ending Climax</text>
+
+  <!-- Act I Band -->
+  <rect x="28" y="74" width="1064" height="142" class="band-a1"/>
+  <text x="44" y="96" class="band-title">PROLOGUE &amp; ACT I: AWAKENING | Dragonborn Level 11..24 | Roster 0/4 (Lone Nord) | Armor: Iron &amp; Studded</text>
+
+  <rect x="44" y="112" width="176" height="86" class="node"/>
+  <text x="56" y="134" class="n-id">0. HelgenExit</text>
+  <text x="56" y="152" class="n-meta">Falkreath | 0.0d</text>
+  <text x="56" y="170" class="n-meta">Player MQ suppressed</text>
+  <text x="56" y="186" class="n-gold">Starter books granted</text>
+
+  <rect x="256" y="112" width="176" height="86" class="node"/>
+  <text x="268" y="134" class="n-id">1. Riverwood</text>
+  <text x="268" y="152" class="n-meta">Whiterun | +0.45d</text>
+  <text x="268" y="170" class="n-meta">Innkeeper rumors live</text>
+  <text x="268" y="186" class="n-gold">Hold 0.25d</text>
+
+  <rect x="468" y="112" width="176" height="86" class="node"/>
+  <text x="480" y="134" class="n-id">2. BleakFallsBarrow</text>
+  <text x="480" y="152" class="n-meta">Whiterun | +0.70d</text>
+  <text x="480" y="170" class="n-meta">Aftermath: Claw puzzle</text>
+  <text x="480" y="186" class="n-gold">Word Wall silenced</text>
+
+  <rect x="680" y="112" width="176" height="86" class="node"/>
+  <text x="692" y="134" class="n-id">3. WhiterunGate</text>
+  <text x="692" y="152" class="n-meta">Whiterun | +0.55d</text>
+  <text x="692" y="170" class="n-meta">Gate guard stop lifted</text>
+  <text x="692" y="186" class="n-gold">Balgruuf briefing</text>
+
+  <rect x="892" y="112" width="184" height="86" class="node-key"/>
+  <text x="904" y="134" class="n-id">4. WesternWatchtower</text>
+  <text x="904" y="152" class="n-gold">DAYS 2-4 PROSPECT</text>
+  <text x="904" y="170" class="n-meta">Mirmulnir Soul -&gt; DB</text>
+  <text x="904" y="186" class="n-gold">Witness = Slot Merits</text>
+
+  <line x1="220" y1="155" x2="254" y2="155" class="track" marker-end="url(#arr)"/>
+  <line x1="432" y1="155" x2="466" y2="155" class="track" marker-end="url(#arr)"/>
+  <line x1="644" y1="155" x2="678" y2="155" class="track" marker-end="url(#arr)"/>
+  <line x1="856" y1="155" x2="890" y2="155" class="track" marker-end="url(#arr)"/>
+
+  <!-- Act II Band -->
+  <rect x="28" y="232" width="1064" height="142" class="band-a2"/>
+  <text x="44" y="254" class="band-title">ACT II: ASCENT | 1.65x Speed | Dragonborn Lv 20..42 | Roster 0-&gt;2-&gt;4 | Steel Plate &amp; Shouts</text>
+
+  <rect x="44" y="270" width="176" height="86" class="node-key"/>
+  <text x="56" y="292" class="n-id">5. HighHrothgar</text>
+  <text x="56" y="310" class="n-gold">Slots 0 -&gt; 2 | SteelPlate</text>
+  <text x="56" y="328" class="n-meta">Greybeard Thunder FX</text>
+  <text x="56" y="344" class="n-meta">Unlocks Whirlwind Sprint</text>
+
+  <rect x="256" y="270" width="176" height="86" class="node"/>
+  <text x="268" y="292" class="n-id">6. Ustengrav</text>
+  <text x="268" y="310" class="n-meta">Hjaalmarch | 1.30d</text>
+  <text x="268" y="328" class="n-meta">Aftermath: Horn recovered</text>
+  <text x="268" y="344" class="n-gold">Party: 2 slots</text>
+
+  <rect x="468" y="270" width="176" height="86" class="node"/>
+  <text x="480" y="292" class="n-id">7. Kynesgrove</text>
+  <text x="480" y="310" class="n-meta">Eastmarch | +2nd Soul</text>
+  <text x="480" y="328" class="n-meta">Sahloknir slain</text>
+  <text x="480" y="344" class="n-gold">FireBreath + Ethereal</text>
+
+  <rect x="680" y="270" width="176" height="86" class="node"/>
+  <text x="692" y="292" class="n-id">8. ThalmorEmbassy</text>
+  <text x="692" y="310" class="n-meta">Haafingar | 1.40d</text>
+  <text x="692" y="328" class="n-meta">Embassy intel alert</text>
+  <text x="692" y="344" class="n-gold">Party -&gt; 3 slots</text>
+
+  <rect x="892" y="270" width="184" height="86" class="node-key"/>
+  <text x="904" y="292" class="n-id">9. RiftenRatway</text>
+  <text x="904" y="310" class="n-gold">Slots -&gt; 4/4 FULL CAP</text>
+  <text x="904" y="328" class="n-meta">Esbern vault cleared</text>
+  <text x="904" y="344" class="n-meta">Slot-Challenge active</text>
+
+  <line x1="220" y1="313" x2="254" y2="313" class="track" marker-end="url(#arr)"/>
+  <line x1="432" y1="313" x2="466" y2="313" class="track" marker-end="url(#arr)"/>
+  <line x1="644" y1="313" x2="678" y2="313" class="track" marker-end="url(#arr)"/>
+  <line x1="856" y1="313" x2="890" y2="313" class="track" marker-end="url(#arr)"/>
+
+  <!-- Act III Band -->
+  <rect x="28" y="390" width="1064" height="146" class="band-a3"/>
+  <text x="44" y="412" class="band-title">ACT III: CLIMAX &amp; EPILOGUE | Dragonborn Lv 32..60 | Nordic Carved -&gt; Dragonbone Armor</text>
+
+  <rect x="44" y="428" width="176" height="90" class="node"/>
+  <text x="56" y="450" class="n-id">10. SkyHavenTemple</text>
+  <text x="56" y="468" class="n-meta">The Reach | NordicCarved</text>
+  <text x="56" y="486" class="n-meta">Alduin's Wall + ClearSkies</text>
+  <text x="56" y="502" class="n-gold">Hold 2.0d</text>
+
+  <rect x="256" y="428" width="176" height="90" class="node"/>
+  <text x="268" y="450" class="n-id">11. ThroatOfTheWorld</text>
+  <text x="268" y="468" class="n-meta">Whiterun | Dragonrend</text>
+  <text x="268" y="486" class="n-meta">Elder Scroll duel</text>
+  <text x="268" y="502" class="n-gold">Hold 1.25d</text>
+
+  <rect x="468" y="428" width="176" height="90" class="node-key"/>
+  <text x="480" y="450" class="n-id">12. DragonsreachTrap</text>
+  <text x="480" y="468" class="n-gold">Dragonbone + CallDragon</text>
+  <text x="480" y="486" class="n-meta">Lt / 85+ Worthiness earns</text>
+  <text x="480" y="502" class="n-gold">Skuldafn Odahviing Seat</text>
+
+  <rect x="680" y="428" width="176" height="90" class="node-key"/>
+  <text x="692" y="450" class="n-id">13. Skuldafn</text>
+  <text x="692" y="468" class="n-meta">Portal breach &amp; gate</text>
+  <text x="692" y="486" class="n-gold">Die fighting here in</text>
+  <text x="692" y="502" class="n-gold">Lineage = Legend Ending</text>
+
+  <rect x="892" y="428" width="184" height="90" class="node-key"/>
+  <text x="904" y="450" class="n-id">14. Sovngarde</text>
+  <text x="904" y="468" class="n-gold">ALDUIN VANQUISHED</text>
+  <text x="904" y="486" class="n-meta">Standalone / Earned /</text>
+  <text x="904" y="502" class="n-gold">Legend Ending Epilogue</text>
+
+  <line x1="220" y1="473" x2="254" y2="473" class="track" marker-end="url(#arr)"/>
+  <line x1="432" y1="473" x2="466" y2="473" class="track" marker-end="url(#arrow)"/>
+  <line x1="644" y1="473" x2="678" y2="473" class="track" marker-end="url(#arr)"/>
+  <line x1="856" y1="473" x2="890" y2="473" class="track" marker-end="url(#arr)"/>
+</svg>

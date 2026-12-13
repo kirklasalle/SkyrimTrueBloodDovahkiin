@@ -1,4 +1,6 @@
-# Software Architecture Document — *True Blood Dovahkiin*
+# Software Architecture Document — *True Blood Dovahkiin* (`v1.2.0`)
+
+![True Blood Dovahkiin Three-Layer Architecture and Hysteresis Seam](images/diagram_architecture_seam.svg)
 
 ## 1. Architectural Philosophy: Two-Tier Separation
 
@@ -100,6 +102,7 @@ Every string, enum discriminant, float/double (`std::isfinite`), and vector leng
 
 ## 6. Thread Safety, Logging Ownership & Lifecycle
 
-* **Single-Owner `spdlog` Sink:** `Main.cpp` creates `_logSink` (`TrueBloodDovahkiin.log`), installs it as `spdlog::default_logger()`, and passes `SKSE::InitInfo{ .log = false }` to `SKSE::Init()` so SKSE never re-opens or truncates our log.
-* **Main-Thread Execution Only:** `VanillaWorldBridge` sinks forward lightweight events under a mutex or schedule deferred work via `SKSE::GetTaskInterface()->AddTask(...)`. Game forms are never mutated from background threads.
-* **Clean Session Boundaries:** `kPreLoadGame` / `kNewGame` reset transient runtime state; `kPostLoadGame` reconciles loaded Co-Save state with active `.ini`/`.json` settings; `kSaveGame` flushes clean state before Skyrim writes `.ess` + `.skse`.
+* **Single-Owner `spdlog` Sink:** `Main.cpp` creates `_logSink` (`TrueBloodDovahkiin.log`), installs it as `spdlog::default_logger()` with 3-session `.prev1..prev3` rotation, and passes `SKSE::InitInfo{ .log = false }` to `SKSE::Init()` so SKSE never re-opens or truncates our log.
+* **Real-Time Heartbeat & Deferred Main-Thread Execution:** `CombatMortalityHook` installs a zero-clobber `PlayerCharacter::Update(float)` VTable hook (`0x0AD` SE/AE, `0x0AF` VR) throttling `RuntimeDriver::OnPlayerTick()` (`0.50s` Micro/Bleedout, `fTickIntervalSeconds` Macro) and staggered `2.4s` Beat-2 HUD notifications. All combat, death, hit, and cell-load (`TESCellFullyLoadedEvent`) world mutations dispatch through `SKSE::GetTaskInterface()->AddTask(...)` (`DispatchAndCommitDeferred`), while `SnapshotPlayerHealthState()` reads an atomic lock-free state.
+* **Bounded Configuration & Zero-Link Interop:** `JsonLite.hpp` parses `DragonbornProfile.json` and `CampaignGraph.json` strictly within a 1 MiB / depth-32 ceiling without third-party runtime overhead in `TrueBloodCore`. `TrueGazeBridge` probes `TrueGaze.dll` dynamically via `GetModuleHandleW`/`GetProcAddress` at `kDataLoaded`.
+* **Clean Session Boundaries:** `kPreLoadGame` / `kNewGame` reset transient runtime state and watchdog/hero-scaling caches; `kPostLoadGame` reconciles Co-Save state or opens existing-save adoption prompts; `kSaveGame` flushes clean state before Skyrim writes `.ess` + `.skse`.

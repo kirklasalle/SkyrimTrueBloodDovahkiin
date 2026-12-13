@@ -1,77 +1,158 @@
 # Skyrim: True Blood Dovahkiin
 
-> **A follower-perspective, DLL-first SKSE engine mod for *The Elder Scrolls V: Skyrim Special / Anniversary Edition* (SE 1.5.97, AE 1.6.x / 1.7.x, and VR).**
+[![Version](https://img.shields.io/badge/version-1.2.0-b48a3e?style=flat-square)](CHANGELOG.md)
+[![Platform](https://img.shields.io/badge/Skyrim-SE%201.5.97%20%7C%20AE%201.6%2F1.7%20%7C%20VR-4b5563?style=flat-square)](#quick-build-install--test)
+[![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?style=flat-square)](#architecture--simulation-seam)
+[![SDK](https://img.shields.io/badge/SDK-CommonLibSSE--NG%20v7.5.4-6d5cae?style=flat-square)](#architecture--simulation-seam)
+[![Plugin](https://img.shields.io/badge/ESP%2FESL-0x201%20Zero%20Papyrus-2f7a58?style=flat-square)](#thin-esl-data-stub)
+[![Tests](https://img.shields.io/badge/CTest-10%2F10%20Passing-2f7a58?style=flat-square)](#quick-build-install--test)
+[![TrueGaze](https://img.shields.io/badge/Interop-SkyrimTrueGaze-3b82a6?style=flat-square)](#skyrimtruegaze-cooperation)
+[![CI](https://img.shields.io/github/actions/workflow/status/kirklasalle/SkyrimTrueBloodDovahkiin/ci.yml?branch=main&label=CI&style=flat-square)](.github/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-c59b49?style=flat-square)](LICENSE)
 
-In *True Blood Dovahkiin*, you are **not** the Dragonborn. An authored, persistent Nord warrior is already walking Skyrim as the True Dragonborn. You begin in the vanilla Helgen cart (`MQ101`) like everyone else—and the moment you step out of the cave into Falkreath’s pines, your Main Quest ends. You are a mortal, non-essential adventurer trying to track down the Dragonborn through courier broadsheets and tavern rumors, earn one of **at most four follower slots**, survive beside three competing NPC companions, and march with the Dovahkiin to the end of the Main Quest.
+> **A follower-perspective, native C++23 SKSE64 living-world Dungeon Master mod for *The Elder Scrolls V: Skyrim* (`SE 1.5.97`, `AE 1.6.x / 1.7.104+`, and `VR`).**
+> **Website:** [`skyrimtrueblooddovahkiin.com`](https://skyrimtrueblooddovahkiin.com) · **Author:** Kirk LaSalle
+
+<p align="center">
+  <img src="docs/images/trueblood_hero_banner.png" alt="True Blood Dovahkiin — A mortal traveler watches Skyrim's Nord Dragonborn march toward the Western Watchtower" width="100%">
+</p>
+
+In *True Blood Dovahkiin*, you are **not** the Dragonborn. An authored, persistent Nord warrior (**Hrolfrik Storm-Blade**) is already walking Skyrim as the True Dragonborn. You begin in the vanilla Helgen cart (`MQ101`) or drop cleanly into any existing save—and once True Blood takes hold, Main Quest ownership and Dragonborn powers belong to him, not you. You are a mortal, non-essential adventurer tracking his campaign through courier broadsheets and tavern rumors, competing alongside named rivals for one of **at most four follower slots**, surviving beside his shield-company, and marching with him all the way to Skuldafn and Sovngarde.
+
+---
+
+## What's New in `v1.2.0`
+
+- **True Real-Time Heartbeat (`PlayerCharacter::Update` VTable Hook):** Continuous `0.50s` `Micro`/Bleedout & configurable `Macro` polling via VTable slot `0x0AD` (`0x0AF` VR)—Bleedout timers, ally rescue, Watchtower proximity, doorway anti-blocking, and seam handoffs run live without requiring menu-close events.
+- **Main-Thread Task Deferral & Lock-Free Combat Hot Path:** `HandleHealthDamage`, `TESDeathEvent`, `TESHitEvent`, and `TESCellFullyLoadedEvent` mutations dispatch cleanly via `SKSE::GetTaskInterface()->AddTask(...)`, with atomic `PlayerHealthState` reads and `Is3DLoaded()` guards on outfit updates.
+- **Complete `0 → 4` Rival Economy + Worthiness Slot-Challenge:** Added the 4th clean-room rival **Svenja Trail-Eye** (*Scout*, `0x01000813`) alongside **Torbjorn Iron-Shield** (*Vanguard*), **Astrid Swift-String** (*Ranged*), and **Bror Dawn-Keeper** (*Healer*), plus Worthiness Slot-Challenge replacement (`+25.0` trust margin when all 4 slots are full).
+- **Live NPC Level Scaling, Shout Cone Safety & Tactical Orders:** Wired `ApplyAsymmetricLevel` into live permanent Health/Stamina/Magicka scaling, activated 3D forward Shout cone-safety evaluation, interior doorway anti-blocking nudges, and interactive tactical squad orders (**`G`** hotkey / `tbdorder <follow|hold|flank|rally>`).
+- **Zero-Link `SkyrimTrueGaze` Cooperation:** Dynamically detects [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll`) at `kDataLoaded` to drive Hrolfrik's cognitive gaze modes (`Spirit`, `Think`, `Heart`), reward sustained mutual eye contact (`+5 Worthiness`), and surface gaze-aware bleedout rescue.
+- **Readable Staggered 2-Beat HUD Rumors + Ledger Archival:** Innkeeper rumors display as crisp, non-truncated gameplay notifications staggered `2.4s` apart (preserving `bUseModalRumorDialog` as an optional accessibility toggle) while archiving full rumors into *The Tracker's Ledger*.
+- **Full `JsonLite` Config/Graph Parity & Security Hardening:** Bounded RFC-8259 parser ([JsonLite.hpp](src/Core/JsonLite.hpp)) honors every key in [DragonbornProfile.json](config/DragonbornProfile.json) and [CampaignGraph.json](config/CampaignGraph.json); added Co-Save enum/`NaN` guards (`10/10` CTest suites), path-traversal-hardened uninstallers, MIT `LICENSE`, and GitHub Actions CI.
 
 ---
 
 ## Core Design Pillars
 
-1. **Out-of-the-Box Vanilla Opening (`MQ101`)**: Zero alternate-start dependencies. Helgen runs cleanly, then `VanillaWorldBridge` decouples Main Quest ownership upon cave exit while keeping Hold progression, Dragon Spawns, and Civil War prerequisites healthy.
-2. **Dungeon Master (DM) Controlling Parent (`TrueBloodDovahkiin.dll`)**: A native C++23 SKSE plugin (`CommonLibSSE-NG`) running a **Dual-Layer Macro/Micro Architecture**—simulating off-screen world progress on Skyrim’s in-game clock while handing live combat, navmesh, packages, and scenes to Skyrim’s native AI inside the loaded cell grid.
-3. **Keep the Watchtower Prospect, Then Advance Rapidly**: Early rumors point toward Riverwood and Whiterun around Days 2–4 so an attentive mortal player can witness—and fight in—the Battle of the Western Watchtower. Once Mirmulnir falls and his soul enters the Nord Dragonborn, his Shout arsenal, armor tier, and tactical momentum accelerate sharply.
-4. **Organic `0 → 4` Follower Development**: The Dragonborn begins **alone (0/4)**, learns through Watchtower fire that one blade isn’t enough against dragons, and expands his company (`0 → 2 → 4`) driven by real combat telemetry (*need ranged support, need vanguard, need healer, need scout*).
-5. **No Plot Armor — Mortal Player & Vulnerable Dragonborn**:
-   - **Player Two-Stage Mortality:** Lethal hits drop you into follower bleedout (`Standard` reload on death, or `Lineage Mode` rolling a Level 1 successor into the **same living timeline** with a Hall of the Fallen memorial).
-   - **Dragonborn Vulnerability:** Default **Heroic Retreat / Wounded Recovery** (2–4 days convalescing at the nearest Hold inn, costing momentum) plus an optional **Hardcore Alduin Escalation** mode where falling in battle raises Alduin’s world threat.
-6. **Diegetic Tracking (Zero Omniscient Quest Arrows)**: Find the Dragonborn via *The Dovahkiin Dispatch* (a dynamically generated Courier News Brief), Hold-scoped tavern rumors, unclaimed dragon corpses, Word Wall scouting reports, and your **Tracker’s Ledger**.
+1. **Out-of-the-Box Vanilla Opening (`MQ101`) & Any-Save Adoption:** Works from the Helgen cart with zero alternate-start dependencies, *or* adopts any mid-campaign `.ess` save equitably via `SaveStateReconciler` (with Two-Stage Clean Uninstall fallback).
+2. **Living-World Dungeon Master (`TrueBloodDovahkiin.dll`):** Simulates off-screen campaign movement on Skyrim's `GameDaysPassed` calendar (`Macro`) while handing combat, pathing, and packages cleanly to Skyrim's native `AIProcess` inside loaded cells (`Micro`).
+3. **Keep the Watchtower Prospect, Then Advance Rapidly:** Hrolfrik remains solo (`0/4`) through Days `2.0–4.0` so you can catch—and fight in—the **Battle of the Western Watchtower**, then accelerates (`1.65x`) through Shouts, armor tiers, and the 15-node Campaign Graph.
+4. **No Plot Armor — Mortal Player & Vulnerable Dragonborn:** Two-stage player Follower Bleedout (`Standard` true death vs. `Lineage Mode` successor in the same living timeline), plus `HeroicRetreat` (2–4 days Inn recovery) vs. optional `HardcoreAlduinEscalation`.
+5. **Diegetic Tracking (Zero Quest Markers):** Follow Hrolfrik via *The Dovahkiin Dispatch*, Hold tavern rumors, unclaimed dragon corpses, Word Wall scouting reports, and *The Tracker's Ledger*.
+6. **Personal Follower Freedom Intact:** Skyrim's vanilla follower system (`CurrentFollowerFaction`) remains 100% yours—your personal follower can even pull you out of Bleedout.
 
 ---
 
-## Architecture at a Glance
+## Visual Chronicle (Follower's Perspective)
 
-```
-┌───────────────────────────────────────────────────────────────────────────┐
-│                 TrueBloodDovahkiin.dll (C++23 / CommonLibSSE-NG)          │
-├─────────────────────────────────────┬─────────────────────────────────────┤
-│  TrueBloodCore (SDK-Free Pure C++)  │  Engine & Skyrim AI Mastery Layer   │
-│  • WorldClock (GameDaysPassed)      │  • AiMasteryBridge (Packages,       │
-│  • CampaignDirector (15-node graph) │    AIProcess, CombatStyle, Cones,   │
-│  • PartyRosterManager (0→4 slots)   │    StuckWatchdog, Anti-Blocking)    │
-│  • MortalityController (Bleedout/   │  • VanillaWorldBridge (Event Sinks) │
-│    Lineage & Dragonborn Retreat)    │  • SkseCoSave ('TBDV' Binary Hooks) │
-│  • DiegeticIntel (Broadsheet/Rumors)│  • RuntimeDriver (Throttled Tick)   │
-│  • CoSaveCodec & Config             │  • ConsoleCommands (tbd* diagnostics)│
-└─────────────────────────────────────┴─────────────────────────────────────┘
-                                      ▲
-                                      │ Runtime FormID Resolution (Zero Vanilla Edits)
-                                      ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│               TrueBloodDovahkiin.esl (Thin Static Data Stub)            │
-│  • Flagship Nord Dragonborn TESNPC + FaceGen                              │
-│  • Reusable AI Package Templates & TBD_CompanyFaction                     │
-│  • Broadsheet & Tracker's Ledger Base BOOK Forms                          │
-└───────────────────────────────────────────────────────────────────────────┘
-```
+<p align="center">
+  <img src="docs/images/trueblood_watchtower_battle.png" alt="Battle of the Western Watchtower — Mirmulnir engages Hrolfrik Storm-Blade while a mortal follower flanks" width="88%">
+  <br>
+  <em><b>Western Watchtower Prospect (Days 2–4):</b> Fight beside the lone Nord Dragonborn against Mirmulnir to earn BattleWitnessed merit before his post-Watchtower ascent begins.</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/trueblood_shield_company.png" alt="The Shield-Company of the Dragonborn around a northern campfire: Torbjorn, Astrid, Bror, and Svenja" width="88%">
+  <br>
+  <em><b>The 0 → 4 Shield-Company:</b> Compete with and fight alongside Torbjorn Iron-Shield (Vanguard), Astrid Swift-String (Ranged), Bror Dawn-Keeper (Healer), and Svenja Trail-Eye (Scout).</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/trueblood_dispatch_ledger.png" alt="The Dovahkiin Dispatch and Tracker's Ledger resting on a tavern table with compass and quill" width="88%">
+  <br>
+  <em><b>Diegetic Intelligence:</b> Track every campaign move through live BookMenu-injected broadsheets, Hold tavern rumors, and The Tracker's Ledger—never omniscient quest arrows.</em>
+</p>
 
 ---
 
-## Quick Build & Test
+## Architecture & Simulation Seam
 
-### 1. Standalone C++ Core & Simulation Tests (No Skyrim / vcpkg Required)
+<p align="center">
+  <img src="docs/images/diagram_architecture_seam.svg" alt="True Blood Dovahkiin Three-Layer Architecture and 1500u Hysteresis Seam Diagram" width="100%">
+</p>
+
+```mermaid
+flowchart LR
+  Core["TrueBloodCore (C++23, SDK-Free)<br/>WorldClock · CampaignDirector · Roster<br/>Mortality · DiegeticIntel · CoSave v6"]
+  Bus["DMDirective[] &amp; SeamDecision Bus"]
+  DLL["TrueBloodDovahkiin.dll (CommonLibSSE-NG v7.5.4)<br/>Update 0x0AD Heartbeat · HandleHealthDamage 0x104<br/>SKSE::AddTask Deferral · Scaleform BookMenu &amp; F10 UI"]
+  ESL["TrueBloodDovahkiin.esl (0x201, FormVer 44)<br/>Dragonborn + 4 Rivals · 4 AI Packages · Zero Papyrus"]
+  TG["SkyrimTrueGaze (Optional TrueGaze.dll)<br/>28B GazeTelemetry &amp; HCEP Mode Overrides"]
+
+  Core <--> Bus <--> DLL
+  DLL <--> ESL
+  DLL <-. dynamic GetProcAddress .-> TG
+```
+
+### 15-Node Living Campaign Graph & `0 → 4` Mortality System
+
+<p align="center">
+  <img src="docs/images/diagram_campaign_graph.svg" alt="15-Node Canonical Skyrim Main Quest Campaign Graph" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/diagram_roster_mortality.svg" alt="0 to 4 Telemetry Follower Economy and Dual Mortality Loop" width="100%">
+</p>
+
+---
+
+## `SkyrimTrueGaze` Cooperation
+
+When [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll`) is present in your load order, [TrueGazeBridge](src/Integrations/TrueGazeBridge.cpp) connects automatically at `kDataLoaded` with zero hard dependencies:
+- **Story-Beat Cognitive Expressions:** Shifts Hrolfrik into `Spirit` during recruitment/Watchtower victory, `Think` during Heroic Retreat convalescence, and `Heart` when checking on a bleeding-out companion.
+- **Sustained Mutual Gaze Worthiness:** Holding steady eye contact with the Dragonborn in `Micro` range (`>= 2.5s`) earns `+5 Worthiness` once per campaign milestone.
+- **Both Plugins Chain `PlayerCharacter::Update` (`0x0AD` SE/AE, `0x0AF` VR) Non-Destructively.**
+
+---
+
+## Quick Build, Install & Test
+
+### 1. Standalone C++23 Core & Simulation Tests (No Skyrim or vcpkg Required)
 ```powershell
 cmake --preset standalone
 cmake --build --preset standalone
 ctest --preset standalone --output-on-failure
 ```
 
-### 2. Full SKSE DLL Build (`TrueBloodDovahkiin.dll`)
-Requires `VCPKG_ROOT` (e.g. `D:\vcpkg`), Visual Studio 2022 Build Tools (x64), and CMake 3.23+:
+### 2. Full Multi-Runtime SKSE64 DLL (`TrueBloodDovahkiin.dll`) + ESL Verification
+Requires `VCPKG_ROOT` (e.g., `D:\vcpkg`), Visual Studio 2022+ Build Tools (x64), Python 3.10+, and CMake 3.23+:
 ```powershell
+python scripts/Build-TrueBloodEsl.py --verify-only
 cmake --preset windows-release
 cmake --build --preset release
 ctest --preset release --output-on-failure
 ```
-Or run the helper script:
+Or run the managed helper & FOMOD release packager:
 ```powershell
 .\scripts\Build-Project.ps1 -Preset release
-```
-To create the FOMOD-ready release zip and SHA-256 checksums (`dist/TrueBloodDovahkiin-v1.2.0-SE-AE-VR.zip`):
-```powershell
 .\scripts\Package-Release.ps1 -Version 1.2.0
 ```
-To run preflight diagnostics, clean-install into Skyrim, cleanly uninstall, or launch `skse64_loader.exe`, double-click [TrueBloodManager.bat](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/TrueBloodManager.bat). Press `F10` in-game (or run `tbdmenu`) to open the native zero-Papyrus DM Configuration Panel, press `G` (or run `tbdorder`) for tactical squad orders, or drop straight into any existing save (`SaveStateReconciler` adopts mid-campaign saves automatically). When [SkyrimTrueGaze](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll`) is installed, True Blood automatically cooperates with it for HCEP gaze telemetry and Dragonborn cognitive expressions.
+
+### 3. One-Click Clean Install, Mid-Save Adoption & Safe Uninstall
+- Launch [TrueBloodManager.bat](TrueBloodManager.bat) for interactive preflight diagnostics, automatic `Saves/` + `plugins.txt` backups, SHA-256 Clean Install, Clean Uninstall, trace log inspection, and `skse64_loader.exe` launch.
+- Press **`F10`** in-game (or type `tbdmenu`) to open the native zero-SkyUI Configuration Panel.
+- Press **`G`** in-game (or type `tbdorder <follow|hold|flank|rally>`) to issue tactical squad orders.
+- Removing mid-run? Choose **`F10 → Prepare Clean Uninstall`** (or `tbduninstall`), save, exit, and run Clean Uninstall in [TrueBloodManager.bat](TrueBloodManager.bat).
+
+---
+
+## In-Game Console Commands (`27` Commands)
+
+| Command | Action | Command | Action |
+| :--- | :--- | :--- | :--- |
+| `tbdhelp` | List all diagnostic & DM commands | `tbdrecruit` | Evaluate autonomous `0→4` NPC hiring |
+| `tbdstatus` | DM clock, node, Dragonborn, TrueGaze status | `tbdorder <mode>` | Tactical order (`follow`/`hold`/`flank`/`rally`) |
+| `tbdai` | Live `AIProcess`, Package, LinkedRef, Seam | `tbdbleedout` | Test Stage 1 mortal Follower Bleedout |
+| `tbdroster` | Roster slots, Trust, Worthiness, telemetry | `tbdrescue` | Test Bleedout rescue + Trauma debuff |
+| `tbddispatch` | Print latest *Dovahkiin Dispatch* broadsheet | `tbdlineage` | Test Lineage memorial chest + RaceMenu |
+| `tbdledger` | Print *Tracker's Ledger* & *Hall of the Fallen* | `tbdmenu` | Open native `F10` Configuration Panel |
+| `tbdadvance [hrs]` | Advance DM clock for pacing/Watchtower QA | `tbdaftermath` | Inspect cleared aftermath keys & cells |
+| `tbdfallback` | Trigger Dragonborn Retreat / Alduin Escalation | `tbdskuldafn` | Board Odahviing for Skuldafn if earned |
+| `tbdspawn` | Place/locate Hrolfrik at current node | `tbdclimax [node]` | Jump to Climax nodes `12`/`13`/`14` |
+| `tbdgoto` | Teleport player beside the Dragonborn | `tbdadopt` | Preview/reconcile mid-save adoption |
+| `tbdgivebooks` | Grant *Dispatch* & *Tracker's Ledger* books | `tbduninstall` | Restore vanilla MQ & prepare clean save |
+| `tbdwatchtower` | Trigger live Watchtower Mirmulnir battle | `tbdwordwall` / `tbdreport` / `tbdrumors` | Test Word Walls, field intel, & Hold rumors |
 
 ---
 
@@ -79,11 +160,17 @@ To run preflight diagnostics, clean-install into Skyrim, cleanly uninstall, or l
 
 | Document | Purpose |
 | :--- | :--- |
-| [Product Requirements Document (PRD)](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/docs/PRD.md) | Complete functional & non-functional requirements, gameplay loops, and configuration spec. |
-| [Software Architecture](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/docs/ARCHITECTURE.md) | 7-module C++ design, Dual-Layer DM state machine, `DMDirective` bus, and Co-Save binary schema. |
-| [Skyrim AI Mastery Guide](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/docs/SKYRIM_AI_MASTERY.md) | Deep dive into commanding Skyrim’s native `TESPackage`, `AIProcess`, `CombatStyle`, `StoryManager`, and `AIDATA`. |
-| [World & Campaign Spec](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/docs/WORLD_AND_CAMPAIGN_SPEC.md) | 15-node Campaign Graph, Watchtower window, rapid post-Watchtower ascent, MQ bridge, and dual mortality rules. |
-| [Beginner’s Walkthrough](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/docs/WALKTHROUGH_BEGINNERS_GUIDE.md) | Step-by-step guide from zero to compiling, testing, staging, running `tbd*` console diagnostics, and authoring the `.esl`. |
-| [Development Roadmap](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/ROADMAP.md) | Vertical-slice milestones from Phase 0 through Phase 8. |
-| [R&D Innovation Program](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/docs/RD_INNOVATION_PROGRAM.md) | Novelty register (`NOV-01`–`NOV-07`), TrueGaze interop ABI, and open verification gates. |
-| [Changelog](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/CHANGELOG.md) | Release history and engineering milestones. |
+| [Product Requirements Document (PRD)](docs/PRD.md) | Functional & non-functional requirements (`FR-1`–`FR-10`), gameplay loops, and config contracts. |
+| [Software Architecture](docs/ARCHITECTURE.md) | 7-module design, `DMDirective` bus, deferred task execution, hysteresis seam, and Co-Save v6 format. |
+| [Skyrim AI Mastery Guide](docs/SKYRIM_AI_MASTERY.md) | Commanding `TESPackage`, `AIProcess`, `TESCombatStyle`, cone-safety, doorway anti-blocking, & TrueGaze. |
+| [World & Campaign Spec](docs/WORLD_AND_CAMPAIGN_SPEC.md) | 15-node graph, Watchtower Days 2–4 prospect, asymmetric scaling, mortality modes, & Skuldafn climax. |
+| [R&D Innovation Program](docs/RD_INNOVATION_PROGRAM.md) | Technical register (`NOV-01`–`NOV-07`), clean-room ESL binary compiler, & field verification gates. |
+| [Beginner's Walkthrough](docs/WALKTHROUGH_BEGINNERS_GUIDE.md) | Step-by-step setup from standalone tests and DLL compilation to in-game testing & customization. |
+| [Development Roadmap](ROADMAP.md) | Milestone history from Phase 0 through Phase 8 (`v1.2.0`). |
+| [Changelog](CHANGELOG.md) | Detailed release history and verification metrics. |
+
+---
+
+## GitHub Tags & Topics
+
+`skyrim` · `skyrim-se` · `skyrim-ae` · `skyrim-vr` · `skse` · `skse64` · `commonlibsse-ng` · `cpp23` · `game-mod` · `dungeon-master` · `living-world` · `follower-mod` · `zero-papyrus` · `truegaze`

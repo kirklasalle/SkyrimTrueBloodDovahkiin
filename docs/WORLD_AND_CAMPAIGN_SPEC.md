@@ -4,6 +4,8 @@
 
 The DM drives the Dragonborn along 15 canonical milestones defined in [CampaignGraph.json](file:///d:/Projects/GameDevelopment/SkyrimTrueBloodDovahkiin/config/CampaignGraph.json):
 
+![15-Node Campaign Graph Diagram](images/diagram_campaign_graph.svg)
+
 | # | Node ID | Act | Hold | Recommended Party | Key World / Story Beat |
 | :-: | :--- | :--- | :--- | :-: | :--- |
 | 0 | `HelgenExit` | Prologue | Falkreath | 0 | Player exits cave; `MQ101` ends; player MQ suppressed. |
@@ -62,3 +64,13 @@ The DM drives the Dragonborn along 15 canonical milestones defined in [CampaignG
 
 * **Earned Passage:** Reaching `Lieutenant` rank / high Trust before `DragonsreachTrap` earns the player and surviving squadmates passage to Skuldafn alongside the Dragonborn, facing Tsun’s test at the Whalebone Bridge together.
 * **The Legend Ending:** If a sworn player dies heroically holding Skuldafn’s courtyard gate while the Dragonborn enters the portal, the player awakens in **Sovngarde in spirit** to fight beside the Dragonborn in the final stand against Alduin.
+
+---
+
+## 6. `0 → 4` Shield-Company Economy & Any-Save Adoption (`v1.2.0`)
+
+![0 to 4 Roster and Dual Mortality Diagram](images/diagram_roster_mortality.svg)
+
+* **Four Named Rivals:** Post-Watchtower combat telemetry dynamically recruits **Torbjorn Iron-Shield** (Vanguard, `0x000810`), **Astrid Swift-String** (Ranged, `0x000811`), **Bror Dawn-Keeper** (Healer, `0x000812`), and **Svenja Trail-Eye** (Scout, `0x000813`).
+* **Worthiness Slot-Challenge:** When all 4 slots are occupied by NPC rivals, a player whose Worthiness exceeds the weakest NPC's Trust by at least `+25.0` can win their seat in the Shield-Company via Slot-Challenge.
+* **Any-Save Adoption & `TrueGaze` Synergy:** Existing saves reconcile equitably via `SaveStateReconciler` without corrupting completed vanilla progress, and optional `SkyrimTrueGaze` cooperation awards `+5 Worthiness` per milestone for sustained mutual eye contact with the Dragonborn.
