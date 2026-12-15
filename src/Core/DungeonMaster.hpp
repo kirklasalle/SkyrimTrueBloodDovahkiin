@@ -3,6 +3,7 @@
 #include "Core/CampaignDirector.hpp"
 #include "Core/Config.hpp"
 #include "Core/DiegeticIntel.hpp"
+#include "Core/DragonbornAgency.hpp"
 #include "Core/MortalityController.hpp"
 #include "Core/PartyRosterManager.hpp"
 #include "Core/SaveStateReconciler.hpp"
@@ -38,7 +39,8 @@ namespace TrueBlood::Core
                                       double a_elapsedRealSeconds,
                                       std::uint16_t a_playerLevel,
                                       double a_playerDistanceToDragonborn,
-                                      bool a_playerHasLineOfSight);
+                                      bool a_playerHasLineOfSight,
+                                      double a_gameHour = 10.0);
 
         std::vector<DMDirective> TriggerWatchtowerLive();
         std::vector<DMDirective> OnWatchtowerParticipated();
@@ -121,9 +123,69 @@ namespace TrueBlood::Core
         [[nodiscard]] const PartyRosterManager& Roster() const noexcept { return _roster; }
         [[nodiscard]] const MortalityController& Mortality() const noexcept { return _mortality; }
         [[nodiscard]] const DiegeticIntel& Intel() const noexcept { return _intel; }
+        [[nodiscard]] const DragonbornAgency& Agency() const noexcept { return _agency; }
         [[nodiscard]] std::uint16_t PlayerLevel() const noexcept { return _playerLevel; }
 
+        void RecordDragonbornLoot(std::uint32_t a_gold,
+                                  std::uint32_t a_bones,
+                                  std::uint32_t a_scales,
+                                  bool a_fromChest,
+                                  std::string_view a_questItemName = {});
+        void SyncDragonbornLiveGold(std::uint32_t a_liveGold) noexcept
+        {
+            _agency.SyncGoldCount(a_liveGold);
+        }
+        SidequestPollResult PollCompanySidequest(std::string_view a_questTitle,
+                                                 std::optional<bool> a_playerVote = std::nullopt);
+
+        void RecordHabitActivity(DailyRoutineActivity a_activity,
+                                 std::uint32_t a_potionsBrewed,
+                                 std::uint32_t a_poisonsBrewed,
+                                 std::uint32_t a_meals,
+                                 std::uint32_t a_fish,
+                                 std::uint32_t a_gameHunted);
+        [[nodiscard]] std::string SuggestNextPremierSidequest() const;
+        void SetDragonbornGuild(GuildAllegiance a_guild) noexcept { _agency.SetGuildAllegiance(a_guild); }
+        void SetDragonbornWarStance(CivilWarStance a_stance) noexcept { _agency.SetCivilWarStance(a_stance); }
+        void SetDragonbornRoutineOverride(std::string_view a_override) { _agency.SetRoutineOverride(a_override); }
+
+        void SetCampingRefs(std::uint32_t a_fireRefId, std::uint32_t a_bedrollRefId) noexcept
+        {
+            _campFireRefFormId = a_fireRefId;
+            _campBedrollRefFormId = a_bedrollRefId;
+        }
+        [[nodiscard]] std::uint32_t CampFireRefFormId() const noexcept { return _campFireRefFormId; }
+        [[nodiscard]] std::uint32_t CampBedrollRefFormId() const noexcept { return _campBedrollRefFormId; }
+        void SetLastKnownMapMarkerRef(std::uint32_t a_markerRefId) noexcept
+        {
+            _lastKnownSighting.markerRefFormId = a_markerRefId;
+        }
+        [[nodiscard]] const LastKnownSightingState& LastKnownSighting() const noexcept
+        {
+            return _lastKnownSighting;
+        }
+        [[nodiscard]] const FollowerRewardState& FollowerRewards() const noexcept
+        {
+            return _agency.Rewards();
+        }
+        [[nodiscard]] bool CanOfferNeedProvision() const noexcept
+        {
+            return _config.enableFollowerRewards &&
+                   _agency.CanOfferNeedProvision(_clock.State().gameDaysPassed);
+        }
+        void RecordNeedProvisionGiven(std::string_view a_itemLabel)
+        {
+            _agency.RecordNeedProvision(_clock.State().gameDaysPassed, a_itemLabel);
+            _intel.AppendLedgerEntry(_clock.State().gameDaysPassed,
+                                     _campaign.CurrentNode().hold,
+                                     "Companion Provision",
+                                     _campaign.Dragonborn().name + " shared " + std::string{a_itemLabel} + " with you.");
+        }
+
     private:
+        [[nodiscard]] std::string FormatLifeSummary() const;
+        void RecordDiegeticSighting(std::string_view a_source,
+                                    std::vector<DMDirective>* a_outDirectives = nullptr);
         void ProcessDirectivePostEffects(std::vector<DMDirective>& a_directives);
 
         RuntimeConfig _config{};
@@ -132,6 +194,7 @@ namespace TrueBlood::Core
         PartyRosterManager _roster{};
         MortalityController _mortality{};
         DiegeticIntel _intel{};
+        DragonbornAgency _agency{};
         std::string _playerName{"Adventurer"};
         std::uint16_t _playerLevel{1};
         std::uint32_t _dragonbornRefFormId{0};
@@ -139,6 +202,11 @@ namespace TrueBlood::Core
         std::uint32_t _wordsSuppressedCount{0};
         std::uint32_t _soulsRedirectedCount{0};
         std::uint32_t _lastAutoRecruitNodeIndex{0};
+        double _watchtowerCompletedDay{0.0};
+        std::uint32_t _campFireRefFormId{0u};
+        std::uint32_t _campBedrollRefFormId{0u};
+        std::uint32_t _milestoneAutosaveMask{0u};
+        LastKnownSightingState _lastKnownSighting{};
 
         SaveAdoptionKind _adoptionKind{SaveAdoptionKind::FreshNewGame};
         bool _adoptedMidSave{false};

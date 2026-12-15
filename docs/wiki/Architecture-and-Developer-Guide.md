@@ -1,6 +1,6 @@
 # Architecture & Developer Guide
 
-**True Blood Dovahkiin** (`v1.2.0`) is engineered as a **pure C++23 SKSE64 native plugin** paired with a **clean-room Python binary ESL compiler**. There are **zero `.psc` / `.pex` Papyrus scripts** in the mod.
+**True Blood Dovahkiin** (`v1.3.0`) is engineered as a **pure C++23 SKSE64 native plugin** paired with a **clean-room Python binary ESL compiler**. There are **zero `.psc` / `.pex` Papyrus scripts** in the mod.
 
 ---
 
@@ -26,9 +26,9 @@ The codebase cleanly separates deterministic **domain state** (standalone C++23 
 
 | Layer | Responsibility |
 | :--- | :--- |
-| **`src/Core/` (`TrueBloodCore`)** | SDK-free C++23 domain brain: `WorldClock`, `CampaignDirector` (15-node graph & scaling), `PartyRosterManager` (`0 → 2 → 4` & `+25.0` challenge), `MortalityController` (`Standard` vs `Lineage` soft-reset), `SimulationSeam`, `DiegeticIntel`, `SaveStateReconciler`, `DungeonAftermath`, and `CoSaveCodec` (v7). |
-| **`src/Engine/`** | CommonLibSSE-NG v7.5.4 bridge: `RuntimeDriver` (`0x0AD`/`0x0AF` heartbeat & `_sessionEpoch`), `CombatMortalityHook` (`0x104`/`0x106` lock-free path), `HudAndWordWallHook` (`skyrim_cast<RE::HUDData*>` & Scaleform `BookMenu`), `AiMasteryBridge` (`SetRunOncePackage`, cone-safety, doorway anti-blocking, `CenterOnCell` Skuldafn/Sovngarde), `VanillaWorldBridge`, `DungeonAftermathApplier`, and `SkseCoSave` (`'TBDV'`). |
-| **`src/Integrations/`** | `TrueGazeBridge` (pinned `TrueGaze.dll` ABI v1 cooperation), `ConfigPanel` (`F10` panel & `G` tactical squad orders), and `ConsoleCommands` (`27` `tbd*` commands). |
+| **`src/Core/` (`TrueBloodCore`)** | SDK-free C++23 domain brain: `WorldClock`, `CampaignDirector`, `PartyRosterManager` (`0 → 2 → 4`), `DragonbornAgency` (loot/economy, sidequest voting, circadian routines, `10` premier quests, Guild/War prep, follower rewards), `MortalityController`, `SimulationSeam`, `DiegeticIntel`, `SaveStateReconciler` (`MS13` + MQ), `DungeonAftermath`, and `CoSaveCodec` (**v10**). |
+| **`src/Engine/`** | CommonLibSSE-NG v7.5.4 bridge: `RuntimeDriver` (`0x0AD`/`0x0AF` & `_sessionEpoch`), `CombatMortalityHook`, `HudAndWordWallHook`, `AiMasteryBridge` (packages, looting, wilderness Campfire+Bedroll camping, Torch/stew warmth, milestone autosaves, `MapMarker` updates, Lineage Survival reset, `CenterOnCell`), `AppearanceManager`, `VanillaWorldBridge` (`SetCriticalStage 3->4` + `MQKillDragonFaction`/`MQNoDragonAbsorb`), `DungeonAftermathApplier`, and `SkseCoSave` (`'TBDV'`). |
+| **`src/Integrations/`** | `TrueGazeBridge` (`TrueGaze.dll` ABI **v1/v2**), `ConfigPanel` (`Ctrl+F8` panel & `G` orders), and `ConsoleCommands` (**`35`** `tbd*` commands). |
 | **`scripts/`** | [`scripts/Build-TrueBloodEsl.py`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Build-TrueBloodEsl.py) clean-room deterministic ESL compiler + [`scripts/Manage-TrueBlood.ps1`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/scripts/Manage-TrueBlood.ps1) allowlist-hardened, SHA-256 verified installer/uninstaller. |
 
 ---
@@ -40,9 +40,9 @@ The codebase cleanly separates deterministic **domain state** (standalone C++23 
 2. **Hysteresis Seam (`SimulationSeam`):**
    Follow/camp/engage/retreat transitions apply a `1500`-unit hysteresis deadband (`< 4500u` `Micro`, `4500u–6000u` `SeamHandoff`, `>= 6000u & !LoS` `Macro`) plus `AreActorsInSameSpace` cell isolation so actors never thrash across load doors or unrelated interiors.
 3. **Clean-Room Binary ESL Compiler (`Build-TrueBloodEsl.py`):**
-   Generates `TrueBloodDovahkiin.esl` (`0x201` ESL flag, Form Version `44`, `Skyrim.esm` sole master) directly in Python with deterministic FormIDs (`0x000800` for Hrolfrik Storm-Blade, `0x000810`–`0x000813` for rivals), `MGEF` `0x04000A06` (`kPainless`), `PACK` (`0x00`/`0x01` Bool `CNAM`), `QUST`, `DIAL`/`INFO` (`bUseModalRumorDialog` HUD vs modal toggle), `BOOK`, `FACT`, and `12` silent voice timing WAVs—verified on CI via `--verify-only`.
-4. **Transactional Co-Save v7 (`'TBDV'`) & `tbduninstall` Safety:**
-   Writes four chunks (`'TBDM'`, `'TBDR'`, `'TBDO'`, `'TBDI'`) via staging commit validation (size/enum/`NaN` bounds + backward-compatible v1–v7 decoding). Saving after `tbduninstall` restores vanilla quests cleanly with zero Papyrus VM baggage.
+   Generates `TrueBloodDovahkiin.esl` (`0x201` ESL flag, Form Version `44`, `Skyrim.esm` sole master) directly in Python with deterministic FormIDs (`0x000800` for Hrolfrik w/ explicit `MaleBrute` `VTCK`, `0x000810`–`0x000813` for rivals, `TBD_DB` `0x000824` + 7 player dialogue branches `0x000826`–`0x000840`), `8`-byte `.seq`, and `36` silent voice timing `.wav`s—verified on CI via `--verify-only`.
+4. **Transactional Co-Save v10 (`'TBDV'`) & `tbduninstall` Safety:**
+   Writes four chunks (`'TBDM'`, `'TBDR'`, `'TBDO'`, `'TBDI'`) via staging commit validation (size/enum/`NaN` bounds + backward-compatible v1–v10 decoding, including Survival camp/sighting refs and follower reward masks). Saving after `tbduninstall` restores vanilla quests and deletes spawned camps/markers cleanly.
 
 ---
 

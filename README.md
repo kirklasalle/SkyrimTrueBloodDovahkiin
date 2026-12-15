@@ -1,6 +1,6 @@
 # Skyrim: True Blood Dovahkiin
 
-[![Version](https://img.shields.io/badge/version-1.2.0-b48a3e?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-b48a3e?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/Skyrim-SE%201.5.97%20%7C%20AE%201.6%2F1.7%20%7C%20VR-4b5563?style=flat-square)](#quick-build-install--test)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?style=flat-square)](#architecture--simulation-seam)
 [![SDK](https://img.shields.io/badge/SDK-CommonLibSSE--NG%20v7.5.4-6d5cae?style=flat-square)](#architecture--simulation-seam)
@@ -31,21 +31,19 @@ Beneath the roleplay is a ground-up **2026 native C++23 engine layer** built ont
 
 - **Zero-Papyrus Native C++23 Core (`TrueBloodCore` + `CommonLibSSE-NG v7.5.4`):** A pure, SDK-free C++23 simulation core (`src/Core/`) simulates entire 30-day Skyrim campaigns in `< 1 ms` (`10/10` CTest), paired with a single multi-runtime `TrueBloodDovahkiin.dll` across SE, AE (`1.7.104+`), and VR.
 - **Engine-Native AI Mastery & 1500u Hysteresis Seam:** Instead of brittle script puppeteering, C++ conducts Bethesda's native `AIProcess`, `TESPackage`, `LinkedRef`, and `TESCombatStyle` across a `1500`-unit Macro↔Micro deadband, a `0.50s` real-time `PlayerCharacter::Update` (`0x0AD`/`0x0AF`) heartbeat, 3D forward Shout cone-safety checks, and corridor doorway anti-blocking nudges.
-- **Lock-Free Combat Atomics & Transactional Co-Save v7 (`'TBDV'`):** Combat telemetry runs lock-free on `HandleHealthDamage` (`0x104`/`0x106`), quick-load tasks cancel deterministically via `_sessionEpoch`, *The Dovahkiin Dispatch* & *Tracker's Ledger* render dynamically via live Scaleform `BookMenu` text injection, and a zero-SkyUI **`F10`** configuration panel + **`G`** tactical squad orders control everything in-game.
-- **Clean-Room Python Binary `.esl` Compiler:** Zero Creation Kit and zero vanilla overrides—[`Build-TrueBloodEsl.py`](scripts/Build-TrueBloodEsl.py) compiles a verified `6,580`-byte `FormVer 44` light master (`0x201`, sole master `Skyrim.esm`), `.seq` quest startup, and `12` zero-FuzRoDoh voice timing `.wav`s validated on every GitHub Actions CI run.
-- **Zero-Link `SkyrimTrueGaze` Eye-Contact AI:** Dynamically pins [`TrueGaze.dll`](https://github.com/kirklasalle/SkyrimTrueGaze) via C ABI v1 so holding sustained mutual eye contact (`>= 2.5s`) with Hrolfrik earns Worthiness and triggers `Spirit`, `Think`, and `Heart` cognitive expressions.
+- **Lock-Free Combat Atomics & Transactional Co-Save v10 (`'TBDV'`):** Combat telemetry runs lock-free on `HandleHealthDamage` (`0x104`/`0x106`), quick-load tasks cancel deterministically via `_sessionEpoch`, *The Dovahkiin Dispatch* & *Tracker's Ledger* render dynamically via live Scaleform `BookMenu` text injection, and a zero-SkyUI **`Ctrl+F8`** configuration panel (avoiding Community Shaders `F10` / SkyrimCinema `Shift+F10`) + **`G`** tactical squad orders control everything in-game.
+- **Clean-Room Python Binary `.esl` Compiler, Dialogue & `.seq`:** Zero Creation Kit and zero vanilla overrides—[`Build-TrueBloodEsl.py`](scripts/Build-TrueBloodEsl.py) compiles a verified `10,766`-byte `FormVer 44` light master (`0x201`, sole master `Skyrim.esm`), `8`-byte `.seq` (`TBD_Rumor` + `TBD_DB`), and `36` zero-FuzRoDoh voice timing `.wav`s validated on every GitHub Actions CI run.
+- **Zero-Link `SkyrimTrueGaze` Eye-Contact AI (v1/v2 ABI):** Dynamically pins [`TrueGaze.dll`](https://github.com/kirklasalle/SkyrimTrueGaze) via C ABI v1/v2 so holding sustained mutual eye contact (`>= 2.5s`) with Hrolfrik earns Worthiness and triggers `Spirit`, `Think`, and `Heart` cognitive expressions.
+- **Living-World Agency, Survival Mode & Follower Rewards:** Fly-on-the-Wall circadian routines (sleep, cook/eat, alchemy potions & poisons, smithing, fishing, hunting, tavern socializing), outdoor physical Campfire + Bedroll pitching and cold-hold/blizzard Torch & Venison Stew warmth, Lineage Survival needs reset, `10` Premier Sidequests, Guild/Civil War/Council readiness, strategic milestone autosaves (`TrueBlood_<Milestone>`), a diegetic visible-only Last-Known-Sighting map pin (updated strictly via Dispatch, Tavern Rumor, or LoS visual sighting), and follower service/artifact/need rewards (`tbdrewards`).
 
 ---
 
-## What's New in `v1.2.0`
+## What's New in `v1.3.0`
 
-- **True Real-Time Heartbeat (`PlayerCharacter::Update` VTable Hook):** Continuous `0.50s` `Micro`/Bleedout & configurable `Macro` polling via VTable slot `0x0AD` (`0x0AF` VR)—Bleedout timers, ally rescue, Watchtower proximity, doorway anti-blocking, and seam handoffs run live without requiring menu-close events.
-- **Main-Thread Task Deferral & Lock-Free Combat Hot Path:** `HandleHealthDamage`, `TESDeathEvent`, `TESHitEvent`, and `TESCellFullyLoadedEvent` mutations dispatch cleanly via `SKSE::GetTaskInterface()->AddTask(...)`, with atomic `PlayerHealthState` reads and `Is3DLoaded()` guards on outfit updates.
-- **Complete `0 → 4` Rival Economy + Worthiness Slot-Challenge:** Added the 4th clean-room rival **Svenja Trail-Eye** (*Scout*, `0x01000813`) alongside **Torbjorn Iron-Shield** (*Vanguard*), **Astrid Swift-String** (*Ranged*), and **Bror Dawn-Keeper** (*Healer*), plus Worthiness Slot-Challenge replacement (`+25.0` trust margin when all 4 slots are full).
-- **Live NPC Level Scaling, Shout Cone Safety & Tactical Orders:** Wired `ApplyAsymmetricLevel` into live permanent Health/Stamina/Magicka scaling, activated 3D forward Shout cone-safety evaluation, interior doorway anti-blocking nudges, and interactive tactical squad orders (**`G`** hotkey / `tbdorder <follow|hold|flank|rally>`).
-- **Zero-Link `SkyrimTrueGaze` Cooperation:** Dynamically detects [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll`) at `kDataLoaded` to drive Hrolfrik's cognitive gaze modes (`Spirit`, `Think`, `Heart`), reward sustained mutual eye contact (`+5 Worthiness`), and surface gaze-aware bleedout rescue.
-- **Readable Staggered 2-Beat HUD Rumors + Ledger Archival:** Innkeeper rumors display as crisp, non-truncated gameplay notifications staggered `2.4s` apart (preserving `bUseModalRumorDialog` as an optional accessibility toggle) while archiving full rumors into *The Tracker's Ledger*.
-- **Full `JsonLite` Config/Graph Parity & Security Hardening:** Bounded RFC-8259 parser ([JsonLite.hpp](src/Core/JsonLite.hpp)) honors configurable identity/temperament/scaling/telemetry/slot-worthiness keys in [DragonbornProfile.json](config/DragonbornProfile.json) and node overrides in [CampaignGraph.json](config/CampaignGraph.json) (with [TrueBloodDovahkiin.ini](config/TrueBloodDovahkiin.ini) overriding JSON defaults); added transactional Co-Save v7 enum/`NaN` guards (`10/10` CTest suites), allowlist-hardened uninstallers, MIT `LICENSE`, and full SKSE + standalone GitHub Actions CI.
+- **Bulletproof Watchtower, Soul Redirection & Bleak Falls Suppression:** Suppresses `MS13` (*The Golden Claw*, `0x00039645`) alongside `MQ102`/`MQ103` at Riverwood; guards Watchtower player soul absorption using `MQKillDragonFaction`, `MQNoDragonAbsorb`, `RE::BGSReferenceEffect` soul beam/FXS redirection, frame-delta scheduled corpse looting & `SetCriticalStage 3->4` (zero detached threads), `ScrubPlayerDragonSoulEffects`, and a `0.35d` Watchtower Torbjorn grace window.
+- **Hrolfrik Interactive Dialogue & Hardened Appearance Builder:** Adds `TBD_DB` (`0x01000824`) with HELLO + 7 player branches (`24` `.wav` timing files), explicit `MaleBrute` (`0x00013ADA`) `VTCK` voice preservation, mutex-safe `tbdsculpt` / `tbdsaveappearance` / `tbdresetappearance` (`DragonbornAppearance.json`), `std::isfinite` morph guards, player-name restore, and clean-install preset backup.
+- **Autonomous Living-World Agency, Survival Mode & Follower Rewards:** Adds dragon/chest/allowlisted-MQ-item looting (protecting sidequest objects & `LocTypePlayerHouse`), Septim spending, 4-follower sidequest voting (`tbdstrategy`/`tbdpoll`), 24h Fly-on-the-Wall daily habits, outdoor Campfire+Bedroll pitching & cold-hold warmth, Lineage Survival Mode reset, `10` Premier Sidequests, Guild/Civil War/Council prep (`tbdwatch`/`tbdfaction`), combat-gated milestone autosaves & Dragonborn-only perimeter notices, cell-aware (`MoveTo`) visible-only Last-Known-Sighting map pin (no fast travel), and follower service/artifact/need rewards (`tbdrewards`), persisted in **Co-Save v10**.
+- **Complete `0 → 4` Rival Economy + Astrid/Svenja Distinction & `TrueGaze` v1/v2 ABI:** Restores *Astrid Swift-String* (`TBD_NPC_CandRanged`) to Dark Elf / `Jenassa` alongside Nord *Svenja Trail-Eye* (`Lydia`), *Torbjorn*, and *Bror*, plus `TrueGaze.dll` ABI v1/v2 (`getTelemetrySize() >= 28`) and the **`Ctrl+F8`** Configuration Panel + **`G`** tactical squad orders (`35` `tbd*` commands).
 
 ---
 
@@ -108,10 +106,10 @@ Beneath the roleplay is a ground-up **2026 native C++23 engine layer** built ont
 
 ```mermaid
 flowchart LR
-  Core["TrueBloodCore (C++23, SDK-Free)<br/>WorldClock · CampaignDirector · Roster<br/>Mortality · DiegeticIntel · CoSave v7"]
+  Core["TrueBloodCore (C++23, SDK-Free)<br/>WorldClock · CampaignDirector · Roster<br/>Agency · Mortality · Intel · CoSave v10"]
   Bus["DMDirective[] &amp; SeamDecision Bus"]
-  DLL["TrueBloodDovahkiin.dll (CommonLibSSE-NG v7.5.4)<br/>Update 0x0AD Heartbeat · HandleHealthDamage 0x104<br/>SKSE::AddTask Deferral · Scaleform BookMenu &amp; F10 UI"]
-  ESL["TrueBloodDovahkiin.esl (0x201, FormVer 44)<br/>Dragonborn + 4 Rivals · 4 AI Packages · Zero Papyrus"]
+  DLL["TrueBloodDovahkiin.dll (CommonLibSSE-NG v7.5.4)<br/>Update 0x0AD Heartbeat · HandleHealthDamage 0x104<br/>SKSE::AddTask Deferral · Scaleform BookMenu &amp; Ctrl+F8 UI"]
+  ESL["TrueBloodDovahkiin.esl (0x201, FormVer 44)<br/>Dragonborn + 4 Rivals · TBD_DB Dialogue · Zero Papyrus"]
   TG["SkyrimTrueGaze (Optional TrueGaze.dll)<br/>28B GazeTelemetry &amp; HCEP Mode Overrides"]
 
   Core <--> Bus <--> DLL
@@ -160,33 +158,34 @@ ctest --preset release --output-on-failure
 Or run the managed helper & FOMOD release packager:
 ```powershell
 .\scripts\Build-Project.ps1 -Preset release
-.\scripts\Package-Release.ps1 -Version 1.2.0
+.\scripts\Package-Release.ps1 -Version 1.3.0
 ```
 
 ### 3. One-Click Clean Install, Mid-Save Adoption & Safe Uninstall
 - Launch [TrueBloodManager.bat](TrueBloodManager.bat) for interactive preflight diagnostics, automatic `Saves/` + `plugins.txt` backups, SHA-256 Clean Install, Clean Uninstall, trace log inspection, and `skse64_loader.exe` launch.
-- Press **`F10`** in-game (or type `tbdmenu`) to open the native zero-SkyUI Configuration Panel.
+- Press **`Ctrl+F8`** in-game (or type `tbdmenu`) to open the native zero-SkyUI Configuration Panel.
 - Press **`G`** in-game (or type `tbdorder <follow|hold|flank|rally>`) to issue tactical squad orders.
-- Removing mid-run? Choose **`F10 → Prepare Clean Uninstall`** (or `tbduninstall`), save, exit, and run Clean Uninstall in [TrueBloodManager.bat](TrueBloodManager.bat).
+- Removing mid-run? Choose **`Ctrl+F8 → Prepare Clean Uninstall`** (or `tbduninstall`), save, exit, and run Clean Uninstall in [TrueBloodManager.bat](TrueBloodManager.bat).
 
 ---
 
-## In-Game Console Commands (`27` Commands)
+## In-Game Console Commands (`35` Commands)
 
 | Command | Action | Command | Action |
 | :--- | :--- | :--- | :--- |
-| `tbdhelp` | List all diagnostic & DM commands | `tbdrecruit` | Evaluate autonomous `0→4` NPC hiring |
+| `tbdhelp` | List all 35 diagnostic & DM commands | `tbdrecruit` | Evaluate autonomous `0→4` NPC hiring |
 | `tbdstatus` | DM clock, node, Dragonborn, TrueGaze status | `tbdorder <mode>` | Tactical order (`follow`/`hold`/`flank`/`rally`) |
 | `tbdai` | Live `AIProcess`, Package, LinkedRef, Seam | `tbdbleedout` | Test Stage 1 mortal Follower Bleedout |
 | `tbdroster` | Roster slots, Trust, Worthiness, telemetry | `tbdrescue` | Test Bleedout rescue + Trauma debuff |
-| `tbddispatch` | Print latest *Dovahkiin Dispatch* broadsheet | `tbdlineage` | Test Lineage memorial chest + RaceMenu |
-| `tbdledger` | Print *Tracker's Ledger* & *Hall of the Fallen* | `tbdmenu` | Open native `F10` Configuration Panel |
+| `tbddispatch` | Print latest *Dovahkiin Dispatch* broadsheet | `tbdlineage` | Test Lineage memorial chest + Survival reset |
+| `tbdledger` | Print *Tracker's Ledger* & *Hall of the Fallen* | `tbdmenu` | Open native `Ctrl+F8` Configuration Panel |
 | `tbdadvance [hrs]` | Advance DM clock for pacing/Watchtower QA | `tbdaftermath` | Inspect cleared aftermath keys & cells |
 | `tbdfallback` | Trigger Dragonborn Retreat / Alduin Escalation | `tbdskuldafn` | Board Odahviing for Skuldafn if earned |
 | `tbdspawn` | Place/locate Hrolfrik at current node | `tbdclimax [node]` | Jump to Climax nodes `12`/`13`/`14` |
 | `tbdgoto` | Teleport player beside the Dragonborn | `tbdadopt` | Preview/reconcile mid-save adoption |
-| `tbdgivebooks` | Grant *Dispatch* & *Tracker's Ledger* books | `tbduninstall` | Restore vanilla MQ & prepare clean save |
-| `tbdwatchtower` | Trigger live Watchtower Mirmulnir battle | `tbdwordwall` / `tbdreport` / `tbdrumors` | Test Word Walls, field intel, & Hold rumors |
+| `tbdgivebooks` | Grant *Dispatch* & *Tracker's Ledger* books | `tbdsculpt` / `tbdsaveappearance` / `tbdresetappearance` | Open builder & save/clear Hrolfrik's look |
+| `tbdwatchtower` | Trigger live Watchtower Mirmulnir battle | `tbdstrategy` / `tbdpoll` / `tbdwatch` / `tbdfaction` | Strategy, sidequest vote, habits, guild/war |
+| `tbdwordwall` / `tbdreport` / `tbdrumors` | Test Word Walls, field intel, & Hold rumors | `tbdrewards` / `tbduninstall` | Follower rewards/sighting pin / clean uninstall |
 
 ---
 
@@ -194,12 +193,12 @@ Or run the managed helper & FOMOD release packager:
 
 | Document | Purpose |
 | :--- | :--- |
-| **[Complete Player Guide](docs/PLAYER_GUIDE.md)** | Illustrated end-to-end player handbook: Watchtower, Diegetic Intel, `0 → 4` Rivals, Mortality, Climax, `F10` UI & `27` Commands. |
-| **[Comprehensive Developer Guide](docs/DEVELOPER_GUIDE.md)** | Exhaustive C++23 & SKSE engineering reference: concurrency, VTable hooks, Co-Save v7 binary spec, ESL compiler & `TrueGaze` ABI. |
+| **[Complete Player Guide](docs/PLAYER_GUIDE.md)** | Illustrated end-to-end player handbook: Watchtower, Diegetic Intel, `0 → 4` Rivals, Agency, Survival Camping, Rewards, `Ctrl+F8` UI & `35` Commands. |
+| **[Comprehensive Developer Guide](docs/DEVELOPER_GUIDE.md)** | Exhaustive C++23 & SKSE engineering reference: concurrency, VTable hooks, Co-Save v10 binary spec, ESL compiler & `TrueGaze` v1/v2 ABI. |
 | **[Master Verification & Playtest Checklist](docs/TEST_CHECKLIST.md)** | Automated CI gates, SSEEdit binary validation, installer security checks & live in-game QA suite. |
 | [GitHub Wiki (Online)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/wiki) | Full 11-page player & developer guide ([local Markdown source](docs/wiki/Home.md)). |
 | [Product Requirements Document (PRD)](docs/PRD.md) | Functional & non-functional requirements (`FR-1`–`FR-10`), gameplay loops, and config contracts. |
-| [Software Architecture](docs/ARCHITECTURE.md) | 7-module design, `DMDirective` bus, deferred task execution, hysteresis seam, and Co-Save v7 format. |
+| [Software Architecture](docs/ARCHITECTURE.md) | Architecture design, `DMDirective` bus, deferred task execution, hysteresis seam, and Co-Save v10 format. |
 | [Skyrim AI Mastery Guide](docs/SKYRIM_AI_MASTERY.md) | Commanding `TESPackage`, `AIProcess`, `TESCombatStyle`, cone-safety, doorway anti-blocking, & TrueGaze. |
 | [World & Campaign Spec](docs/WORLD_AND_CAMPAIGN_SPEC.md) | 15-node graph, Watchtower Days 2–4 prospect, asymmetric scaling, mortality modes, & Skuldafn climax. |
 | [R&D Innovation Program](docs/RD_INNOVATION_PROGRAM.md) | Technical register (`NOV-01`–`NOV-07`), clean-room ESL binary compiler, & field verification gates. |

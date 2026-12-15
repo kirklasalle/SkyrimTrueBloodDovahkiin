@@ -1,7 +1,7 @@
 <fomod>
   <Name>True Blood Dovahkiin</Name>
   <Author>Kirk LaSalle</Author>
-  <Version>1.2.0</Version>
+  <Version>1.3.0</Version>
   <Description>Play Skyrim as a mortal follower—not the Dragonborn. Track an AI Nord Dragonborn across a living Main Quest, compete with 4 rivals for a seat in his warband, and survive to Sovngarde. Built in 2026 native C++23 SKSE64 (zero Papyrus, clean-room ESL, TrueGaze eye-contact AI, SE/AE/VR).</Description>
   <Website>https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin</Website>
 </fomod>

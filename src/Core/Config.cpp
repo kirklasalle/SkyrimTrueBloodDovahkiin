@@ -185,10 +185,20 @@ namespace TrueBlood::Core
                     configPanelHotkey = static_cast<std::uint32_t>(
                         std::clamp<std::int64_t>(ParseInt(val, configPanelHotkey), 0, 255));
                 }
+                else if (key == "iconfigpanelmodifier")
+                {
+                    configPanelModifier = static_cast<std::uint32_t>(
+                        std::clamp<std::int64_t>(ParseInt(val, configPanelModifier), 0, 3));
+                }
                 else if (key == "isquadorderhotkey")
                 {
                     squadOrderHotkey = static_cast<std::uint32_t>(
                         std::clamp<std::int64_t>(ParseInt(val, squadOrderHotkey), 0, 255));
+                }
+                else if (key == "isquadordermodifier")
+                {
+                    squadOrderModifier = static_cast<std::uint32_t>(
+                        std::clamp<std::int64_t>(ParseInt(val, squadOrderModifier), 0, 3));
                 }
                 else if (key == "busemodalrumordialog" || key == "brumorusepopupbox")
                 {
@@ -200,6 +210,45 @@ namespace TrueBlood::Core
                 if (key == "benabletruegazecooperation")
                 {
                     enableTrueGazeCooperation = ParseBool(val, enableTrueGazeCooperation);
+                }
+            }
+            else if (section == "agency")
+            {
+                if (key == "benabledailyroutines")
+                {
+                    enableDailyRoutines = ParseBool(val, enableDailyRoutines);
+                }
+                else if (key == "benablepremiersidequests")
+                {
+                    enablePremierSidequests = ParseBool(val, enablePremierSidequests);
+                }
+                else if (key == "bflyonthewallnarration")
+                {
+                    flyOnTheWallNarration = ParseBool(val, flyOnTheWallNarration);
+                }
+                else if (key == "benablewildernesscamping")
+                {
+                    enableWildernessCamping = ParseBool(val, enableWildernessCamping);
+                }
+                else if (key == "benablemilestoneautosaves")
+                {
+                    enableMilestoneAutosaves = ParseBool(val, enableMilestoneAutosaves);
+                }
+                else if (key == "benablelastknownmapmarker")
+                {
+                    enableLastKnownMapMarker = ParseBool(val, enableLastKnownMapMarker);
+                }
+                else if (key == "benablefollowerrewards")
+                {
+                    enableFollowerRewards = ParseBool(val, enableFollowerRewards);
+                }
+                else if (key == "sdragonbornguildpreference")
+                {
+                    dragonbornGuildPreference = val;
+                }
+                else if (key == "sdragonbornwarstance")
+                {
+                    dragonbornWarStance = val;
                 }
             }
             else if (section == "progression")
@@ -337,6 +386,51 @@ namespace TrueBlood::Core
                     innRumorInfoLocalId =
                         static_cast<std::uint32_t>(ParseInt(val, innRumorInfoLocalId));
                 }
+                else if (key == "udbdialogquestlocalid")
+                {
+                    dbDialogQuestLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbDialogQuestLocalId));
+                }
+                else if (key == "udbhelloinfolocalid")
+                {
+                    dbHelloInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbHelloInfoLocalId));
+                }
+                else if (key == "udbstatusinfolocalid")
+                {
+                    dbStatusInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbStatusInfoLocalId));
+                }
+                else if (key == "udbintelinfo" || key == "udbintelinfolocalid")
+                {
+                    dbIntelInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbIntelInfoLocalId));
+                }
+                else if (key == "udbjoininfolocalid")
+                {
+                    dbJoinInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbJoinInfoLocalId));
+                }
+                else if (key == "udbpollinfolocalid")
+                {
+                    dbPollInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbPollInfoLocalId));
+                }
+                else if (key == "udborderinfolocalid")
+                {
+                    dbOrderInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbOrderInfoLocalId));
+                }
+                else if (key == "udbroutineinfolocalid")
+                {
+                    dbRoutineInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbRoutineInfoLocalId));
+                }
+                else if (key == "udbfactioninfolocalid")
+                {
+                    dbFactionInfoLocalId =
+                        static_cast<std::uint32_t>(ParseInt(val, dbFactionInfoLocalId));
+                }
                 else if (key == "utraumaspelllocalid")
                 {
                     traumaSpellLocalId =
@@ -385,10 +479,22 @@ namespace TrueBlood::Core
              << "bEnableConsoleCommands=" << (enableConsoleCommands ? "true" : "false") << "\n\n"
              << "[UI]\n"
              << "iConfigPanelHotkey=" << configPanelHotkey << "\n"
+             << "iConfigPanelModifier=" << configPanelModifier << "\n"
              << "iSquadOrderHotkey=" << squadOrderHotkey << "\n"
+             << "iSquadOrderModifier=" << squadOrderModifier << "\n"
              << "bUseModalRumorDialog=" << (useModalRumorDialog ? "true" : "false") << "\n\n"
              << "[Integrations]\n"
              << "bEnableTrueGazeCooperation=" << (enableTrueGazeCooperation ? "true" : "false") << "\n\n"
+             << "[Agency]\n"
+             << "bEnableDailyRoutines=" << (enableDailyRoutines ? "true" : "false") << "\n"
+             << "bEnablePremierSidequests=" << (enablePremierSidequests ? "true" : "false") << "\n"
+             << "bFlyOnTheWallNarration=" << (flyOnTheWallNarration ? "true" : "false") << "\n"
+             << "bEnableWildernessCamping=" << (enableWildernessCamping ? "true" : "false") << "\n"
+             << "bEnableMilestoneAutosaves=" << (enableMilestoneAutosaves ? "true" : "false") << "\n"
+             << "bEnableLastKnownMapMarker=" << (enableLastKnownMapMarker ? "true" : "false") << "\n"
+             << "bEnableFollowerRewards=" << (enableFollowerRewards ? "true" : "false") << "\n"
+             << "sDragonbornGuildPreference=" << dragonbornGuildPreference << "\n"
+             << "sDragonbornWarStance=" << dragonbornWarStance << "\n\n"
              << "[Progression]\n"
              << "fWatchtowerWindowStartDays=" << watchtowerWindowStartDays << "\n"
              << "fWatchtowerWindowEndDays=" << watchtowerWindowEndDays << "\n"
@@ -418,6 +524,15 @@ namespace TrueBlood::Core
              << "uCandidateScoutLocalId=0x" << std::hex << candidateScoutLocalId << std::dec << "\n"
              << "uRumorQuestLocalId=0x" << std::hex << rumorQuestLocalId << std::dec << "\n"
              << "uInnRumorInfoLocalId=0x" << std::hex << innRumorInfoLocalId << std::dec << "\n"
+             << "uDbDialogQuestLocalId=0x" << std::hex << dbDialogQuestLocalId << std::dec << "\n"
+             << "uDbHelloInfoLocalId=0x" << std::hex << dbHelloInfoLocalId << std::dec << "\n"
+             << "uDbStatusInfoLocalId=0x" << std::hex << dbStatusInfoLocalId << std::dec << "\n"
+             << "uDbIntelInfoLocalId=0x" << std::hex << dbIntelInfoLocalId << std::dec << "\n"
+             << "uDbJoinInfoLocalId=0x" << std::hex << dbJoinInfoLocalId << std::dec << "\n"
+             << "uDbPollInfoLocalId=0x" << std::hex << dbPollInfoLocalId << std::dec << "\n"
+             << "uDbOrderInfoLocalId=0x" << std::hex << dbOrderInfoLocalId << std::dec << "\n"
+             << "uDbRoutineInfoLocalId=0x" << std::hex << dbRoutineInfoLocalId << std::dec << "\n"
+             << "uDbFactionInfoLocalId=0x" << std::hex << dbFactionInfoLocalId << std::dec << "\n"
              << "uTraumaSpellLocalId=0x" << std::hex << traumaSpellLocalId << std::dec << "\n";
 
             return file.good();

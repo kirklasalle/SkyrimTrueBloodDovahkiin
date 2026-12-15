@@ -1,6 +1,6 @@
-# *Skyrim: True Blood Dovahkiin* — Comprehensive Developer & Architecture Guide (`v1.2.0`)
+# *Skyrim: True Blood Dovahkiin* — Comprehensive Developer & Architecture Guide (`v1.3.0`)
 
-This guide is the authoritative engineering reference for **True Blood Dovahkiin** (`v1.2.0`)—covering every layer from the pure SDK-free C++23 domain engine (`TrueBloodCore`) and SKSE64 / CommonLibSSE-NG v7.5.4 bridge (`TrueBloodDovahkiin.dll`) to Co-Save v7 serialization, lock-free concurrency contracts, clean-room Python binary `.esl` compilation, installer security, `10/10` CTest verification, and extension patterns.
+This guide is the authoritative engineering reference for **True Blood Dovahkiin** (`v1.3.0`)—covering every layer from the pure SDK-free C++23 domain engine (`TrueBloodCore`) and SKSE64 / CommonLibSSE-NG v7.5.4 bridge (`TrueBloodDovahkiin.dll`) to Co-Save **v10** serialization, lock-free concurrency contracts, clean-room Python binary `.esl` compilation, installer security, `10/10` CTest verification, and extension patterns.
 
 <p align="center">
   <img src="images/diagram_architecture_seam.svg" alt="True Blood Dovahkiin Three-Layer Architecture and 1500u Hysteresis Seam" width="100%">
@@ -16,9 +16,9 @@ This guide is the authoritative engineering reference for **True Blood Dovahkiin
 4. [`TrueBloodCore` Domain Subsystems (`src/Core/`)](#4-truebloodcore-domain-subsystems-srccore)
 5. [Runtime Execution, VTable Hooks & Concurrency Model](#5-runtime-execution-vtable-hooks--concurrency-model)
 6. [Native Skyrim AI Mastery (`AiMasteryBridge` & `VanillaWorldBridge`)](#6-native-skyrim-ai-mastery-aimasterybridge--vanillaworldbridge)
-7. [SKSE Co-Save v7 (`'TBDV'`) & Mid-Save Reconciliation](#7-skse-co-save-v7-tbdv--mid-save-reconciliation)
+7. [SKSE Co-Save v10 (`'TBDV'`) & Mid-Save Reconciliation](#7-skse-co-save-v10-tbdv--mid-save-reconciliation)
 8. [Clean-Room Python ESL Compiler (`Build-TrueBloodEsl.py`)](#8-clean-room-python-esl-compiler-build-truebloodeslpy)
-9. [`SkyrimTrueGaze` Zero-Link C ABI v1 Cooperation](#9-skyrimtruegaze-zero-link-c-abi-v1-cooperation)
+9. [`SkyrimTrueGaze` Zero-Link C ABI v1/v2 Cooperation](#9-skyrimtruegaze-zero-link-c-abi-v1v2-cooperation)
 10. [Configuration Precedence, Validation & Installer Security](#10-configuration-precedence-validation--installer-security)
 11. [Automated Testing (`10/10` CTest) & Extension Patterns](#11-automated-testing-1010-ctest--extension-patterns)
 
@@ -77,12 +77,12 @@ classDiagram
 
 | Path | Role & Key Files |
 | :--- | :--- |
-| **`src/Core/`** | Pure C++23 DM Core: `Types.hpp`, `Config.hpp/.cpp`, `JsonLite.hpp`, `WorldClock.hpp/.cpp`, `SimulationSeam.hpp/.cpp`, `CampaignDirector.hpp/.cpp`, `PartyRosterManager.hpp/.cpp`, `MortalityController.hpp/.cpp`, `DiegeticIntel.hpp/.cpp`, `DungeonAftermath.hpp/.cpp`, `SaveStateReconciler.hpp/.cpp`, `CoSaveCodec.hpp/.cpp`, `DungeonMaster.hpp/.cpp` |
-| **`src/Engine/`** | SKSE64 / CommonLibSSE-NG Runtime Adapter: `PluginForms.hpp/.cpp`, `RuntimeDriver.hpp/.cpp`, `AiMasteryBridge.hpp/.cpp`, `VanillaWorldBridge.hpp/.cpp`, `CombatMortalityHook.hpp/.cpp`, `HudAndWordWallHook.hpp/.cpp`, `DungeonAftermathApplier.hpp/.cpp`, `SkseCoSave.hpp/.cpp` |
-| **`src/Integrations/`** | UI, Console & External Interop: `ConfigPanel.hpp/.cpp` (`F10` / `G`), `ConsoleCommands.hpp/.cpp` (`27` `tbd*` commands), `TrueGazeBridge.hpp/.cpp` (`TrueGaze.dll` ABI v1) |
+| **`src/Core/`** | Pure C++23 DM Core: `Types.hpp`, `Config.hpp/.cpp`, `JsonLite.hpp`, `WorldClock.hpp/.cpp`, `SimulationSeam.hpp/.cpp`, `CampaignDirector.hpp/.cpp`, `DragonbornAgency.hpp/.cpp`, `PartyRosterManager.hpp/.cpp`, `MortalityController.hpp/.cpp`, `DiegeticIntel.hpp/.cpp`, `DungeonAftermath.hpp/.cpp`, `SaveStateReconciler.hpp/.cpp`, `CoSaveCodec.hpp/.cpp` (**v10**), `DungeonMaster.hpp/.cpp` |
+| **`src/Engine/`** | SKSE64 / CommonLibSSE-NG Runtime Adapter: `PluginForms.hpp/.cpp`, `RuntimeDriver.hpp/.cpp`, `AiMasteryBridge.hpp/.cpp`, `AppearanceManager.hpp/.cpp`, `VanillaWorldBridge.hpp/.cpp`, `CombatMortalityHook.hpp/.cpp`, `HudAndWordWallHook.hpp/.cpp`, `DungeonAftermathApplier.hpp/.cpp`, `SkseCoSave.hpp/.cpp` |
+| **`src/Integrations/`** | UI, Console & External Interop: `ConfigPanel.hpp/.cpp` (`Ctrl+F8` / `G`), `ConsoleCommands.hpp/.cpp` (**`35`** `tbd*` commands), `TrueGazeBridge.hpp/.cpp` (`TrueGaze.dll` ABI v1/v2) |
 | **`src/Main.cpp` & `src/PCH.h`** | `SKSEPluginLoad()`, `1024`-byte trampoline allocation, log rotation (`.prev1`..`.prev3`), `SKSE::MessagingInterface` & Serialization registration |
 | **`tests/`** | `10` CTest suites: `CampaignDirectorTests`, `PartyRosterTests`, `MortalityAndIntelTests`, `DungeonMasterSimTests`, `SeamHysteresisSoakTests`, `WatchtowerAndHooksTests`, `MortalityLineageAndRivalsTests`, `ClimaxAndAftermathTests`, `SaveAdoptionAndUninstallTests`, `CoSaveAndConfigHardeningTests` |
-| **`scripts/`** | `Build-TrueBloodEsl.py`, `Build-Project.ps1`, `Package-Release.ps1`, `Manage-TrueBlood.ps1`, `Deploy-TrueBlood.ps1`, `Publish-GitHubWiki.ps1` |
+| **`scripts/`** | `Build-TrueBloodEsl.py`, `Build-Project.ps1`, `Package-Release.ps1`, `Manage-TrueBlood.ps1`, `Publish-GitHubWiki.ps1` |
 | **`config/` & `fomod/`** | `TrueBloodDovahkiin.ini`, `DragonbornProfile.json`, `CampaignGraph.json`, `fomod/ModuleConfig.xml`, `fomod/presets/{ClassicHeroic,HardcoreAlduin,LineageSaga}.ini` |
 | **`skyrim/Data/`** | Staged output tree: `TrueBloodDovahkiin.esl`, `SEQ/TrueBloodDovahkiin.seq`, `Sound/Voice/TrueBloodDovahkiin.esl/...`, and (post-build) `SKSE/Plugins/TrueBloodDovahkiin.dll` |
 | **`.github/workflows/ci.yml`** | Dual-job Windows CI (`standalone-and-esl` + `skse-plugin-build`) |
@@ -112,7 +112,7 @@ ctest --preset release --output-on-failure
 `CMakeLists.txt` automatically copies the compiled `TrueBloodDovahkiin.dll` and `config/*` files into `skyrim/Data/SKSE/Plugins/`.
 
 ### C. Release Packaging & GitHub Actions CI
-Run `.\scripts\Package-Release.ps1 -Version 1.2.0` to validate the binary ESL, build Release, package `dist/TrueBloodDovahkiin-v1.2.0-SE-AE-VR.zip` (with `fomod/` + `Data/`), and compute `dist/SHA256SUMS.txt`.
+Run `.\scripts\Package-Release.ps1 -Version 1.3.0` to validate the binary ESL, build Release, package `dist/TrueBloodDovahkiin-v1.3.0-SE-AE-VR.zip` (with `fomod/` + `Data/`), and compute `dist/SHA256SUMS.txt`.
 On push/PR to `main`, [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs two independent jobs on `windows-latest`:
 1. **`standalone-and-esl`:** Verifies Python ESL invariants (`--verify-only`) and runs `10/10` standalone CTests.
 2. **`skse-plugin-build`:** Uses `lukka/run-vcpkg` with cached dependencies to compile the full `TrueBloodDovahkiin.dll` (`SKSEPlugin`) and execute all `10/10` release CTests.
@@ -203,24 +203,25 @@ sequenceDiagram
 - **Doorway Anti-Blocking & Cone-Safety:**
   - `EvaluateShoutSafetyInCombat` checks dot product (`halfAngle` forward cone within `1200u`) against `TBD_CompanyFaction` allies.
   - `ApplyCompanyAntiBlockingNudge` rate-limits (`2.0s` cooldown) `MoveToNearestNavmesh(110.0f)` when interior spacing `< 85u`.
-- **Safe Climax Cell Transit (`CRIT-03`):** Broken placeholder reference FormIDs (`0x000B2985`, `0x0001EA69` = `MagicWard`) were purged completely from `PluginForms`. Both `BoardSkuldafnPassage` and `MoveToSovngardeFinal` call `player->CenterOnCell("Skuldafn01")` / `"Sovngarde01"`, then execute an `_sessionEpoch`-guarded deferred task moving Hrolfrik and active company members onto `player`.
+- **Safe Climax Cell Transit & Perimeter Gating (`CRIT-03`):** Broken placeholder reference FormIDs were purged completely from `PluginForms`. Both `BoardSkuldafnPassage` and `MoveToSovngardeFinal` call `player->CenterOnCell("Skuldafn01")` / `"Sovngarde01"`, then execute an `_sessionEpoch`-guarded deferred task moving Hrolfrik and active company members onto `player`. Non-Dragonborn players receive Dragonborn-only perimeter notices at `Ustengrav`, `ThalmorEmbassy`, and locked `Skuldafn`, plus optional strategic `TrueBlood_<Milestone>` autosaves.
+- **Agency, Survival Camping & Diegetic Map Pin (`AiMasteryBridge`):** Implements dragon/chest/quest-item looting, outdoor Campfire + Bedroll `PlaceObjectAtMe` pitching & pack-up, snowy-hold Torch (`0x0001D4EC`) + Venison Stew warmth, Lineage Survival Mode global resets (`Survival_*NeedValue`), and a visible-only persistent `MapMarker` (`0x00000010`) updated strictly on Dispatch, Tavern Rumor, or LoS visual sighting (zero fast-travel).
 - **Dungeon Aftermath Guards (`CRIT-01`):** `DungeonAftermathApplier` explicitly skips any reference carrying `ExtraTeleport` (never triggers interior/exterior load doors), avoids targeting raw `WordWall` structural stone meshes, and skips `IsProtected()`/`IsEssential()`/`IsCommandedActor()` targets.
 
 ---
 
-## 7. SKSE Co-Save v7 (`'TBDV'`) & Mid-Save Reconciliation
+## 7. SKSE Co-Save v10 (`'TBDV'`) & Mid-Save Reconciliation
 
 <p align="center">
-  <img src="images/diagram_cosave_binary_layout.svg" alt="SKSE Co-Save v7 Binary Chunk Layout and SaveStateReconciler Map" width="100%">
+  <img src="images/diagram_cosave_binary_layout.svg" alt="SKSE Co-Save Binary Chunk Layout and SaveStateReconciler Map" width="100%">
 </p>
 
 - **Unique Plugin Serialization ID:** `0x54424456u` (`'TBDV'`).
-- **Four Binary Chunks (`kSerializationVersion = 7u`):**
-  - `'TBDM'` (`0x5442444D`): Clock, node index, Dragonborn level + `appliedScaledLevel` (new in v7; v1–v6 loads default cleanly to `dragonborn.level`), armor/shouts/status, `dragonbornRefFormId`, `mirmulnirRefFormId`, climax outcome.
+- **Four Binary Chunks (`kSerializationVersion = 10u`, backward-compatible v1–v10):**
+  - `'TBDM'` (`0x5442444D`): Clock, node index, Dragonborn level + `appliedScaledLevel` (v7), economy & loot/goal state (v8), circadian routine/hobbies + Guild + War stance + Premier Sidequests (v9), wilderness camp refs + milestone autosave mask + Last-Known-Sighting `MapMarker` + follower service/plot/need reward state (v10).
   - `'TBDR'` (`0x54424452`): `maxUnlockedSlots` (`<= 4`), `4` `FollowerSlot` structs (`slotIndex < 4`), `CombatTelemetry`, player Worthiness/StandingRank/FriendlyFire strikes.
   - `'TBDO'` (`0x5442444F`): `PlayerHealthState`, bleedout/trauma timers, Alduin threat & `ambushCadenceMultiplier` (`> 0.0`), adoption kind, uninstall flags, `silencedWordWallRefIds`.
   - `'TBDI'` (`0x54424449`): Cleared aftermath keys, `appliedAftermathCellIds`, Word Wall sightings, unclaimed dragon records, ledger entries, Hall of the Fallen records.
-- **Transactional Hardening (`SEC-02`):** `SkseCoSave::OnLoad` decodes all chunks into a local staging `PersistentState` before committing to `RuntimeDriver`. Unknown chunk tags never mark `anyLoaded = true`. Every dynamic FormID passes `SKSE::SerializationInterface::ResolveFormID(...)` on load so `.esl` `FE` slot shifts are seamlessly remapped.
+- **Transactional Hardening (`SEC-02`):** `SkseCoSave::OnLoad` decodes all chunks into a local staging `PersistentState` before committing to `RuntimeDriver`. Unknown chunk tags never mark `anyLoaded = true`. Every dynamic FormID (`dragonbornRefFormId`, `mirmulnirRefFormId`, `campFireRefFormId`, `campBedrollRefFormId`, `lastKnownSighting.markerRefFormId`, companions, aftermath/walls) passes `SKSE::SerializationInterface::ResolveFormID(...)` on load so `.esl` `FE` slot shifts remap seamlessly.
 
 ---
 
@@ -231,9 +232,9 @@ sequenceDiagram
 </p>
 
 Running `python scripts/Build-TrueBloodEsl.py` deterministically synthesizes:
-- `skyrim/Data/TrueBloodDovahkiin.esl` (`6,580` bytes, `0x00000201` Light Master, `FormVer 44`, sole master `Skyrim.esm`, `0` `VMAD` subrecords)
-- `skyrim/Data/SEQ/TrueBloodDovahkiin.seq` (`4` bytes registering `0x01000820`)
-- `12` silent `5.5s` `44.1 kHz` 16-bit mono PCM `.wav` files under `Data/Sound/Voice/TrueBloodDovahkiin.esl/<VoiceType>/tbd_rumor_tbd_askdb_00000823_1.wav`
+- `skyrim/Data/TrueBloodDovahkiin.esl` (`0x00000201` Light Master, `FormVer 44`, sole master `Skyrim.esm`, `0` `VMAD` subrecords)
+- `skyrim/Data/SEQ/TrueBloodDovahkiin.seq` (`8` bytes registering `0x01000820` & `0x01000824`)
+- `36` silent `44.1 kHz` 16-bit mono PCM `.wav` timing files (`12` Innkeeper rumor `.wav`s for `0x000823` + `24` Hrolfrik `TBD_DB` timing `.wav`s across `0x000827`–`0x00083F`)
 
 ### Deterministic FormID Table
 
@@ -246,23 +247,24 @@ Running `python scripts/Build-TrueBloodEsl.py` deterministically synthesizes:
 | `0x000804`–`807` | `TBD_Pack_{SandboxCurrent1024,TravelToLinkedRef,HoldPositionLinkedRef,FollowLeader}` | `PACK` | Native `PKDT`/`PSDT`/`PKCU`/`PLDT`/`PTDA`; Bool `CNAM` strictly in `{0x00, 0x01}` |
 | `0x000810`–`813` | `TBD_NPC_Cand{Vanguard,Ranged,Healer,Scout}` | `NPC_` | Rivals (`Torbjorn`, `Astrid`, `Bror`, `Svenja` w/ Lydia Nord `TPLT 0x000A2C8E`) |
 | `0x000820`–`823` | `TBD_Rumor` / `TBD_InnRumorBranch` / `TBD_AskDB` / `INFO` | `QUST`+ | `TBD_AskDB` filtered by `GetInFaction JobInnkeeperFaction == 1.0` |
+| `0x000824`–`840` | `TBD_DB` / `TBD_DBHello` / 7 Branches (`Status`..`Faction`) | `QUST`+ | Hrolfrik direct conversation (`GetIsID TBD_NPC_Dragonborn == 1.0`) + 24 `.wav`s |
 | `0x000830`–`832` | `TBD_MGEF_BleedoutTrauma{HP,ST}` & `TBD_Spell_BleedoutTrauma` | `MGEF`/`SPEL` | `MGEF` flags `0x04000A06` (`Recover \| Detrimental \| NoDuration \| NoArea \| Painless`) |
 
 ---
 
-## 9. `SkyrimTrueGaze` Zero-Link C ABI v1 Cooperation
+## 9. `SkyrimTrueGaze` Zero-Link C ABI v1/v2 Cooperation
 
 [TrueGazeBridge.cpp](../src/Integrations/TrueGazeBridge.cpp) binds dynamically at `kDataLoaded` without `.lib` or header coupling:
 1. Calls `GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"TrueGaze.dll", &mod)`—pinning `TrueGaze.dll` in process memory so hot-unload cannot dangle resolved function pointers (`SEC-04`).
 2. Resolves `TrueGaze_GetVersion`, `TrueGaze_IsHcepConnected`, `TrueGaze_GetActorGaze`, `TrueGaze_OverrideActorMode`, and optional `TrueGaze_GetTelemetryStructSize`.
-3. Validates **ABI major version `1`** (`((packed >> 24) & 0xFFu) == 1u`) and asserts `structSize == sizeof(TrueGazeTelemetry)` (`28` bytes, `#pragma pack(1)`).
+3. Validates **ABI major version `1` or `2`** (`major == 1u || major == 2u`) and asserts `structSize >= sizeof(TrueGazeTelemetry)` (`28` bytes, `#pragma pack(1)`).
 4. Publishes readiness atomically via `std::memory_order_release` (`Load` via `std::memory_order_acquire`).
 
 ---
 
 ## 10. Configuration Precedence, Validation & Installer Security
 
-- **Load Order (`RuntimeDriver::LoadConfigurations`):** Loads `DragonbornProfile.json` first as baseline profile defaults, then loads `TrueBloodDovahkiin.ini` so INI / in-game `F10 -> Save Config to INI` edits **always** override JSON (`CRIT-10`).
+- **Load Order (`RuntimeDriver::LoadConfigurations`):** Loads `DragonbornProfile.json` first as baseline profile defaults, then loads `TrueBloodDovahkiin.ini` so INI / in-game **`Ctrl+F8` -> Save Config to INI** edits **always** override JSON (`CRIT-10`).
 - **Installer/Uninstaller Hardening ([Manage-TrueBlood.ps1](../scripts/Manage-TrueBlood.ps1)):**
   - `Test-AllowedOwnedRelPath`: Validates every manifest removal target against a strict prefix/file allowlist (never arbitrary paths like `Skyrim.esm` or `..\SkyrimSE.exe`).
   - `Test-IsReparsePoint`: Rejects NTFS junctions/symlinks before `Remove-Item` (`SEC-01`).

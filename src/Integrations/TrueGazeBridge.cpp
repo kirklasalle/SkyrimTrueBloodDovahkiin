@@ -44,15 +44,15 @@ namespace TrueBlood::Integrations
         {
             const std::uint32_t ver = _getVersion();
             const unsigned major = (ver >> 24) & 0xFFu;
-            if (major != 1u)
+            if (major < 1u || major > 2u)
             {
-                logger::warn("[TrueBlood::TrueGaze] Incompatible TrueGaze ABI major v{} (expected v1); cooperation disabled.",
+                logger::warn("[TrueBlood::TrueGaze] Incompatible TrueGaze ABI major v{} (expected v1/v2); cooperation disabled.",
                              major);
                 return;
             }
-            if (getTelemetrySize && getTelemetrySize() != sizeof(TrueGazeTelemetry))
+            if (getTelemetrySize && getTelemetrySize() < sizeof(TrueGazeTelemetry))
             {
-                logger::warn("[TrueBlood::TrueGaze] Telemetry struct size mismatch ({} != {}); cooperation disabled.",
+                logger::warn("[TrueBlood::TrueGaze] Telemetry struct size too small ({} < {}); cooperation disabled.",
                              getTelemetrySize(), sizeof(TrueGazeTelemetry));
                 return;
             }

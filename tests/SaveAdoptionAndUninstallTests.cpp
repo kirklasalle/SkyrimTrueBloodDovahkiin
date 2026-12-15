@@ -196,8 +196,8 @@ int main()
         TBD_ASSERT(decodedV7.baselineVanillaQuests.size() == state.baselineVanillaQuests.size());
         TBD_ASSERT(decodedV7.silencedWordWallRefIds.size() == 2);
 
-        // Explicit v6 backward-compatibility decode (strip trailing 2-byte appliedScaledLevel)
-        std::vector<std::uint8_t> v6Bytes(v7Bytes.begin(), v7Bytes.end() - sizeof(std::uint16_t));
+        // Explicit v6 backward-compatibility decode
+        const auto v6Bytes = CoSaveCodec::EncodeCampaign(state, 6u);
         PersistentState decodedV6{};
         TBD_ASSERT(CoSaveCodec::DecodeCampaign(v6Bytes, decodedV6, 6u));
         TBD_ASSERT(decodedV6.dragonborn.appliedScaledLevel == decodedV6.dragonborn.level);

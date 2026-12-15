@@ -109,6 +109,37 @@ namespace TrueBlood::Core
         return kQuests;
     }
 
+    const std::array<const char*, 24>& SaveStateReconciler::SuppressedQuestEditorIds() noexcept
+    {
+        static constexpr std::array<const char*, 24> kEditorIds = {
+            "MQ102",
+            "MQ102A",
+            "MQ102B",
+            "MQ103",
+            "MQ103A",
+            "MQ103B",
+            "MQ104",
+            "MQ105",
+            "MQ105Ustengrav",
+            "MQ106",
+            "MQ201",
+            "MQ202",
+            "MQ203",
+            "MQ204",
+            "MQ205",
+            "MQ206",
+            "MQ301",
+            "MQ302",
+            "MQ303",
+            "MQ304",
+            "MQ305",
+            "MQ306",
+            "MQKillDragon",
+            "MS13"
+        };
+        return kEditorIds;
+    }
+
     ReconciliationPlan SaveStateReconciler::Analyze(
         const std::vector<VanillaQuestSnapshot>& a_snapshots)
     {

@@ -6,6 +6,8 @@
 #include "Integrations/TrueGazeBridge.hpp"
 #include "PCH.h"
 
+#include <Windows.h>
+
 #include <cmath>
 #include <filesystem>
 #include <utility>
@@ -14,11 +16,6 @@ namespace TrueBlood::Engine
 {
     namespace
     {
-        [[nodiscard]] std::filesystem::path PluginsRootDir()
-        {
-            return std::filesystem::path{"Data"} / "SKSE" / "Plugins";
-        }
-
         [[nodiscard]] bool AreActorsInSameSpace(const RE::Actor* a_a,
                                                 const RE::Actor* a_b) noexcept
         {
@@ -42,6 +39,26 @@ namespace TrueBlood::Engine
     {
         static RuntimeDriver instance;
         return instance;
+    }
+
+    std::filesystem::path RuntimeDriver::PluginsRootDir()
+    {
+        HMODULE hm = nullptr;
+        if (::GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                    GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                reinterpret_cast<LPCWSTR>(&RuntimeDriver::Get),
+                &hm) &&
+            hm)
+        {
+            wchar_t buf[MAX_PATH]{};
+            const DWORD len = ::GetModuleFileNameW(hm, buf, MAX_PATH);
+            if (len > 0 && len < MAX_PATH)
+            {
+                return std::filesystem::path{buf}.parent_path();
+            }
+        }
+        return std::filesystem::path{"Data"} / "SKSE" / "Plugins";
     }
 
     void RuntimeDriver::LoadConfigurations()
@@ -76,12 +93,18 @@ namespace TrueBlood::Engine
         _enabledAtomic.store(_config.enabled, std::memory_order_relaxed);
         _dragonbornFormIdAtomic.store(_dm.DragonbornRefFormId(), std::memory_order_relaxed);
         _uninstallPreparedAtomic.store(_dm.IsUninstallPrepared(), std::memory_order_relaxed);
+        _helgenExitedOrAdoptedAtomic.store(
+            _dm.Campaign().HelgenExited() ||
+                _dm.AdoptionKind() != Core::SaveAdoptionKind::FreshNewGame,
+            std::memory_order_relaxed);
         _playerHealthStateAtomic.store(
             static_cast<std::uint8_t>(_dm.Mortality().HealthState()),
             std::memory_order_relaxed);
         _preserveShoutsAtomic.store(_dm.PreserveExistingPlayerShouts(), std::memory_order_relaxed);
         _configHotkeyAtomic.store(_config.configPanelHotkey, std::memory_order_relaxed);
+        _configModifierAtomic.store(_config.configPanelModifier, std::memory_order_relaxed);
         _squadOrderHotkeyAtomic.store(_config.squadOrderHotkey, std::memory_order_relaxed);
+        _squadOrderModifierAtomic.store(_config.squadOrderModifier, std::memory_order_relaxed);
         if (_dm.Campaign().Dragonborn().status != Core::DragonbornStatus::WoundedConvalescing)
         {
             _dragonbornFallInProgress.store(false, std::memory_order_relaxed);
@@ -98,6 +121,7 @@ namespace TrueBlood::Engine
         _frameAccumSec = 0.0f;
         _pendingHudDelaySec = 0.0f;
         _pendingHudMessage.clear();
+        _scheduledTasks.clear();
         _lastDistanceToDragonborn = 50000.0;
         _lastGazeRewardNodeIndex = 0xFFFFFFFFu;
         _coSaveLoadedAtomic.store(false, std::memory_order_relaxed);
@@ -106,6 +130,7 @@ namespace TrueBlood::Engine
         _pendingPotionBurns.store(0u, std::memory_order_relaxed);
         _dragonbornFallInProgress.store(false, std::memory_order_relaxed);
         _pendingAdoption = PendingAdoptionSummary{};
+        _lastDetectedSidequest = "Bounty: Dragon Hunting in Whiterun";
         SyncFastAtomics();
         AiMasteryBridge::Get().ResetWatchdogs();
     }
@@ -119,26 +144,42 @@ namespace TrueBlood::Engine
         }
 
         Core::RuntimeConfig cfgCopy{};
+        Core::LastKnownSightingState sightingCopy{};
         std::uint32_t dbRefId = 0u;
         std::uint32_t mirmulnirRefId = 0u;
         std::uint16_t appliedScaledLevel = 0u;
+        std::uint32_t mapMarkerRefId = 0u;
+        std::uint32_t nodeLandmarkId = 0u;
         {
             std::lock_guard lock(_mutex);
             cfgCopy = _config;
             dbRefId = _dm.DragonbornRefFormId();
             mirmulnirRefId = _dm.MirmulnirRefFormId();
             appliedScaledLevel = _dm.Campaign().Dragonborn().appliedScaledLevel;
+            sightingCopy = _dm.LastKnownSighting();
+            mapMarkerRefId = sightingCopy.markerRefFormId;
+            nodeLandmarkId = _dm.Campaign().CurrentNode().landmarkMarkerFormId;
         }
 
         std::vector<std::pair<std::uint8_t, std::uint32_t>> boundSlots;
         AiMasteryBridge::Get().ExecuteDirectives(
-            a_directives, a_seam, cfgCopy, dbRefId, mirmulnirRefId, appliedScaledLevel, boundSlots);
+            a_directives,
+            a_seam,
+            cfgCopy,
+            sightingCopy,
+            nodeLandmarkId,
+            dbRefId,
+            mirmulnirRefId,
+            appliedScaledLevel,
+            mapMarkerRefId,
+            boundSlots);
 
         {
             std::lock_guard lock(_mutex);
             _dm.SetDragonbornRefFormId(dbRefId);
             _dm.SetMirmulnirRefFormId(mirmulnirRefId);
             _dm.SetDragonbornAppliedScaledLevel(appliedScaledLevel);
+            _dm.SetLastKnownMapMarkerRef(mapMarkerRefId);
             for (const auto& [slotIdx, compRefId] : boundSlots)
             {
                 _dm.BindCompanionSlotRef(slotIdx, compRefId);
@@ -211,6 +252,16 @@ namespace TrueBlood::Engine
         bool inMicroOrSeam = false;
         bool antiBlockEnabled = false;
         bool gazeCoopEnabled = false;
+        bool dailyRoutinesEnabled = false;
+        bool flyOnWall = false;
+        bool wildernessCamping = false;
+        bool followerRewardsEnabled = false;
+        bool playerInRoster = false;
+        Core::DailyRoutineActivity activeRoutine = Core::DailyRoutineActivity::QuestingAndMarch;
+        std::uint32_t currentNodeMarkerId = 0u;
+        std::string currentNodeHold{"Whiterun"};
+        std::uint32_t campFireRefId = 0u;
+        std::uint32_t campBedrollRefId = 0u;
         std::uint32_t currentNodeIdx = 0u;
         bool awardGazeWorthiness = false;
 
@@ -242,9 +293,11 @@ namespace TrueBlood::Engine
             elapsedSecCopy = elapsedSec;
 
             double daysPassed = _dm.Clock().State().gameDaysPassed;
+            double gameHour = 10.0;
             if (auto* cal = RE::Calendar::GetSingleton())
             {
                 daysPassed = static_cast<double>(cal->GetDaysPassed());
+                gameHour = static_cast<double>(cal->GetHour());
             }
 
             std::uint16_t playerLevel = 1;
@@ -291,7 +344,8 @@ namespace TrueBlood::Engine
             }
 
             _lastDistanceToDragonborn = distanceToDb;
-            auto tickDirs = _dm.Tick(daysPassed, elapsedSec, playerLevel, distanceToDb, hasLos);
+            auto tickDirs = _dm.Tick(
+                daysPassed, elapsedSec, playerLevel, distanceToDb, hasLos, gameHour);
             directives.insert(directives.end(), tickDirs.begin(), tickDirs.end());
             seam = _dm.Campaign().LastSeamDecision();
             SyncFastAtomics();
@@ -299,6 +353,16 @@ namespace TrueBlood::Engine
             inMicroOrSeam = (seam.tier != Core::SimulationTier::Macro);
             antiBlockEnabled = _config.enableCompanyAntiBlocking;
             gazeCoopEnabled = _config.enableTrueGazeCooperation;
+            dailyRoutinesEnabled = _config.enableDailyRoutines;
+            flyOnWall = _config.flyOnTheWallNarration;
+            wildernessCamping = _config.enableWildernessCamping;
+            followerRewardsEnabled = _config.enableFollowerRewards;
+            playerInRoster = _dm.Roster().IsPlayerInRoster();
+            activeRoutine = _dm.Agency().Life().currentActivity;
+            currentNodeMarkerId = _dm.Campaign().CurrentNode().landmarkMarkerFormId;
+            currentNodeHold = _dm.Campaign().CurrentNode().hold;
+            campFireRefId = _dm.CampFireRefFormId();
+            campBedrollRefId = _dm.CampBedrollRefFormId();
             currentNodeIdx = _dm.Campaign().CurrentNodeIndex();
             slotsCopy = _dm.Roster().Slots();
 
@@ -323,6 +387,33 @@ namespace TrueBlood::Engine
                     dbActor, slotsCopy, elapsedSecCopy);
             }
             AiMasteryBridge::Get().EvaluateShoutSafetyInCombat(dbActor, slotsCopy);
+            AiMasteryBridge::Get().LootNearbyTreasureAndItems(dbActor, elapsedSecCopy);
+            if (dailyRoutinesEnabled)
+            {
+                std::uint32_t updatedFireId = campFireRefId;
+                std::uint32_t updatedBedId = campBedrollRefId;
+                AiMasteryBridge::Get().DriveDragonbornDailyRoutine(
+                    dbActor,
+                    activeRoutine,
+                    currentNodeMarkerId,
+                    currentNodeHold,
+                    flyOnWall,
+                    wildernessCamping,
+                    updatedFireId,
+                    updatedBedId,
+                    elapsedSecCopy);
+                if (updatedFireId != campFireRefId || updatedBedId != campBedrollRefId)
+                {
+                    std::lock_guard lock(_mutex);
+                    _dm.SetCampingRefs(updatedFireId, updatedBedId);
+                }
+            }
+            if (followerRewardsEnabled && playerInRoster)
+            {
+                AiMasteryBridge::Get().EvaluateGenerousFollowerProvision(
+                    dbActor, playerInRoster, elapsedSecCopy);
+            }
+            VanillaWorldBridge::Get().ScrubPlayerDragonSoulEffects();
 
             if (gazeCoopEnabled && Integrations::TrueGazeBridge::Get().IsDetected())
             {
@@ -374,6 +465,19 @@ namespace TrueBlood::Engine
         _pendingHudDelaySec = std::max(0.1f, a_delaySeconds);
     }
 
+    void RuntimeDriver::ScheduleDelayedTask(float a_delaySeconds, std::function<void()> a_callback)
+    {
+        if (!a_callback)
+        {
+            return;
+        }
+        std::lock_guard lock(_mutex);
+        _scheduledTasks.push_back(ScheduledTask{
+            std::max(0.05f, a_delaySeconds),
+            _sessionEpoch.load(std::memory_order_acquire),
+            std::move(a_callback)});
+    }
+
     void RuntimeDriver::OnRealTimeFrameDelta(float a_deltaSeconds)
     {
         if (a_deltaSeconds <= 0.0f || !IsEnabledFast() || IsUninstallPreparedFast())
@@ -383,6 +487,7 @@ namespace TrueBlood::Engine
 
         std::string hudToShow;
         bool shouldTick = false;
+        std::vector<ScheduledTask> dueTasks;
         {
             std::lock_guard lock(_mutex);
             if (!_pendingHudMessage.empty())
@@ -396,6 +501,30 @@ namespace TrueBlood::Engine
                 }
             }
 
+            if (!_scheduledTasks.empty())
+            {
+                const auto curEpoch = _sessionEpoch.load(std::memory_order_acquire);
+                std::vector<ScheduledTask> remaining;
+                remaining.reserve(_scheduledTasks.size());
+                for (auto& st : _scheduledTasks)
+                {
+                    if (st.epoch != curEpoch)
+                    {
+                        continue;
+                    }
+                    st.remainingSec -= a_deltaSeconds;
+                    if (st.remainingSec <= 0.0f)
+                    {
+                        dueTasks.push_back(std::move(st));
+                    }
+                    else
+                    {
+                        remaining.push_back(std::move(st));
+                    }
+                }
+                _scheduledTasks = std::move(remaining);
+            }
+
             _frameAccumSec += a_deltaSeconds;
             const float targetPeriod =
                 (_dm.Mortality().HealthState() == Core::PlayerHealthState::Bleedout ||
@@ -406,6 +535,24 @@ namespace TrueBlood::Engine
             {
                 _frameAccumSec = 0.0f;
                 shouldTick = true;
+            }
+        }
+
+        if (!dueTasks.empty())
+        {
+            if (auto* tasks = SKSE::GetTaskInterface())
+            {
+                for (auto& due : dueTasks)
+                {
+                    auto cb = std::move(due.callback);
+                    const auto ep = due.epoch;
+                    tasks->AddTask([fn = std::move(cb), ep]() {
+                        if (ep == RuntimeDriver::Get().SessionEpoch() && fn)
+                        {
+                            fn();
+                        }
+                    });
+                }
             }
         }
 
@@ -756,6 +903,7 @@ namespace TrueBlood::Engine
     {
         std::lock_guard lock(_mutex);
         _sessionEpoch.fetch_add(1u, std::memory_order_acq_rel);
+        _scheduledTasks.clear();
         _dm.ImportState(a_state);
         _dm.SetConfig(_config);
         (void)_dm.ApplyGraphOverrides(PluginsRootDir() / "TrueBloodDovahkiin" / "CampaignGraph.json");
@@ -1002,13 +1150,44 @@ namespace TrueBlood::Engine
 
         DispatchAndCommit(directives, seam);
         AiMasteryBridge::Get().ExecuteCleanUninstallTeardown(stateSnapshot, resumeQuestId);
+        {
+            std::lock_guard lock(_mutex);
+            _dm.SetCampingRefs(0u, 0u);
+            _dm.SetLastKnownMapMarkerRef(0u);
+            SyncFastAtomics();
+        }
         return true;
     }
 
     std::string RuntimeDriver::RequestTavernRumor(std::string_view a_hold)
     {
-        std::lock_guard lock(_mutex);
-        return _dm.RequestTavernRumor(a_hold);
+        std::string rumor;
+        bool updateMarker = false;
+        Core::LastKnownSightingState sighting{};
+        std::uint32_t markerRefId = 0u;
+        std::uint32_t dbRefId = 0u;
+        std::uint32_t nodeLandmarkId = 0u;
+        {
+            std::lock_guard lock(_mutex);
+            rumor = _dm.RequestTavernRumor(a_hold);
+            updateMarker = _config.enableLastKnownMapMarker;
+            sighting = _dm.LastKnownSighting();
+            markerRefId = sighting.markerRefFormId;
+            dbRefId = _dm.DragonbornRefFormId();
+            nodeLandmarkId = _dm.Campaign().CurrentNode().landmarkMarkerFormId;
+        }
+        if (updateMarker && sighting.known)
+        {
+            auto* db = dbRefId ? RE::TESForm::LookupByID<RE::Actor>(dbRefId) : nullptr;
+            if (AiMasteryBridge::Get().UpdateLastKnownMapMarker(
+                    sighting, markerRefId, db, nodeLandmarkId) &&
+                markerRefId != 0u)
+            {
+                std::lock_guard lock(_mutex);
+                _dm.SetLastKnownMapMarkerRef(markerRefId);
+            }
+        }
+        return rumor;
     }
 
     std::pair<std::string, std::string> RuntimeDriver::FormatRumorHudLines()
@@ -1063,5 +1242,154 @@ namespace TrueBlood::Engine
     {
         std::lock_guard lock(_mutex);
         return _dm.FindCompanionSlotByRef(a_refId);
+    }
+
+    void RuntimeDriver::RecordDragonbornLootObserved(std::uint32_t a_gold,
+                                                     std::uint32_t a_bones,
+                                                     std::uint32_t a_scales,
+                                                     bool a_fromChest,
+                                                     std::string_view a_questItemName)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.RecordDragonbornLoot(a_gold, a_bones, a_scales, a_fromChest, a_questItemName);
+    }
+
+    void RuntimeDriver::SyncDragonbornLiveGoldObserved(std::uint32_t a_liveGold)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.SyncDragonbornLiveGold(a_liveGold);
+    }
+
+    Core::DragonbornEconomyState RuntimeDriver::SnapshotEconomyState()
+    {
+        std::lock_guard lock(_mutex);
+        return _dm.Agency().State();
+    }
+
+    Core::SidequestPollResult RuntimeDriver::PollCompanySidequestNow(
+        std::string_view a_questTitle,
+        std::optional<bool> a_playerVote)
+    {
+        Core::SidequestPollResult res{};
+        std::string effectiveTitle{a_questTitle};
+        {
+            std::lock_guard lock(_mutex);
+            if (effectiveTitle.empty())
+            {
+                effectiveTitle = _lastDetectedSidequest;
+            }
+            res = _dm.PollCompanySidequest(effectiveTitle, a_playerVote);
+        }
+        return res;
+    }
+
+    void RuntimeDriver::RecordDetectedSidequest(std::string_view a_title)
+    {
+        if (a_title.empty())
+        {
+            return;
+        }
+        std::lock_guard lock(_mutex);
+        _lastDetectedSidequest = std::string{a_title};
+    }
+
+    std::string RuntimeDriver::LastDetectedSidequest()
+    {
+        std::lock_guard lock(_mutex);
+        return _lastDetectedSidequest;
+    }
+
+    void RuntimeDriver::RecordDragonbornHabitObserved(Core::DailyRoutineActivity a_activity,
+                                                      std::uint32_t a_potionsBrewed,
+                                                      std::uint32_t a_poisonsBrewed,
+                                                      std::uint32_t a_meals,
+                                                      std::uint32_t a_fish,
+                                                      std::uint32_t a_gameHunted)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.RecordHabitActivity(
+            a_activity, a_potionsBrewed, a_poisonsBrewed, a_meals, a_fish, a_gameHunted);
+    }
+
+    Core::DragonbornLifeState RuntimeDriver::SnapshotLifeState()
+    {
+        std::lock_guard lock(_mutex);
+        return _dm.Agency().Life();
+    }
+
+    void RuntimeDriver::SetDragonbornGuildNow(Core::GuildAllegiance a_guild)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.SetDragonbornGuild(a_guild);
+    }
+
+    void RuntimeDriver::SetDragonbornWarStanceNow(Core::CivilWarStance a_stance)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.SetDragonbornWarStance(a_stance);
+    }
+
+    void RuntimeDriver::SetDragonbornRoutineOverrideNow(std::string_view a_override)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.SetDragonbornRoutineOverride(a_override);
+    }
+
+    std::string RuntimeDriver::SuggestNextPremierSidequestNow()
+    {
+        std::lock_guard lock(_mutex);
+        return _dm.SuggestNextPremierSidequest();
+    }
+
+    Core::FollowerRewardState RuntimeDriver::SnapshotFollowerRewards()
+    {
+        std::lock_guard lock(_mutex);
+        return _dm.FollowerRewards();
+    }
+
+    Core::LastKnownSightingState RuntimeDriver::SnapshotLastKnownSighting()
+    {
+        std::lock_guard lock(_mutex);
+        return _dm.LastKnownSighting();
+    }
+
+    void RuntimeDriver::SyncMapMarkerAfterLoad()
+    {
+        bool enabled = false;
+        Core::LastKnownSightingState sighting{};
+        std::uint32_t markerRefId = 0u;
+        std::uint32_t dbRefId = 0u;
+        std::uint32_t nodeLandmarkId = 0u;
+        {
+            std::lock_guard lock(_mutex);
+            enabled = _config.enabled && _config.enableLastKnownMapMarker;
+            sighting = _dm.LastKnownSighting();
+            markerRefId = sighting.markerRefFormId;
+            dbRefId = _dm.DragonbornRefFormId();
+            nodeLandmarkId = _dm.Campaign().CurrentNode().landmarkMarkerFormId;
+        }
+        if (enabled && sighting.known)
+        {
+            auto* db = dbRefId ? RE::TESForm::LookupByID<RE::Actor>(dbRefId) : nullptr;
+            if (AiMasteryBridge::Get().UpdateLastKnownMapMarker(
+                    sighting, markerRefId, db, nodeLandmarkId) &&
+                markerRefId != 0u)
+            {
+                std::lock_guard lock(_mutex);
+                _dm.SetLastKnownMapMarkerRef(markerRefId);
+            }
+        }
+    }
+
+    bool RuntimeDriver::CanOfferNeedProvision()
+    {
+        std::lock_guard lock(_mutex);
+        return _dm.CanOfferNeedProvision();
+    }
+
+    void RuntimeDriver::RecordNeedProvisionObserved(std::string_view a_itemLabel)
+    {
+        std::lock_guard lock(_mutex);
+        _dm.RecordNeedProvisionGiven(a_itemLabel);
     }
 } // namespace TrueBlood::Engine

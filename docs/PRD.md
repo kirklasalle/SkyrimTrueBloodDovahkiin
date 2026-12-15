@@ -66,8 +66,8 @@
 
 ### FR-9: Any-Save Adoption, Native Config UI & Save-Safe Uninstall
 * **FR-9.1:** `SaveStateReconciler` inspects vanilla `MQ101`–`MQ306` stages on un-adopted `.ess` loads and presents a non-destructive prompt (`MidSaveAdoptPrompt` / `PostAlduinPrompt`) before adopting Pre-Watchtower, Mid-Campaign, or Post-Alduin timelines.
-* **FR-9.2:** Native zero-SkyUI modal Configuration Panel (`F10` / `tbdmenu`) + live Tactical Squad Order hotkey (`G` / `tbdorder`).
-* **FR-9.3:** Two-stage Graceful Uninstall (`F10 → Prepare Clean Uninstall` / `tbduninstall`) removes custom factions/books/spells/actors, re-enables silenced Word Walls, and restores snapshotted vanilla Main Quest state cleanly.
+* **FR-9.2:** Native zero-SkyUI modal Configuration Panel (`Ctrl+F8` / `tbdmenu`) + live Tactical Squad Order hotkey (`G` / `tbdorder`).
+* **FR-9.3:** Two-stage Graceful Uninstall (`Ctrl+F8 → Prepare Clean Uninstall` / `tbduninstall`) removes custom factions/books/spells/actors/camps/markers, re-enables silenced Word Walls, and restores snapshotted vanilla Main Quest state cleanly.
 
 ### FR-10: Optional `SkyrimTrueGaze` Cooperation
 * **FR-10.1:** Dynamically detects `TrueGaze.dll` at `kDataLoaded` via `TrueGazeBridge` (zero hard link/runtime dependency), overriding Dragonborn cognitive gaze modes on story beats and rewarding sustained mutual eye contact (`+5 Worthiness`).
@@ -80,6 +80,6 @@
 | :--- | :--- |
 | **Performance** | Real-time `PlayerCharacter::Update` (`0x0AD`/`0x0AF`) heartbeat throttled cleanly (`0.5s` Micro/Bleedout, `1.5s` Macro); combat/death/cell-load mutations deferred via `SKSE::GetTaskInterface()->AddTask`; lock-free combat health checks. |
 | **Runtime Compatibility** | Single DLL targeting SE 1.5.97, AE 1.6.x / 1.7.104+, and VR via `CommonLibSSE-NG v7.5.4` + Address Library. |
-| **Save Safety** | Zero baked runtime state in vanilla `.esp`/`.ess` quests; 100% DM state persisted in bounds- & `std::isfinite`-checked SKSE Co-Save v7 (`'TBDV'`). |
+| **Save Safety** | Zero baked runtime state in vanilla `.esp`/`.ess` quests; 100% DM state persisted in bounds- & `std::isfinite`-checked SKSE Co-Save v10 (`'TBDV'`). |
 | **Testability** | Pure C++23 `TrueBloodCore` compiles and passes **10/10** automated unit + soak + hardening CTest suites without Skyrim installed (`TRUEBLOOD_STANDALONE=ON`). |
-| **Diagnostics** | Non-destructive 27-command `tbd*` console harness, rotating SKSE logs, & SHA-256 install/uninstall trace logs (`TrueBloodManager.bat`). |
+| **Diagnostics** | Non-destructive 35-command `tbd*` console harness, rotating SKSE logs, & SHA-256 install/uninstall trace logs (`TrueBloodManager.bat`). |

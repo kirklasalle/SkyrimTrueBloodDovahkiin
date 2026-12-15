@@ -32,6 +32,7 @@ namespace TrueBlood::Core
         inline constexpr std::uint32_t kMQ305 = 0x00046EF2u;
         inline constexpr std::uint32_t kMQ306 = 0x00046EF3u;
         inline constexpr std::uint32_t kMQKillDragon = 0x00035D56u;
+        inline constexpr std::uint32_t kMS13GoldenClaw = 0x00039645u;
     } // namespace VanillaMQ
 
     struct ReconciliationPlan
@@ -52,6 +53,10 @@ namespace TrueBlood::Core
     {
     public:
         [[nodiscard]] static const std::array<std::uint32_t, 22>& CanonicalMainQuestIds() noexcept;
+
+        /// Editor IDs suppressed on player (includes MQ102/MQ103 variants AND MS13 "The Golden Claw"
+        /// so Lucan/Alvor/Gerdur do not push Bleak Falls Barrow on a non-Dragonborn follower).
+        [[nodiscard]] static const std::array<const char*, 24>& SuppressedQuestEditorIds() noexcept;
 
         [[nodiscard]] static ReconciliationPlan Analyze(
             const std::vector<VanillaQuestSnapshot>& a_snapshots);

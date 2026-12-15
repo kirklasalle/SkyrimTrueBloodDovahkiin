@@ -1,4 +1,4 @@
-# Beginner’s Walkthrough — From Zero to Running *True Blood Dovahkiin* (`v1.2.0`)
+# Beginner’s Walkthrough — From Zero to Running *True Blood Dovahkiin* (`v1.3.0`)
 
 Welcome! This walkthrough takes you step by step from the very beginning of this repository to compiling, testing, inspecting the C++ code, staging the plugin, and running diagnostics inside Skyrim. For the full handbooks, see the [Complete Player Guide](PLAYER_GUIDE.md), [Comprehensive Developer Guide](DEVELOPER_GUIDE.md), or visit [**skyrimtrueblooddovahkiin.com**](https://skyrimtrueblooddovahkiin.com).
 
@@ -67,12 +67,12 @@ Notice that **zero files inside your Steam Skyrim folder** are touched during co
 ## Step 4: Install, Launch, and Test Inside Skyrim
 
 You have **two ways** to install & play:
-- **Option A — One-Click Managed Menu (Recommended for Direct Steam Install):** Double-click [TrueBloodManager.bat](../TrueBloodManager.bat) and pick `[2] Clean Install` (runs full preflight checks, backs up `Saves/` + `plugins.txt`, verifies SHA-256 hashes, and enables `*TrueBloodDovahkiin.esl`), then hit `[1] Play Skyrim`! When you ever want to remove it cleanly mid-run, use `F10 -> Prepare Clean Uninstall` (or `tbduninstall`), save, exit, and pick `[3] Clean Uninstall` in [TrueBloodManager.bat](../TrueBloodManager.bat).
+- **Option A — One-Click Managed Menu (Recommended for Direct Steam Install):** Double-click [TrueBloodManager.bat](../TrueBloodManager.bat) and pick `[2] Clean Install` (runs full preflight checks, backs up `Saves/` + `plugins.txt`, verifies SHA-256 hashes, and enables `*TrueBloodDovahkiin.esl`), then hit `[1] Play Skyrim`! When you ever want to remove it cleanly mid-run, use `Ctrl+F8 -> Prepare Clean Uninstall` (or `tbduninstall`), save, exit, and pick `[3] Clean Uninstall` in [TrueBloodManager.bat](../TrueBloodManager.bat).
 - **Option B — Mod Organizer 2:** Point Mod Organizer 2 to `<repo-root>\skyrim\Data` as a mod folder (which already contains **both** `TrueBloodDovahkiin.esl` and `SKSE/Plugins/TrueBloodDovahkiin.dll`).
 
 2. Ensure **SKSE64**, **Address Library for SKSE Plugins** (`versionlib-1-7-104-0.bin` — already present in your install!), and `TrueBloodDovahkiin.esl` are enabled in your load order.
 3. Launch Skyrim via `skse64_loader.exe` (works on **both** a Fresh New Game and **any existing save** via automatic Mid-Save Adoption!), open the console (`~`), and run:
-    - Press **`F10`** in-game (or run `tbdmenu` in the console) to open the native zero-Papyrus/zero-SkyUI Configuration Panel and toggle Pacing, Mortality, Vulnerability, Dungeon Aftermath, `TrueGaze` cooperation, or save directly to INI!
+    - Press **`Ctrl+F8`** in-game (or run `tbdmenu` in the console) to open the native zero-Papyrus/zero-SkyUI Configuration Panel and toggle Pacing, Mortality, Vulnerability, Dungeon Aftermath, Survival Camping, Milestone Autosaves, Last-Known Map Pin, Follower Rewards, `TrueGaze` cooperation, or save directly to INI!
    - Press **`G`** in-game (or run `tbdorder <follow|hold|flank|rally>`) to issue tactical squad orders to active company companions.
    - `tbdadopt` — inspect/trigger mid-save adoption on an existing Skyrim save.
    - `tbduninstall` — prepare a clean save and restore vanilla Main Quest state before uninstalling.
@@ -93,7 +93,8 @@ You have **two ways** to install & play:
    - `tbdroster` — watch the `0 → 4` roster and telemetry deficits.
    - `tbddispatch` — print the latest generated *Dovahkiin Dispatch* text to the console.
    - `tbdadvance 24` — advance the DM clock by 24 hours in-session to watch Watchtower and campaign progression react live!
-   - `tbdmenu` / `tbdaftermath` / `tbdskuldafn` / `tbdclimax [node]` — open the F10 Config Panel, inspect cleared dungeon aftermath cells, board Odahviing for Skuldafn, or test `EarnedPassage` / `LegendEnding` / `Sovngarde` climax!
+   - `tbdmenu` / `tbdaftermath` / `tbdskuldafn` / `tbdclimax [node]` — open the **`Ctrl+F8`** Config Panel, inspect cleared dungeon aftermath cells, board Odahviing for Skuldafn, or test `EarnedPassage` / `LegendEnding` / `Sovngarde` climax!
+   - `tbdsculpt` / `tbdsaveappearance` / `tbdstrategy` / `tbdpoll` / `tbdwatch` / `tbdfaction` / `tbdrewards` — sculpt Hrolfrik permanently, inspect his loot/strategy, vote on sidequests, toggle Fly-on-the-Wall routines & camping, set Guild/War stances, and view earned service/artifact rewards!
 4. Check `Documents\My Games\Skyrim Special Edition\SKSE\TrueBloodDovahkiin.log` after exiting—every session automatically logs a full status summary at start and save/exit.
 
 ---

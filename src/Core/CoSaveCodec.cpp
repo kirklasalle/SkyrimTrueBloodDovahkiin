@@ -108,7 +108,8 @@ namespace TrueBlood::Core
         };
     } // namespace
 
-    std::vector<std::uint8_t> CoSaveCodec::EncodeCampaign(const PersistentState& a_state)
+    std::vector<std::uint8_t> CoSaveCodec::EncodeCampaign(const PersistentState& a_state,
+                                                          std::uint32_t a_version)
     {
         Writer w;
         w.WritePod(a_state.clock.gameDaysPassed);
@@ -196,7 +197,90 @@ namespace TrueBlood::Core
         }
 
         // v7: Applied Dragonborn asymmetric scaled level (prevents permanent stat stacking on reload)
-        w.WritePod(a_state.dragonborn.appliedScaledLevel);
+        if (a_version >= 7u)
+        {
+            w.WritePod(a_state.dragonborn.appliedScaledLevel);
+        }
+
+        // v8: Post-Watchtower grace timestamp & Dragonborn Agency / Economy state
+        if (a_version >= 8u)
+        {
+            w.WritePod(a_state.watchtowerCompletedDay);
+            w.WritePod(a_state.economy.goldSeptims);
+            w.WritePod(a_state.economy.dragonBonesCollected);
+            w.WritePod(a_state.economy.dragonScalesCollected);
+            w.WritePod(a_state.economy.chestsLootedCount);
+            w.WritePod(a_state.economy.potionsPurchased);
+            w.WritePod(a_state.economy.gearUpgradesPurchased);
+            w.WritePod(a_state.economy.innStaysPaid);
+            w.WritePod(static_cast<std::uint8_t>(a_state.economy.activeGoal));
+            w.WriteString(a_state.economy.activeGoalReason);
+            w.WriteString(a_state.economy.activeSidequestTitle);
+            w.WritePod(a_state.economy.activeSidequestUntilDay);
+            const auto questItemCount = static_cast<std::uint32_t>(
+                std::min<std::size_t>(a_state.economy.questItemsSecured.size(), 64u));
+            w.WritePod(questItemCount);
+            for (std::uint32_t i = 0; i < questItemCount; ++i)
+            {
+                w.WriteString(a_state.economy.questItemsSecured[i]);
+            }
+        }
+
+        // v9: Circadian routine/hobbies, Guild Allegiance, Civil War Stance & Premier Sidequests
+        if (a_version >= 9u)
+        {
+            w.WritePod(static_cast<std::uint8_t>(a_state.life.currentActivity));
+            w.WritePod(a_state.life.lastGameHour);
+            w.WritePod(a_state.life.mealsCooked);
+            w.WritePod(a_state.life.mealsEaten);
+            w.WritePod(a_state.life.potionsBrewed);
+            w.WritePod(a_state.life.poisonsBrewed);
+            w.WritePod(a_state.life.fishCaught);
+            w.WritePod(a_state.life.gameHunted);
+            w.WritePod(static_cast<std::uint8_t>(a_state.life.guildAllegiance));
+            w.WritePod(static_cast<std::uint8_t>(a_state.life.civilWarStance));
+            w.WritePod(a_state.life.warReadinessPercent);
+            w.WriteBool(a_state.life.councilPrepComplete);
+            w.WriteString(a_state.life.preferredRoutineOverride);
+            const auto pqCount = static_cast<std::uint32_t>(
+                std::min<std::size_t>(a_state.life.completedPremierSidequests.size(), 32u));
+            w.WritePod(pqCount);
+            for (std::uint32_t i = 0; i < pqCount; ++i)
+            {
+                w.WriteString(a_state.life.completedPremierSidequests[i]);
+            }
+        }
+
+        // v10: Wilderness camping refs, milestone autosaves, diegetic sighting marker, and follower rewards
+        if (a_version >= 10u)
+        {
+            w.WritePod(a_state.campFireRefFormId);
+            w.WritePod(a_state.campBedrollRefFormId);
+            w.WritePod(a_state.milestoneAutosaveMask);
+            w.WriteString(a_state.lastKnownSighting.hold);
+            w.WriteString(a_state.lastKnownSighting.source);
+            w.WriteString(a_state.lastKnownSighting.label);
+            w.WritePod(a_state.lastKnownSighting.gameDay);
+            w.WritePod(a_state.lastKnownSighting.worldX);
+            w.WritePod(a_state.lastKnownSighting.worldY);
+            w.WritePod(a_state.lastKnownSighting.worldZ);
+            w.WritePod(a_state.lastKnownSighting.markerRefFormId);
+            w.WriteBool(a_state.lastKnownSighting.known);
+
+            w.WritePod(a_state.followerRewards.playerServiceDays);
+            w.WritePod(a_state.followerRewards.lastServiceAccrualDay);
+            w.WritePod(a_state.followerRewards.claimedServiceMask);
+            w.WritePod(a_state.followerRewards.claimedPlotMask);
+            w.WritePod(a_state.followerRewards.lastNeedProvisionDay);
+            w.WritePod(a_state.followerRewards.giftsGivenCount);
+            const auto rwCount = static_cast<std::uint32_t>(
+                std::min<std::size_t>(a_state.followerRewards.grantedRewardTitles.size(), 32u));
+            w.WritePod(rwCount);
+            for (std::uint32_t i = 0; i < rwCount; ++i)
+            {
+                w.WriteString(a_state.followerRewards.grantedRewardTitles[i]);
+            }
+        }
         return w.Take();
     }
 
@@ -420,6 +504,154 @@ namespace TrueBlood::Core
             else
             {
                 tmp.dragonborn.appliedScaledLevel = tmp.dragonborn.level;
+            }
+
+            if (a_version >= 8u)
+            {
+                std::uint8_t goalU8 = 0;
+                std::uint32_t questItemCount = 0;
+                if (!r.ReadPod(tmp.watchtowerCompletedDay) ||
+                    !r.ReadPod(tmp.economy.goldSeptims) ||
+                    !r.ReadPod(tmp.economy.dragonBonesCollected) ||
+                    !r.ReadPod(tmp.economy.dragonScalesCollected) ||
+                    !r.ReadPod(tmp.economy.chestsLootedCount) ||
+                    !r.ReadPod(tmp.economy.potionsPurchased) ||
+                    !r.ReadPod(tmp.economy.gearUpgradesPurchased) ||
+                    !r.ReadPod(tmp.economy.innStaysPaid) ||
+                    !r.ReadPod(goalU8) ||
+                    !r.ReadString(tmp.economy.activeGoalReason) ||
+                    !r.ReadString(tmp.economy.activeSidequestTitle) ||
+                    !r.ReadPod(tmp.economy.activeSidequestUntilDay) ||
+                    !r.ReadPod(questItemCount) || questItemCount > 64u)
+                {
+                    return false;
+                }
+                if (!IsFiniteNonNeg(tmp.watchtowerCompletedDay) ||
+                    !IsFiniteNonNeg(tmp.economy.activeSidequestUntilDay) ||
+                    !TryDecodeEnum(goalU8, static_cast<std::uint8_t>(StrategicGoal::AssaultSkuldafn), tmp.economy.activeGoal))
+                {
+                    return false;
+                }
+                tmp.economy.questItemsSecured.clear();
+                tmp.economy.questItemsSecured.reserve(questItemCount);
+                for (std::uint32_t i = 0; i < questItemCount; ++i)
+                {
+                    std::string item;
+                    if (!r.ReadString(item))
+                    {
+                        return false;
+                    }
+                    tmp.economy.questItemsSecured.push_back(std::move(item));
+                }
+            }
+            else
+            {
+                tmp.watchtowerCompletedDay = 0.0;
+                tmp.economy = DragonbornEconomyState{};
+            }
+
+            if (a_version >= 9u)
+            {
+                std::uint8_t actU8 = 0;
+                std::uint8_t guildU8 = 0;
+                std::uint8_t stanceU8 = 0;
+                std::uint32_t pqCount = 0;
+                if (!r.ReadPod(actU8) ||
+                    !r.ReadPod(tmp.life.lastGameHour) ||
+                    !r.ReadPod(tmp.life.mealsCooked) ||
+                    !r.ReadPod(tmp.life.mealsEaten) ||
+                    !r.ReadPod(tmp.life.potionsBrewed) ||
+                    !r.ReadPod(tmp.life.poisonsBrewed) ||
+                    !r.ReadPod(tmp.life.fishCaught) ||
+                    !r.ReadPod(tmp.life.gameHunted) ||
+                    !r.ReadPod(guildU8) ||
+                    !r.ReadPod(stanceU8) ||
+                    !r.ReadPod(tmp.life.warReadinessPercent) ||
+                    !r.ReadBool(tmp.life.councilPrepComplete) ||
+                    !r.ReadString(tmp.life.preferredRoutineOverride) ||
+                    !r.ReadPod(pqCount) || pqCount > 32u)
+                {
+                    return false;
+                }
+                if (!IsFiniteNonNeg(tmp.life.lastGameHour) || tmp.life.lastGameHour > 24.0 ||
+                    !IsFiniteNonNeg(tmp.life.warReadinessPercent) || tmp.life.warReadinessPercent > 100.0 ||
+                    !TryDecodeEnum(actU8, static_cast<std::uint8_t>(DailyRoutineActivity::QuestingAndMarch), tmp.life.currentActivity) ||
+                    !TryDecodeEnum(guildU8, static_cast<std::uint8_t>(GuildAllegiance::VigilantOfStendarr), tmp.life.guildAllegiance) ||
+                    !TryDecodeEnum(stanceU8, static_cast<std::uint8_t>(CivilWarStance::Stormcloaks), tmp.life.civilWarStance))
+                {
+                    return false;
+                }
+                tmp.life.completedPremierSidequests.clear();
+                tmp.life.completedPremierSidequests.reserve(pqCount);
+                for (std::uint32_t i = 0; i < pqCount; ++i)
+                {
+                    std::string pqId;
+                    if (!r.ReadString(pqId))
+                    {
+                        return false;
+                    }
+                    tmp.life.completedPremierSidequests.push_back(std::move(pqId));
+                }
+            }
+            else
+            {
+                tmp.life = DragonbornLifeState{};
+            }
+
+            if (a_version >= 10u)
+            {
+                std::uint32_t rwCount = 0;
+                if (!r.ReadPod(tmp.campFireRefFormId) ||
+                    !r.ReadPod(tmp.campBedrollRefFormId) ||
+                    !r.ReadPod(tmp.milestoneAutosaveMask) ||
+                    !r.ReadString(tmp.lastKnownSighting.hold) ||
+                    !r.ReadString(tmp.lastKnownSighting.source) ||
+                    !r.ReadString(tmp.lastKnownSighting.label) ||
+                    !r.ReadPod(tmp.lastKnownSighting.gameDay) ||
+                    !r.ReadPod(tmp.lastKnownSighting.worldX) ||
+                    !r.ReadPod(tmp.lastKnownSighting.worldY) ||
+                    !r.ReadPod(tmp.lastKnownSighting.worldZ) ||
+                    !r.ReadPod(tmp.lastKnownSighting.markerRefFormId) ||
+                    !r.ReadBool(tmp.lastKnownSighting.known) ||
+                    !r.ReadPod(tmp.followerRewards.playerServiceDays) ||
+                    !r.ReadPod(tmp.followerRewards.lastServiceAccrualDay) ||
+                    !r.ReadPod(tmp.followerRewards.claimedServiceMask) ||
+                    !r.ReadPod(tmp.followerRewards.claimedPlotMask) ||
+                    !r.ReadPod(tmp.followerRewards.lastNeedProvisionDay) ||
+                    !r.ReadPod(tmp.followerRewards.giftsGivenCount) ||
+                    !r.ReadPod(rwCount) || rwCount > 32u)
+                {
+                    return false;
+                }
+                if (!IsFiniteNonNeg(tmp.lastKnownSighting.gameDay) ||
+                    !std::isfinite(tmp.lastKnownSighting.worldX) ||
+                    !std::isfinite(tmp.lastKnownSighting.worldY) ||
+                    !std::isfinite(tmp.lastKnownSighting.worldZ) ||
+                    !IsFiniteNonNeg(tmp.followerRewards.playerServiceDays) ||
+                    !IsFiniteNonNeg(tmp.followerRewards.lastServiceAccrualDay) ||
+                    !std::isfinite(tmp.followerRewards.lastNeedProvisionDay))
+                {
+                    return false;
+                }
+                tmp.followerRewards.grantedRewardTitles.clear();
+                tmp.followerRewards.grantedRewardTitles.reserve(rwCount);
+                for (std::uint32_t i = 0; i < rwCount; ++i)
+                {
+                    std::string rwTitle;
+                    if (!r.ReadString(rwTitle))
+                    {
+                        return false;
+                    }
+                    tmp.followerRewards.grantedRewardTitles.push_back(std::move(rwTitle));
+                }
+            }
+            else
+            {
+                tmp.campFireRefFormId = 0u;
+                tmp.campBedrollRefFormId = 0u;
+                tmp.milestoneAutosaveMask = 0u;
+                tmp.lastKnownSighting = LastKnownSightingState{};
+                tmp.followerRewards = FollowerRewardState{};
             }
 
             if (!r.AtEnd())

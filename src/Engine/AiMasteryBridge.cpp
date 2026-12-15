@@ -8,7 +8,9 @@
 #include "PCH.h"
 
 #include <array>
+#include <cctype>
 #include <cmath>
+#include <functional>
 
 namespace TrueBlood::Engine
 {
@@ -961,6 +963,29 @@ namespace TrueBlood::Engine
         if (auto* daysGlobal = PluginForms::LookupGameDaysPassedGlobal())
         {
             daysGlobal->value += static_cast<float>(a_advanceDays);
+
+            // Reset Creation Club Survival Mode needs on successor rollover so new recruit doesn't spawn starving/freezing
+            const std::array<const char*, 3> zeroGlobals = {
+                "Survival_HungerNeedValue",
+                "Survival_ExhaustionNeedValue",
+                "Survival_ColdNeedValue"};
+            for (const auto* edid : zeroGlobals)
+            {
+                if (auto* g = RE::TESForm::LookupByEditorID<RE::TESGlobal>(edid))
+                {
+                    g->value = 0.0f;
+                }
+            }
+            const std::array<const char*, 2> syncTimestampGlobals = {
+                "Survival_HungerNeedLastUpdate",
+                "Survival_ExhaustionNeedLastUpdate"};
+            for (const auto* edid : syncTimestampGlobals)
+            {
+                if (auto* g = RE::TESForm::LookupByEditorID<RE::TESGlobal>(edid))
+                {
+                    g->value = daysGlobal->value;
+                }
+            }
         }
 
         // 4. Relocate to Riverwood Inn / Entry marker and open RaceSexMenu for new recruit
@@ -1122,6 +1147,10 @@ namespace TrueBlood::Engine
         {
             rumorQ->Stop();
         }
+        if (auto* dbQ = forms.DbDialogQuest(); dbQ && !dbQ->IsStopped())
+        {
+            dbQ->Stop();
+        }
 
         auto disableAndMarkDelete = [](std::uint32_t a_refId) {
             if (a_refId == 0u)
@@ -1140,6 +1169,9 @@ namespace TrueBlood::Engine
 
         disableAndMarkDelete(a_state.dragonbornRefFormId);
         disableAndMarkDelete(a_state.mirmulnirRefFormId);
+        disableAndMarkDelete(a_state.campFireRefFormId);
+        disableAndMarkDelete(a_state.campBedrollRefFormId);
+        disableAndMarkDelete(a_state.lastKnownSighting.markerRefFormId);
         for (const auto& slot : a_state.slots)
         {
             if (slot.occupied && !slot.isPlayer && slot.actorFormId != 0u)
@@ -1171,13 +1203,524 @@ namespace TrueBlood::Engine
                      a_resumeQuestId, a_state.silencedWordWallRefIds.size());
     }
 
+        [[nodiscard]] bool IsAllowlistedMainQuestItem(RE::FormID a_baseId) noexcept
+        {
+            return a_baseId == 0x000DF202u || // Dragonstone
+                   a_baseId == 0x00099901u || // Golden Claw (base variant)
+                   a_baseId == 0x00039647u || // MS13 Golden Claw
+                   a_baseId == 0x0003292Fu;   // Horn of Jurgen Windcaller
+        }
+
+        [[nodiscard]] bool IsBetterTwoHandedUpgrade(const RE::TESBoundObject* a_candObj,
+                                                    RE::Actor* a_dragonborn) noexcept
+        {
+            if (!a_candObj || !a_dragonborn || a_candObj->GetFormType() != RE::FormType::Weapon)
+            {
+                return false;
+            }
+            const auto* candWeap = a_candObj->As<RE::TESObjectWEAP>();
+            if (!candWeap)
+            {
+                return false;
+            }
+            const auto wt = candWeap->GetWeaponType();
+            if (wt != RE::WEAPON_TYPE::kTwoHandSword && wt != RE::WEAPON_TYPE::kTwoHandAxe)
+            {
+                return false;
+            }
+            std::uint16_t currentDmg = 0u;
+            if (const auto* equipped = a_dragonborn->GetEquippedObject(false))
+            {
+                if (const auto* curWeap = equipped->As<RE::TESObjectWEAP>())
+                {
+                    currentDmg = curWeap->attackDamage;
+                }
+            }
+            return candWeap->attackDamage > currentDmg;
+        }
+
+        void RequestSafeMilestoneAutosave(std::string a_milestoneKey,
+                                          std::string a_hudDetail,
+                                          int a_retriesLeft)
+        {
+            const auto epoch = RuntimeDriver::Get().SessionEpoch();
+            if (auto* tasks = SKSE::GetTaskInterface())
+            {
+                tasks->AddTask([key = std::move(a_milestoneKey),
+                                hud = std::move(a_hudDetail),
+                                retries = a_retriesLeft,
+                                epoch]() mutable {
+                    auto& drv = RuntimeDriver::Get();
+                    if (epoch != drv.SessionEpoch())
+                    {
+                        return;
+                    }
+                    auto* player = RE::PlayerCharacter::GetSingleton();
+                    auto* ui = RE::UI::GetSingleton();
+                    const bool isBleedout =
+                        drv.SnapshotPlayerHealthState() == Core::PlayerHealthState::Bleedout;
+                    const bool isSafe =
+                        player && !player->IsDead() && !player->IsInCombat() && !isBleedout &&
+                        (!ui || (!ui->GameIsPaused() && !ui->IsMenuOpen(RE::MessageBoxMenu::MENU_NAME)));
+                    if (!isSafe)
+                    {
+                        if (retries > 0)
+                        {
+                            drv.ScheduleDelayedTask(
+                                4.0f,
+                                [k = std::move(key), h = std::move(hud), r = retries - 1]() mutable {
+                                    RequestSafeMilestoneAutosave(std::move(k), std::move(h), r);
+                                });
+                        }
+                        return;
+                    }
+
+                    std::string charPrefix = "Hero";
+                    if (const char* nm = player->GetName(); nm && *nm)
+                    {
+                        charPrefix.clear();
+                        for (const char* p = nm; *p && charPrefix.size() < 20u; ++p)
+                        {
+                            const unsigned char ch = static_cast<unsigned char>(*p);
+                            charPrefix.push_back(std::isalnum(ch) ? static_cast<char>(ch) : '_');
+                        }
+                        if (charPrefix.empty())
+                        {
+                            charPrefix = "Hero";
+                        }
+                    }
+
+                    if (auto* saveMgr = RE::BGSSaveLoadManager::GetSingleton())
+                    {
+                        const std::string saveName = "TrueBlood_" + charPrefix + "_" + key;
+                        saveMgr->Save(saveName.c_str());
+                        logger::info("[TrueBlood::Autosave] Saved '{}'", saveName);
+                    }
+                    RE::SendHUDMessage::ShowHUDMessage(hud.c_str());
+                });
+            }
+        }
+
+        void AiMasteryBridge::LootDragonCorpse(RE::Actor* a_dragon, RE::Actor* a_dragonborn)
+    {
+        if (!a_dragon || !a_dragonborn || a_dragonborn->IsDead())
+        {
+            return;
+        }
+
+        auto* goldForm = PluginForms::LookupGoldCoin();
+        auto* boneForm = PluginForms::LookupDragonBone();
+        auto* scaleForm = PluginForms::LookupDragonScale();
+
+        std::uint32_t lootGold = 0u;
+        std::uint32_t lootBones = 0u;
+        std::uint32_t lootScales = 0u;
+        std::string firstQuestItem;
+        std::vector<std::pair<RE::TESBoundObject*, std::int32_t>> toTransfer;
+        std::vector<RE::TESBoundObject*> toEquip;
+
+        auto inv = a_dragon->GetInventory();
+        for (const auto& [obj, pairData] : inv)
+        {
+            if (!obj || pairData.first <= 0)
+            {
+                continue;
+            }
+            const std::int32_t count = pairData.first;
+            const bool isQuest = pairData.second && pairData.second->IsQuestObject();
+            const bool isDragonLoot = (obj == goldForm || obj == boneForm || obj == scaleForm);
+            const bool isValuable =
+                (obj->GetFormType() == RE::FormType::AlchemyItem) ||
+                (obj->GetFormType() == RE::FormType::SoulGem) ||
+                (obj->GetFormType() == RE::FormType::Scroll) ||
+                (obj->GetFormType() == RE::FormType::Book) ||
+                ((obj->GetFormType() == RE::FormType::Misc ||
+                  obj->GetFormType() == RE::FormType::Weapon ||
+                  obj->GetFormType() == RE::FormType::Armor) &&
+                 obj->GetGoldValue() >= 80);
+
+            if (isQuest && !IsAllowlistedMainQuestItem(obj->GetFormID()))
+            {
+                continue;
+            }
+            if (!isQuest && !isDragonLoot && !isValuable)
+            {
+                continue;
+            }
+            if (obj == goldForm)
+            {
+                lootGold += static_cast<std::uint32_t>(count);
+            }
+            else if (obj == boneForm)
+            {
+                lootBones += static_cast<std::uint32_t>(count);
+            }
+            else if (obj == scaleForm)
+            {
+                lootScales += static_cast<std::uint32_t>(count);
+            }
+            if (isQuest && firstQuestItem.empty())
+            {
+                if (const char* nm = obj->GetName(); nm && *nm)
+                {
+                    firstQuestItem = nm;
+                }
+            }
+            if (IsBetterTwoHandedUpgrade(obj, a_dragonborn))
+            {
+                toEquip.push_back(obj);
+            }
+            toTransfer.emplace_back(obj, count);
+        }
+
+        if (toTransfer.empty())
+        {
+            return;
+        }
+
+        for (const auto& [obj, count] : toTransfer)
+        {
+            (void)a_dragon->RemoveItem(
+                obj, count, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, a_dragonborn);
+        }
+        if (auto* equipMgr = RE::ActorEquipManager::GetSingleton())
+        {
+            for (auto* eq : toEquip)
+            {
+                equipMgr->EquipObject(a_dragonborn, eq);
+            }
+        }
+
+        RuntimeDriver::Get().RecordDragonbornLootObserved(
+            lootGold, lootBones, lootScales, false, firstQuestItem);
+        if (goldForm)
+        {
+            const auto counts = a_dragonborn->GetInventoryCounts();
+            if (const auto it = counts.find(goldForm); it != counts.end() && it->second > 0)
+            {
+                RuntimeDriver::Get().SyncDragonbornLiveGoldObserved(
+                    static_cast<std::uint32_t>(it->second));
+            }
+        }
+
+        RE::SendHUDMessage::ShowHUDMessage(
+            "Hrolfrik harvested the fallen dragon's spoils.");
+        logger::info("[TrueBlood::Loot] Dragonborn looted dragon (gold={}, bones={}, scales={}, quest='{}').",
+                     lootGold, lootBones, lootScales, firstQuestItem);
+    }
+
+    void AiMasteryBridge::LootNearbyTreasureAndItems(RE::Actor* a_dragonborn,
+                                                     double a_elapsedSeconds)
+    {
+        if (!a_dragonborn || a_dragonborn->IsDead() || a_dragonborn->IsInCombat())
+        {
+            return;
+        }
+        auto* cell = a_dragonborn->GetParentCell();
+        if (!cell || cell->GetOwner() != nullptr)
+        {
+            return;
+        }
+        if (auto* loc = a_dragonborn->GetCurrentLocation();
+            loc && loc->HasKeywordID(0x000FC1A3u)) // LocTypePlayerHouse
+        {
+            return;
+        }
+
+        {
+            std::lock_guard lock(_stateMutex);
+            _lootCooldownSec = std::max(0.0, _lootCooldownSec - a_elapsedSeconds);
+            if (_lootCooldownSec > 0.0)
+            {
+                return;
+            }
+            _lootCooldownSec = 8.0;
+        }
+
+        auto* goldForm = PluginForms::LookupGoldCoin();
+        auto* memorialBase = PluginForms::LookupFallenMemorialChestBase();
+
+        auto containsLower = [](std::string_view a_haystack, std::string_view a_needle) -> bool {
+            if (a_needle.empty() || a_haystack.size() < a_needle.size())
+            {
+                return false;
+            }
+            for (std::size_t i = 0; i + a_needle.size() <= a_haystack.size(); ++i)
+            {
+                bool match = true;
+                for (std::size_t j = 0; j < a_needle.size(); ++j)
+                {
+                    if (std::tolower(static_cast<unsigned char>(a_haystack[i + j])) !=
+                        std::tolower(static_cast<unsigned char>(a_needle[j])))
+                    {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        std::vector<RE::TESObjectREFR*> chestTargets;
+        std::vector<RE::TESObjectREFR*> looseTargets;
+
+        cell->ForEachReferenceInRange(
+            a_dragonborn->GetPosition(),
+            900.0f,
+            [&](RE::TESObjectREFR* a_ref)
+            {
+                if (!a_ref || a_ref->IsDeleted() || a_ref->IsDisabled() || a_ref->IsCrimeToActivate())
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto* owner = a_ref->GetOwner();
+                if (owner)
+                {
+                    // Respect NPC/faction/player-owned property (never steal citizen or player belongings)
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+
+                auto* base = a_ref->GetBaseObject();
+                if (!base)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+
+                const float dz = std::abs(a_ref->GetPosition().z - a_dragonborn->GetPosition().z);
+
+                if (base->GetFormType() == RE::FormType::Container)
+                {
+                    if (dz > 220.0f || a_ref->IsLocked() || base == memorialBase)
+                    {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    const char* rawName = base->GetName();
+                    const std::string_view containerName = rawName ? std::string_view{rawName} : std::string_view{};
+                    const bool hasTreasureWord =
+                        containsLower(containerName, "chest") ||
+                        containsLower(containerName, "strongbox") ||
+                        containsLower(containerName, "safe") ||
+                        containsLower(containerName, "reliquary") ||
+                        containsLower(containerName, "cache") ||
+                        containsLower(containerName, "coffer") ||
+                        containsLower(containerName, "urn");
+                    const bool hasBlockedWord =
+                        containsLower(containerName, "merchant") ||
+                        containsLower(containerName, "vendor") ||
+                        containsLower(containerName, "fallen") ||
+                        containsLower(containerName, "player");
+                    if (!hasTreasureWord || hasBlockedWord)
+                    {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    std::lock_guard lock(_stateMutex);
+                    if (_lootedContainers.contains(a_ref->GetFormID()))
+                    {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    chestTargets.push_back(a_ref);
+                }
+                else if (dz <= 180.0f &&
+                         a_dragonborn->GetPosition().GetDistance(a_ref->GetPosition()) <= 450.0f)
+                {
+                    const bool isLooseQuest = a_ref->extraList.HasType<RE::ExtraAliasInstanceArray>();
+                    if (isLooseQuest && !IsAllowlistedMainQuestItem(base->GetFormID()))
+                    {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    const auto ft = base->GetFormType();
+                    const bool isAppropriateLoose =
+                        isLooseQuest ||
+                        (base == goldForm) ||
+                        (ft == RE::FormType::AlchemyItem) ||
+                        (ft == RE::FormType::SoulGem) ||
+                        ((ft == RE::FormType::Weapon || ft == RE::FormType::Armor ||
+                          ft == RE::FormType::Misc) &&
+                         base->GetGoldValue() >= 80);
+                    if (isAppropriateLoose)
+                    {
+                        looseTargets.push_back(a_ref);
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+
+        std::uint32_t totalGold = 0u;
+        std::string questItemName;
+        bool lootedChest = false;
+        std::vector<RE::TESBoundObject*> equipUpgrades;
+
+        for (auto* chest : chestTargets)
+        {
+            if (lootedChest)
+            {
+                break; // 1 chest per sweep for natural pacing
+            }
+            const auto inv = chest->GetInventory();
+            std::vector<std::pair<RE::TESBoundObject*, std::int32_t>> items;
+            for (const auto& [obj, pairData] : inv)
+            {
+                if (!obj || pairData.first <= 0)
+                {
+                    continue;
+                }
+                const bool isQuest = pairData.second && pairData.second->IsQuestObject();
+                if (isQuest && !IsAllowlistedMainQuestItem(obj->GetFormID()))
+                {
+                    continue;
+                }
+                const auto ft = obj->GetFormType();
+                const bool take =
+                    isQuest ||
+                    (obj == goldForm) ||
+                    (ft == RE::FormType::AlchemyItem) ||
+                    (ft == RE::FormType::SoulGem) ||
+                    ((ft == RE::FormType::Weapon || ft == RE::FormType::Armor ||
+                      ft == RE::FormType::Misc) &&
+                     obj->GetGoldValue() >= 50);
+                if (!take)
+                {
+                    continue;
+                }
+                if (obj == goldForm)
+                {
+                    totalGold += static_cast<std::uint32_t>(pairData.first);
+                }
+                if (isQuest && questItemName.empty())
+                {
+                    if (const char* nm = obj->GetName(); nm && *nm)
+                    {
+                        questItemName = nm;
+                    }
+                }
+                if (IsBetterTwoHandedUpgrade(obj, a_dragonborn))
+                {
+                    equipUpgrades.push_back(obj);
+                }
+                items.emplace_back(obj, pairData.first);
+            }
+
+            {
+                std::lock_guard lock(_stateMutex);
+                _lootedContainers.insert(chest->GetFormID());
+            }
+
+            if (!items.empty())
+            {
+                for (const auto& [obj, count] : items)
+                {
+                    (void)chest->RemoveItem(
+                        obj, count, RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, a_dragonborn);
+                }
+                lootedChest = true;
+            }
+        }
+
+        std::uint32_t loosePicked = 0u;
+        for (auto* itemRef : looseTargets)
+        {
+            if (loosePicked >= 3u)
+            {
+                break;
+            }
+            if (auto* base = itemRef->GetBaseObject())
+            {
+                const bool isLooseQuest = itemRef->extraList.HasType<RE::ExtraAliasInstanceArray>();
+                const std::int32_t qty = std::max<std::int32_t>(1, itemRef->extraList.GetCount());
+                if (base == goldForm)
+                {
+                    totalGold += static_cast<std::uint32_t>(qty);
+                }
+                if (isLooseQuest && questItemName.empty())
+                {
+                    if (const char* nm = base->GetName(); nm && *nm)
+                    {
+                        questItemName = nm;
+                    }
+                }
+                a_dragonborn->PickUpObject(itemRef, qty, false, true);
+                ++loosePicked;
+            }
+        }
+
+        if (auto* equipMgr = RE::ActorEquipManager::GetSingleton())
+        {
+            for (auto* eq : equipUpgrades)
+            {
+                equipMgr->EquipObject(a_dragonborn, eq);
+            }
+        }
+
+        if (lootedChest || loosePicked > 0u)
+        {
+            RuntimeDriver::Get().RecordDragonbornLootObserved(
+                totalGold, 0u, 0u, lootedChest, questItemName);
+            if (!questItemName.empty())
+            {
+                const std::string msg = "Hrolfrik secured quest item: " + questItemName;
+                RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
+            }
+            else if (lootedChest)
+            {
+                RE::SendHUDMessage::ShowHUDMessage(
+                    "Hrolfrik searched a nearby chest for supplies.");
+            }
+        }
+    }
+
+    void AiMasteryBridge::ApplyGoldSpendInWorld(RE::Actor* a_dragonborn,
+                                                std::uint32_t a_goldCost,
+                                                std::uint32_t a_potionsToAdd,
+                                                std::string_view a_purpose)
+    {
+        if (!a_dragonborn || a_dragonborn->IsDead())
+        {
+            return;
+        }
+        if (auto* goldForm = PluginForms::LookupGoldCoin(); goldForm && a_goldCost > 0u)
+        {
+            const auto counts = a_dragonborn->GetInventoryCounts();
+            if (const auto it = counts.find(goldForm); it != counts.end() && it->second > 0)
+            {
+                const auto removeAmt = std::min<std::int32_t>(
+                    it->second, static_cast<std::int32_t>(a_goldCost));
+                if (removeAmt > 0)
+                {
+                    (void)a_dragonborn->RemoveItem(
+                        goldForm, removeAmt, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+                }
+            }
+        }
+        if (a_potionsToAdd > 0u)
+        {
+            if (auto* hp = PluginForms::LookupRestoreHealthPotion())
+            {
+                a_dragonborn->AddObjectToContainer(
+                    hp, nullptr, static_cast<std::int32_t>(a_potionsToAdd), nullptr);
+            }
+            if (auto* sp = PluginForms::LookupRestoreStaminaPotion())
+            {
+                a_dragonborn->AddObjectToContainer(sp, nullptr, 1, nullptr);
+            }
+        }
+        logger::info("[TrueBlood::Gold] {} ({} Septims, +{} potions).",
+                     a_purpose, a_goldCost, a_potionsToAdd);
+    }
+
     void AiMasteryBridge::ExecuteDirectives(
         const std::vector<Core::DMDirective>& a_directives,
         const Core::SeamDecision& a_seam,
         const Core::RuntimeConfig& a_config,
+        const Core::LastKnownSightingState& a_lastKnownSighting,
+        std::uint32_t a_nodeLandmarkFormId,
         std::uint32_t& a_inOutDragonbornRefFormId,
         std::uint32_t& a_inOutMirmulnirRefFormId,
         std::uint16_t& a_inOutAppliedScaledLevel,
+        std::uint32_t& a_inOutMapMarkerRefId,
         std::vector<std::pair<std::uint8_t, std::uint32_t>>& a_outBoundSlots)
     {
         for (const auto& d : a_directives)
@@ -1340,9 +1883,19 @@ namespace TrueBlood::Engine
 
             case Core::DirectiveType::GrantSkuldafnPassage:
                 RE::SendHUDMessage::ShowHUDMessage(
-                    "Earned Passage to Skuldafn! Press F10 to board.");
+                    "Earned Passage to Skuldafn! Press Ctrl+F8 to board.");
                 logger::info("[TrueBlood::Climax] {}", d.detail);
                 break;
+
+            case Core::DirectiveType::SpendDragonbornGold:
+            {
+                auto* db = EnsureDragonbornActor(0u, a_inOutDragonbornRefFormId);
+                ApplyGoldSpendInWorld(db,
+                                      d.numericValue,
+                                      static_cast<std::uint32_t>(d.scalarValue),
+                                      d.detail);
+                break;
+            }
 
             case Core::DirectiveType::TriggerLegendEnding:
                 ExecuteLegendEndingVisuals(a_inOutDragonbornRefFormId);
@@ -1469,10 +2022,802 @@ namespace TrueBlood::Engine
                 logger::info("[TrueBlood::Notify] {}", d.detail);
                 break;
 
+            case Core::DirectiveType::RequestMilestoneAutosave:
+                if (a_config.enableMilestoneAutosaves)
+                {
+                    RequestSafeMilestoneAutosave(d.targetId, d.detail, 5);
+                }
+                break;
+
+            case Core::DirectiveType::UpdateLastKnownMapMarker:
+                if (a_config.enableLastKnownMapMarker)
+                {
+                    auto* db = a_inOutDragonbornRefFormId
+                                   ? RE::TESForm::LookupByID<RE::Actor>(a_inOutDragonbornRefFormId)
+                                   : nullptr;
+                    (void)UpdateLastKnownMapMarker(
+                        a_lastKnownSighting, a_inOutMapMarkerRefId, db, a_nodeLandmarkFormId);
+                }
+                break;
+
+            case Core::DirectiveType::GrantFollowerReward:
+                if (a_config.enableFollowerRewards)
+                {
+                    if (auto* player = RE::PlayerCharacter::GetSingleton())
+                    {
+                        if (auto* item = PluginForms::LookupRewardItem(d.numericValue))
+                        {
+                            const auto qty = static_cast<std::int32_t>(std::max(1.0, d.scalarValue));
+                            player->AddObjectToContainer(item, nullptr, qty, nullptr);
+                            RE::SendHUDMessage::ShowHUDMessage(d.detail.c_str());
+                            logger::info("[TrueBlood::Reward] Granted '{}' x{} ({:#x})",
+                                         d.targetId, qty, d.numericValue);
+                        }
+                    }
+                }
+                break;
+
             default:
                 logger::debug("[TrueBlood::DM] Directive {}: {}", static_cast<int>(d.type), d.detail);
                 break;
             }
+        }
+    }
+
+    void AiMasteryBridge::PackUpOutdoorCamp(std::uint32_t& a_inOutCampFireRefId,
+                                            std::uint32_t& a_inOutCampBedrollRefId)
+    {
+        auto packRef = [](std::uint32_t& a_refId) {
+            if (a_refId == 0u)
+            {
+                return;
+            }
+            if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_refId))
+            {
+                if (!ref->IsDisabled())
+                {
+                    ref->Disable();
+                }
+                ref->SetDelete(true);
+            }
+            a_refId = 0u;
+        };
+        packRef(a_inOutCampFireRefId);
+        packRef(a_inOutCampBedrollRefId);
+    }
+
+    bool AiMasteryBridge::UpdateLastKnownMapMarker(const Core::LastKnownSightingState& a_sighting,
+                                                   std::uint32_t& a_inOutMarkerRefId,
+                                                   RE::Actor* a_dragonborn,
+                                                   std::uint32_t a_nodeLandmarkFormId)
+    {
+        if (!a_sighting.known)
+        {
+            return false;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* markerStat = PluginForms::LookupMapMarkerStat();
+        if (!player || !markerStat)
+        {
+            return false;
+        }
+
+        const bool dbInTamriel = a_dragonborn &&
+                                 a_dragonborn->GetWorldspace() &&
+                                 a_dragonborn->GetWorldspace()->GetFormID() == 0x0000003Cu;
+        RE::TESObjectREFR* moveAnchor = nullptr;
+        if (a_sighting.source == "Direct Sighting" && dbInTamriel)
+        {
+            moveAnchor = a_dragonborn;
+        }
+        else if (a_nodeLandmarkFormId != 0u)
+        {
+            if (auto* lm = PluginForms::LookupLandmarkRef(a_nodeLandmarkFormId);
+                lm && lm->GetWorldspace() && lm->GetWorldspace()->GetFormID() == 0x0000003Cu)
+            {
+                moveAnchor = lm;
+            }
+        }
+        if (!moveAnchor && dbInTamriel)
+        {
+            moveAnchor = a_dragonborn;
+        }
+
+        RE::TESObjectREFR* markerRef =
+            a_inOutMarkerRefId ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_inOutMarkerRefId)
+                               : nullptr;
+        if (markerRef && markerRef->IsDeleted())
+        {
+            markerRef = nullptr;
+            a_inOutMarkerRefId = 0u;
+        }
+
+        if (!markerRef)
+        {
+            RE::TESObjectREFR* tamrielAnchor = moveAnchor;
+            if (!tamrielAnchor)
+            {
+                tamrielAnchor = PluginForms::LookupLandmarkRef(0x000162A4u);
+            }
+            if (!tamrielAnchor)
+            {
+                tamrielAnchor = PluginForms::LookupLandmarkRef(0x00017780u);
+            }
+            if (!tamrielAnchor)
+            {
+                return false;
+            }
+            auto spawned = tamrielAnchor->PlaceObjectAtMe(markerStat, true);
+            if (!spawned)
+            {
+                return false;
+            }
+            markerRef = spawned.get();
+            a_inOutMarkerRefId = markerRef->GetFormID();
+        }
+
+        if (moveAnchor)
+        {
+            markerRef->MoveTo(moveAnchor);
+        }
+        else
+        {
+            const RE::NiPoint3 targetPos{a_sighting.worldX, a_sighting.worldY, a_sighting.worldZ};
+            if (std::abs(targetPos.x) >= 1.0f || std::abs(targetPos.y) >= 1.0f)
+            {
+                markerRef->SetPosition(targetPos);
+            }
+        }
+
+        auto* extra = markerRef->extraList.GetByType<RE::ExtraMapMarker>();
+        if (!extra)
+        {
+            extra = RE::BSExtraData::Create<RE::ExtraMapMarker>();
+            if (extra)
+            {
+                auto* data = RE::calloc<RE::MapMarkerData>(1);
+                if (data)
+                {
+                    *reinterpret_cast<std::uintptr_t*>(&data->locationName) =
+                        RE::TESFullName::VTABLE[0].address();
+                    data->type = RE::MARKER_TYPE::kCamp;
+                    data->flags.set(RE::MapMarkerData::Flag::kVisible);
+                    extra->mapData = data;
+                    markerRef->extraList.Add(extra);
+                }
+            }
+        }
+        if (extra && extra->mapData)
+        {
+            extra->mapData->locationName.fullName = a_sighting.label.c_str();
+            extra->mapData->flags.set(RE::MapMarkerData::Flag::kVisible);
+            extra->mapData->flags.reset(RE::MapMarkerData::Flag::kCanTravelTo);
+            extra->mapData->type = RE::MARKER_TYPE::kCamp;
+        }
+
+        auto handle = markerRef->GetHandle();
+        auto& markers = player->GetPlayerRuntimeData().currentMapMarkers;
+        bool alreadyListed = false;
+        for (const auto& h : markers)
+        {
+            if (h.native_handle() == handle.native_handle())
+            {
+                alreadyListed = true;
+                break;
+            }
+        }
+        if (!alreadyListed)
+        {
+            markers.push_back(handle);
+        }
+        return true;
+    }
+
+    void AiMasteryBridge::EvaluateGenerousFollowerProvision(RE::Actor* a_dragonborn,
+                                                          bool a_playerInRoster,
+                                                          double a_elapsedSeconds)
+    {
+        if (!a_dragonborn || !a_playerInRoster || a_dragonborn->IsDead() ||
+            a_dragonborn->IsInCombat())
+        {
+            return;
+        }
+        {
+            std::lock_guard lock(_stateMutex);
+            _provisionCooldownSec = std::max(0.0, _provisionCooldownSec - a_elapsedSeconds);
+            if (_provisionCooldownSec > 0.0)
+            {
+                return;
+            }
+            _provisionCooldownSec = 6.0;
+        }
+
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || player->IsDead() ||
+            player->GetParentCell() != a_dragonborn->GetParentCell() ||
+            player->GetPosition().GetDistance(a_dragonborn->GetPosition()) > 900.0f)
+        {
+            return;
+        }
+        if (!RuntimeDriver::Get().CanOfferNeedProvision())
+        {
+            return;
+        }
+
+        if (auto* avo = player->AsActorValueOwner())
+        {
+            const float curHp = avo->GetActorValue(RE::ActorValue::kHealth);
+            const float maxHp = std::max(1.0f, avo->GetPermanentActorValue(RE::ActorValue::kHealth));
+            if (curHp / maxHp < 0.55f)
+            {
+                if (auto* pot = PluginForms::LookupVigorousHealthPotion())
+                {
+                    player->AddObjectToContainer(pot, nullptr, 2, nullptr);
+                    RuntimeDriver::Get().RecordNeedProvisionObserved("Vigorous Healing Potions (x2)");
+                    RE::SendHUDMessage::ShowHUDMessage(
+                        "Hrolfrik hands you Vigorous Healing Potions: 'Keep your shield up!'");
+                    return;
+                }
+            }
+        }
+
+        float coldVal = 0.0f;
+        float hungerVal = 0.0f;
+        if (auto* coldG = RE::TESForm::LookupByEditorID<RE::TESGlobal>("Survival_ColdNeedValue"))
+        {
+            coldVal = coldG->value;
+        }
+        if (auto* hungerG = RE::TESForm::LookupByEditorID<RE::TESGlobal>("Survival_HungerNeedValue"))
+        {
+            hungerVal = hungerG->value;
+        }
+        if (coldVal >= 180.0f || hungerVal >= 180.0f)
+        {
+            bool gaveAny = false;
+            if (auto* stew = PluginForms::LookupVenisonStew())
+            {
+                player->AddObjectToContainer(stew, nullptr, 1, nullptr);
+                gaveAny = true;
+            }
+            if (coldVal >= 180.0f)
+            {
+                if (auto* torch = PluginForms::LookupTorch())
+                {
+                    player->AddObjectToContainer(torch, nullptr, 1, nullptr);
+                    gaveAny = true;
+                }
+            }
+            if (gaveAny)
+            {
+                RuntimeDriver::Get().RecordNeedProvisionObserved("Hot Venison Stew & Torch");
+                RE::SendHUDMessage::ShowHUDMessage(
+                    "Hrolfrik shares hot Venison Stew and a Torch against the chill.");
+                return;
+            }
+        }
+
+        float bestWeaponDmg = 0.0f;
+        auto inv = player->GetInventory();
+        for (const auto& [obj, entry] : inv)
+        {
+            if (!obj || entry.first <= 0)
+            {
+                continue;
+            }
+            if (const auto* weap = obj->As<RE::TESObjectWEAP>())
+            {
+                bestWeaponDmg = std::max(bestWeaponDmg, static_cast<float>(weap->attackDamage));
+            }
+        }
+        if (bestWeaponDmg > 0.0f && bestWeaponDmg < 12.0f)
+        {
+            if (auto* sword = PluginForms::LookupRewardItem(0x0009F25Cu))
+            {
+                player->AddObjectToContainer(sword, nullptr, 1, nullptr);
+                RuntimeDriver::Get().RecordNeedProvisionObserved("Skyforge Steel Sword");
+                RE::SendHUDMessage::ShowHUDMessage(
+                    "Hrolfrik gifts you a spare Skyforge blade: 'No shield-kin fights with scrap.'");
+            }
+        }
+    }
+
+    void AiMasteryBridge::DriveDragonbornDailyRoutine(RE::Actor* a_dragonborn,
+                                                      Core::DailyRoutineActivity a_activity,
+                                                      std::uint32_t a_nodeMarkerFormId,
+                                                      std::string_view a_hold,
+                                                      bool a_flyOnWallNarration,
+                                                      bool a_enableWildernessCamping,
+                                                      std::uint32_t& a_inOutCampFireRefId,
+                                                      std::uint32_t& a_inOutCampBedrollRefId,
+                                                      double a_elapsedSeconds)
+    {
+        if (!a_dragonborn || a_dragonborn->IsDead() || a_dragonborn->IsInCombat() ||
+            !a_dragonborn->Is3DLoaded())
+        {
+            return;
+        }
+        if (const auto* actorState = a_dragonborn->AsActorState();
+            actorState && actorState->IsBleedingOut())
+        {
+            return;
+        }
+
+        bool announceTransition = false;
+        {
+            std::lock_guard lock(_stateMutex);
+            _routineCooldownSec = std::max(0.0, _routineCooldownSec - a_elapsedSeconds);
+            if (!_hasObservedActivity || _lastObservedActivity != a_activity)
+            {
+                _hasObservedActivity = true;
+                _lastObservedActivity = a_activity;
+                announceTransition = a_flyOnWallNarration;
+            }
+            if (_routineCooldownSec > 0.0 && !announceTransition)
+            {
+                return;
+            }
+            _routineCooldownSec = 10.0;
+        }
+
+        if (announceTransition)
+        {
+            const std::string cue =
+                "Fly on the Wall: Hrolfrik — " + std::string{Core::ToString(a_activity)};
+            RE::SendHUDMessage::ShowHUDMessage(cue.c_str());
+        }
+
+        auto* cell = a_dragonborn->GetParentCell();
+        if (!cell)
+        {
+            return;
+        }
+
+        auto containsLower = [](std::string_view a_hay, std::string_view a_needle) -> bool {
+            if (a_needle.empty() || a_hay.size() < a_needle.size())
+            {
+                return false;
+            }
+            for (std::size_t i = 0; i + a_needle.size() <= a_hay.size(); ++i)
+            {
+                bool ok = true;
+                for (std::size_t j = 0; j < a_needle.size(); ++j)
+                {
+                    if (std::tolower(static_cast<unsigned char>(a_hay[i + j])) !=
+                        std::tolower(static_cast<unsigned char>(a_needle[j])))
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        auto findNearestFurniture = [&](float a_range,
+                                        const std::function<bool(RE::TESObjectREFR*, RE::TESFurniture*)>& a_pred)
+            -> RE::TESObjectREFR* {
+            RE::TESObjectREFR* best = nullptr;
+            float bestDist = a_range + 1.0f;
+            const auto origin = a_dragonborn->GetPosition();
+            cell->ForEachReferenceInRange(origin, a_range, [&](RE::TESObjectREFR* a_ref) {
+                if (!a_ref || a_ref->IsDeleted() || a_ref->IsDisabled() ||
+                    a_ref->IsCrimeToActivate() || a_ref->GetOwner() != nullptr)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (std::abs(a_ref->GetPosition().z - origin.z) > 220.0f)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                auto* base = a_ref->GetBaseObject();
+                if (!base || base->GetFormType() != RE::FormType::Furniture)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                auto* furn = base->As<RE::TESFurniture>();
+                if (!furn || !a_pred(a_ref, furn))
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const float dist = origin.GetDistance(a_ref->GetPosition());
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = a_ref;
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            return best;
+        };
+
+        auto walkOrUseRef = [&](RE::TESObjectREFR* a_target) -> bool {
+            if (!a_target)
+            {
+                return false;
+            }
+            const float dist = a_dragonborn->GetPosition().GetDistance(a_target->GetPosition());
+            if (dist > 175.0f)
+            {
+                (void)ApplyNativePackage(a_dragonborn, a_target, Core::PackageIntent::TravelToNode);
+                return false;
+            }
+            const auto* st = a_dragonborn->AsActorState();
+            if (!st || st->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal)
+            {
+                (void)a_target->ActivateRef(a_dragonborn, 0, nullptr, 0, false);
+            }
+            return true;
+        };
+
+        auto* cookKw = PluginForms::LookupCookpotKeyword();
+        auto* forgeKw = PluginForms::LookupSmithingForgeKeyword();
+
+        auto isColdOrBlizzard = [&]() -> bool {
+            if (containsLower(a_hold, "winterhold") || containsLower(a_hold, "eastmarch") ||
+                containsLower(a_hold, "pale") || containsLower(a_hold, "hjaalmarch") ||
+                containsLower(a_hold, "hrothgar") || containsLower(a_hold, "skuldafn"))
+            {
+                return true;
+            }
+            if (const auto* sky = RE::Sky::GetSingleton();
+                sky && sky->currentWeather &&
+                sky->currentWeather->data.flags.any(RE::TESWeather::WeatherDataFlag::kSnow))
+            {
+                return true;
+            }
+            return false;
+        };
+
+        const bool coldOutdoors = !cell->IsInteriorCell() && isColdOrBlizzard();
+        if (coldOutdoors)
+        {
+            if (!a_dragonborn->GetEquippedObject(true))
+            {
+                if (auto* torch = PluginForms::LookupTorch())
+                {
+                    if (a_dragonborn->GetInventoryCounts()[torch] <= 0)
+                    {
+                        a_dragonborn->AddObjectToContainer(torch, nullptr, 1, nullptr);
+                    }
+                    if (auto* equipMgr = RE::ActorEquipManager::GetSingleton())
+                    {
+                        equipMgr->EquipObject(a_dragonborn, torch);
+                    }
+                }
+            }
+        }
+
+        const bool allowCampNow =
+            a_enableWildernessCamping &&
+            !cell->IsInteriorCell() &&
+            (a_activity == Core::DailyRoutineActivity::Sleeping ||
+             a_activity == Core::DailyRoutineActivity::CookingAndEating);
+        if (!allowCampNow)
+        {
+            PackUpOutdoorCamp(a_inOutCampFireRefId, a_inOutCampBedrollRefId);
+        }
+        else if (a_inOutCampFireRefId != 0u)
+        {
+            auto* existingFire = RE::TESForm::LookupByID<RE::TESObjectREFR>(a_inOutCampFireRefId);
+            if (!existingFire || existingFire->GetParentCell() != cell ||
+                existingFire->GetPosition().GetDistance(a_dragonborn->GetPosition()) > 2600.0f)
+            {
+                PackUpOutdoorCamp(a_inOutCampFireRefId, a_inOutCampBedrollRefId);
+            }
+        }
+
+        auto pitchOutdoorCamp = [&]() {
+            if (!a_enableWildernessCamping || cell->IsInteriorCell())
+            {
+                return;
+            }
+            const auto origin = a_dragonborn->GetPosition();
+            if (a_inOutCampFireRefId == 0u)
+            {
+                if (auto* fireBase = PluginForms::LookupCampfireBase())
+                {
+                    if (auto fireRef = a_dragonborn->PlaceObjectAtMe(fireBase, true))
+                    {
+                        fireRef->SetPosition(RE::NiPoint3{origin.x + 95.0f, origin.y + 45.0f, origin.z});
+                        a_inOutCampFireRefId = fireRef->GetFormID();
+                    }
+                }
+            }
+            if (a_activity == Core::DailyRoutineActivity::Sleeping && a_inOutCampBedrollRefId == 0u)
+            {
+                if (auto* bedBase = PluginForms::LookupCampBedrollBase())
+                {
+                    if (auto bedRef = a_dragonborn->PlaceObjectAtMe(bedBase, true))
+                    {
+                        bedRef->SetPosition(RE::NiPoint3{origin.x - 65.0f, origin.y - 35.0f, origin.z});
+                        a_inOutCampBedrollRefId = bedRef->GetFormID();
+                    }
+                }
+            }
+        };
+
+        switch (a_activity)
+        {
+        case Core::DailyRoutineActivity::Sleeping:
+        {
+            auto* bed = findNearestFurniture(2400.0f, [](RE::TESObjectREFR*, RE::TESFurniture* f) {
+                return f->furnFlags.any(RE::TESFurniture::ActiveMarker::kCanSleep);
+            });
+            if (bed)
+            {
+                (void)walkOrUseRef(bed);
+            }
+            else if (a_enableWildernessCamping && !cell->IsInteriorCell())
+            {
+                pitchOutdoorCamp();
+                if (auto* campBed = a_inOutCampBedrollRefId
+                                        ? RE::TESForm::LookupByID<RE::TESObjectREFR>(a_inOutCampBedrollRefId)
+                                        : nullptr)
+                {
+                    (void)walkOrUseRef(campBed);
+                }
+                else
+                {
+                    (void)ApplyNativePackage(a_dragonborn, nullptr, Core::PackageIntent::SandboxCurrent);
+                }
+            }
+            else
+            {
+                (void)ApplyNativePackage(a_dragonborn, nullptr, Core::PackageIntent::SandboxCurrent);
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::CookingAndEating:
+        {
+            auto* pot = findNearestFurniture(2200.0f, [&](RE::TESObjectREFR* r, RE::TESFurniture* f) {
+                if (cookKw && r->HasKeyword(cookKw))
+                {
+                    return true;
+                }
+                const char* nm = f->GetName();
+                return nm && (containsLower(nm, "cook") || containsLower(nm, "spit") ||
+                              containsLower(nm, "oven"));
+            });
+            if (!pot && a_enableWildernessCamping && !cell->IsInteriorCell())
+            {
+                pitchOutdoorCamp();
+                pot = findNearestFurniture(600.0f, [&](RE::TESObjectREFR* r, RE::TESFurniture*) {
+                    return cookKw && r->HasKeyword(cookKw);
+                });
+            }
+            if (!pot)
+            {
+                pot = findNearestFurniture(1800.0f, [](RE::TESObjectREFR*, RE::TESFurniture* f) {
+                    return f->furnFlags.any(RE::TESFurniture::ActiveMarker::kCanSit);
+                });
+            }
+            if (!pot || walkOrUseRef(pot))
+            {
+                auto* stew = PluginForms::LookupVenisonStew();
+                auto* salmon = PluginForms::LookupSalmonSteak();
+                auto* food = stew ? stew : salmon;
+                if (food)
+                {
+                    a_dragonborn->AddObjectToContainer(food, nullptr, 1, nullptr);
+                    if (auto* equipMgr = RE::ActorEquipManager::GetSingleton())
+                    {
+                        equipMgr->EquipObject(a_dragonborn, food);
+                    }
+                    RuntimeDriver::Get().RecordDragonbornHabitObserved(
+                        Core::DailyRoutineActivity::CookingAndEating, 0u, 0u, 1u, 0u, 0u);
+                }
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::AlchemyBrewing:
+        {
+            auto* lab = findNearestFurniture(2400.0f, [](RE::TESObjectREFR*, RE::TESFurniture* f) {
+                const auto bt = f->workBenchData.benchType.get();
+                return bt == RE::TESFurniture::WorkBenchData::BenchType::kAlchemy ||
+                       bt == RE::TESFurniture::WorkBenchData::BenchType::kAlchemyExperiment;
+            });
+            if (!lab || walkOrUseRef(lab))
+            {
+                std::uint32_t potCnt = 0u;
+                std::uint32_t poiCnt = 0u;
+                if (auto* hp = PluginForms::LookupVigorousHealthPotion())
+                {
+                    a_dragonborn->AddObjectToContainer(hp, nullptr, 1, nullptr);
+                    ++potCnt;
+                }
+                if (auto* rf = PluginForms::LookupResistFirePotion())
+                {
+                    a_dragonborn->AddObjectToContainer(rf, nullptr, 1, nullptr);
+                    ++potCnt;
+                }
+                if (auto* dp = PluginForms::LookupVirulentPoison())
+                {
+                    a_dragonborn->AddObjectToContainer(dp, nullptr, 1, nullptr);
+                    ++poiCnt;
+                }
+                if (potCnt > 0u || poiCnt > 0u)
+                {
+                    RuntimeDriver::Get().RecordDragonbornHabitObserved(
+                        Core::DailyRoutineActivity::AlchemyBrewing, potCnt, poiCnt, 0u, 0u, 0u);
+                }
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::GearMaintenance:
+        {
+            auto* forge = findNearestFurniture(2400.0f, [&](RE::TESObjectREFR* r, RE::TESFurniture* f) {
+                if (forgeKw && r->HasKeyword(forgeKw))
+                {
+                    return true;
+                }
+                const auto bt = f->workBenchData.benchType.get();
+                return bt == RE::TESFurniture::WorkBenchData::BenchType::kCreateObject ||
+                       bt == RE::TESFurniture::WorkBenchData::BenchType::kSmithingWeapon ||
+                       bt == RE::TESFurniture::WorkBenchData::BenchType::kSmithingArmor;
+            });
+            if (!forge || walkOrUseRef(forge))
+            {
+                RuntimeDriver::Get().RecordDragonbornHabitObserved(
+                    Core::DailyRoutineActivity::GearMaintenance, 0u, 0u, 0u, 0u, 0u);
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::Fishing:
+        {
+            if (cell->IsInteriorCell())
+            {
+                (void)ApplyNativePackage(a_dragonborn, nullptr, Core::PackageIntent::SandboxCurrent);
+                break;
+            }
+            RE::TESObjectREFR* fishSpot = nullptr;
+            float bestDist = 2400.0f;
+            const auto origin = a_dragonborn->GetPosition();
+            cell->ForEachReferenceInRange(origin, 2400.0f, [&](RE::TESObjectREFR* a_ref) {
+                if (!a_ref || a_ref->IsDeleted() || a_ref->IsDisabled())
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto* base = a_ref->GetBaseObject();
+                const char* nm = base ? base->GetName() : nullptr;
+                const char* edid = base ? base->GetFormEditorID() : nullptr;
+                const bool isWaterSpot =
+                    (nm && (containsLower(nm, "fishing") || containsLower(nm, "dock") ||
+                            containsLower(nm, "rowboat"))) ||
+                    (edid && (containsLower(edid, "fishing") || containsLower(edid, "dock") ||
+                              containsLower(edid, "jetty")));
+                if (isWaterSpot)
+                {
+                    const float d = origin.GetDistance(a_ref->GetPosition());
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        fishSpot = a_ref;
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            if (fishSpot && origin.GetDistance(fishSpot->GetPosition()) > 260.0f)
+            {
+                (void)ApplyNativePackage(a_dragonborn, fishSpot, Core::PackageIntent::TravelToNode);
+            }
+            else
+            {
+                const std::array<RE::TESBoundObject*, 4> fishes = {
+                    PluginForms::LookupSalmonMeat(),
+                    PluginForms::LookupAbeceanLongfin(),
+                    PluginForms::LookupCyrodilicSpadetail(),
+                    PluginForms::LookupHistcarp()
+                };
+                const auto idx =
+                    static_cast<std::size_t>(std::llround(std::abs(origin.x + origin.y))) %
+                    fishes.size();
+                if (auto* caught = fishes[idx])
+                {
+                    a_dragonborn->AddObjectToContainer(caught, nullptr, 1, nullptr);
+                    RuntimeDriver::Get().RecordDragonbornHabitObserved(
+                        Core::DailyRoutineActivity::Fishing, 0u, 0u, 0u, 1u, 0u);
+                }
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::Hunting:
+        {
+            if (cell->IsInteriorCell())
+            {
+                break;
+            }
+            RE::Actor* bestPrey = nullptr;
+            float bestDist = 2200.0f;
+            const auto origin = a_dragonborn->GetPosition();
+            cell->ForEachReferenceInRange(origin, 2200.0f, [&](RE::TESObjectREFR* a_ref) {
+                auto* cand = a_ref ? a_ref->As<RE::Actor>() : nullptr;
+                if (!cand || cand == a_dragonborn || cand->IsDead() || cand->IsEssential() ||
+                    cand->IsProtected() || cand->IsPlayerTeammate() ||
+                    cand->GetOwner() != nullptr)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (std::abs(cand->GetPosition().z - origin.z) > 260.0f)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const auto* race = cand->GetRace();
+                const char* rEdid = race ? race->GetFormEditorID() : nullptr;
+                if (!rEdid)
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                if (containsLower(rEdid, "horse") || containsLower(rEdid, "dog") ||
+                    containsLower(rEdid, "cow") || containsLower(rEdid, "chicken"))
+                {
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+                const bool isGame = containsLower(rEdid, "deer") || containsLower(rEdid, "elk") ||
+                                    containsLower(rEdid, "rabbit") || containsLower(rEdid, "fox") ||
+                                    containsLower(rEdid, "wolf") || containsLower(rEdid, "mudcrab") ||
+                                    containsLower(rEdid, "horker");
+                if (isGame)
+                {
+                    const float d = origin.GetDistance(cand->GetPosition());
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        bestPrey = cand;
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+            if (bestPrey)
+            {
+                (void)a_dragonborn->StartCombat(bestPrey);
+            }
+            else
+            {
+                (void)ApplyNativePackage(a_dragonborn, nullptr, Core::PackageIntent::SandboxCurrent);
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::TavernSocializing:
+        {
+            auto* chair = findNearestFurniture(1800.0f, [](RE::TESObjectREFR*, RE::TESFurniture* f) {
+                return f->furnFlags.any(RE::TESFurniture::ActiveMarker::kCanSit);
+            });
+            if (chair && walkOrUseRef(chair))
+            {
+                if (auto* mead = PluginForms::LookupNordMead())
+                {
+                    a_dragonborn->AddObjectToContainer(mead, nullptr, 1, nullptr);
+                    if (auto* equipMgr = RE::ActorEquipManager::GetSingleton())
+                    {
+                        equipMgr->EquipObject(a_dragonborn, mead);
+                    }
+                }
+            }
+            break;
+        }
+
+        case Core::DailyRoutineActivity::WarAndCouncilPrep:
+        case Core::DailyRoutineActivity::QuestingAndMarch:
+        default:
+        {
+            auto* marker = a_nodeMarkerFormId ? PluginForms::LookupLandmarkRef(a_nodeMarkerFormId)
+                                              : nullptr;
+            if (marker)
+            {
+                (void)ApplyNativePackage(a_dragonborn, marker, Core::PackageIntent::TravelToNode);
+            }
+            break;
+        }
         }
     }
 
@@ -1481,6 +2826,12 @@ namespace TrueBlood::Engine
         std::lock_guard lock(_stateMutex);
         _watchdogs.clear();
         _pendingVisualRefreshIds.clear();
+        _lootedContainers.clear();
         _antiBlockCooldownSec = 0.0;
+        _lootCooldownSec = 0.0;
+        _routineCooldownSec = 0.0;
+        _provisionCooldownSec = 0.0;
+        _hasObservedActivity = false;
+        _lastObservedActivity = Core::DailyRoutineActivity::QuestingAndMarch;
     }
 } // namespace TrueBlood::Engine

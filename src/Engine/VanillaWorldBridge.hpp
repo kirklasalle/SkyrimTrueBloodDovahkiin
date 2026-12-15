@@ -21,6 +21,8 @@ namespace TrueBlood::Engine
 
         void RegisterEventSinks();
         void ResolveThinPluginForms();
+        void ResetSessionState();
+        void EnsureCustomDialogueQuestsRunning();
 
         static void SuppressPlayerMainQuest();
         static void SuppressUncompletedMainQuests(bool a_zeroDragonSouls);
@@ -31,6 +33,8 @@ namespace TrueBlood::Engine
         static void UnlockWhiterunGate();
         static void EnableWorldDragonsAndLiftCivilWar();
         static void PlayGreybeardThunder();
+        static void ScrubPlayerDragonSoulEffects();
+        static void WarmDragonAbsorbAssets();
 
         RE::BSEventNotifyControl ProcessEvent(
             const RE::TESQuestStageEvent* a_event,

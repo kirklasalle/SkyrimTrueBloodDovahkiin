@@ -14,7 +14,7 @@ $SkseLogPath = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games
 $PluginsTxtPath = Join-Path $env:LOCALAPPDATA "Skyrim Special Edition\plugins.txt"
 $BackupRoot = Join-Path $RepoRoot "backups"
 $ManagerLogPath = Join-Path $RepoRoot "logs\TrueBloodManager.log"
-$Version = "1.2.0"
+$Version = "1.3.0"
 
 function Write-TraceLog {
     param(
@@ -230,6 +230,10 @@ function Invoke-BackupState {
     if (Test-Path $existingIni) {
         Copy-Item -Path $existingIni -Destination (Join-Path $dest "TrueBloodDovahkiin.ini") -Force
     }
+    $existingAppearance = Join-Path $TargetSkyrim "Data\SKSE\Plugins\TrueBloodDovahkiin\DragonbornAppearance.json"
+    if (Test-Path $existingAppearance) {
+        Copy-Item -Path $existingAppearance -Destination (Join-Path $dest "DragonbornAppearance.json") -Force
+    }
     $saveCount = 0
     if (Test-Path $SavesDir) {
         $saveDest = Join-Path $dest "Saves"
@@ -412,6 +416,12 @@ function Invoke-CleanInstall {
     Write-Host "[Clean Install] Creating automatic pre-install backup..." -ForegroundColor Cyan
     [void](Invoke-BackupState -Tag "pre-install" -TargetSkyrim $TargetSkyrim)
 
+    $appearancePath = Join-Path $TargetSkyrim "Data\SKSE\Plugins\TrueBloodDovahkiin\DragonbornAppearance.json"
+    $savedAppearanceBytes = $null
+    if ((Test-Path -LiteralPath $appearancePath) -and -not (Test-IsReparsePoint -Path $appearancePath)) {
+        $savedAppearanceBytes = [System.IO.File]::ReadAllBytes($appearancePath)
+    }
+
     Write-Host "[Clean Install] Purging any prior TrueBloodDovahkiin installation..." -ForegroundColor Cyan
     $purged = Remove-TrackedInstallFiles -TargetSkyrim $TargetSkyrim
     Write-TraceLog "Purged $purged prior file(s) before deploying clean payload."
@@ -467,6 +477,16 @@ function Invoke-CleanInstall {
     $installTracePath = Join-Path $dataDir "SKSE\Plugins\TrueBloodDovahkiin\install_trace.log"
     [System.IO.File]::WriteAllLines($installTracePath, $traceLines.ToArray(), $utf8NoBom)
 
+    if ($null -ne $savedAppearanceBytes) {
+        $restoreParent = Split-Path -Parent $appearancePath
+        if (-not (Test-Path $restoreParent)) {
+            New-Item -ItemType Directory -Path $restoreParent -Force | Out-Null
+        }
+        [System.IO.File]::WriteAllBytes($appearancePath, $savedAppearanceBytes)
+        Write-TraceLog "Preserved user sculpted DragonbornAppearance.json across Clean Install."
+        Write-Host "  [PRESERVED] Restored custom DragonbornAppearance.json." -ForegroundColor DarkCyan
+    }
+
     $post = Get-PreflightReport -TargetSkyrim $TargetSkyrim
     if (-not ($post.InstalledManifest -and $post.InstalledFilesOk -and $post.EslActiveInPlugins)) {
         Write-TraceLog "Post-install verification failed!" "ERROR"
@@ -476,8 +496,8 @@ function Invoke-CleanInstall {
     Write-TraceLog "Clean Install SUCCESS: $($payload.Count) files verified + *TrueBloodDovahkiin.esl active."
     Write-Host "[Clean Install] SUCCESS! $($payload.Count) files verified + *TrueBloodDovahkiin.esl active." -ForegroundColor Green
     Write-Host "  Trace Log    : $ManagerLogPath" -ForegroundColor Gray
-    Write-Host "  Mid-Save Tip : Drop into any save! Existing saves prompt before adopting; F10 opens Config." -ForegroundColor Gray
-    Write-Host "  Safe Remove  : Use F10 -> Prepare Clean Uninstall (or 'tbduninstall') before uninstalling mid-run." -ForegroundColor Gray
+    Write-Host "  Mid-Save Tip : Drop into any save! Existing saves prompt before adopting; Ctrl+F8 opens Config." -ForegroundColor Gray
+    Write-Host "  Safe Remove  : Use Ctrl+F8 -> Prepare Clean Uninstall (or 'tbduninstall') before uninstalling mid-run." -ForegroundColor Gray
 }
 
 function Invoke-CleanUninstall {
@@ -490,7 +510,7 @@ function Invoke-CleanUninstall {
     }
 
     if (-not $SkipPrompt) {
-        Write-Host "REMINDER: If uninstalling mid-playthrough, run 'F10 -> Prepare Clean Uninstall' (or 'tbduninstall')" -ForegroundColor Yellow
+        Write-Host "REMINDER: If uninstalling mid-playthrough, run 'Ctrl+F8 -> Prepare Clean Uninstall' (or 'tbduninstall')" -ForegroundColor Yellow
         Write-Host "and save your game before exiting Skyrim so vanilla Main Quests and Word Walls are restored." -ForegroundColor Yellow
         $ans = Read-Host "Proceed with surgical Clean Uninstall? (Y/N)"
         if ($ans -notin @("Y", "y", "YES", "yes")) {

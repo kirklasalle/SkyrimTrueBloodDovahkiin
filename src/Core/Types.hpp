@@ -153,7 +153,149 @@ namespace TrueBlood::Core
         CompleteCampaignClimax,
         PrepareCleanUninstall,
         PromptPostAlduinEpilogue,
-        NotifyPlayer
+        SpendDragonbornGold,
+        NotifyPlayer,
+        RequestMilestoneAutosave,
+        UpdateLastKnownMapMarker,
+        GrantFollowerReward
+    };
+
+    enum class StrategicGoal : std::uint8_t
+    {
+        PrepareForWatchtower = 0,
+        GatherSuppliesAndPotions = 1,
+        ForgeBetterGear = 2,
+        RecruitMissingRole = 3,
+        SecureMainQuestObjective = 4,
+        RecoverAndResupply = 5,
+        PursueCompanySidequest = 6,
+        AssaultSkuldafn = 7
+    };
+
+    enum class SidequestCategory : std::uint8_t
+    {
+        DragonHunt = 0,
+        BanditBounty = 1,
+        TreasureDelve = 2,
+        VillageAid = 3,
+        SupplyRun = 4
+    };
+
+    struct FollowerVote
+    {
+        std::string voterName;
+        FollowerRole role{FollowerRole::Unassigned};
+        bool approve{false};
+        std::string reason;
+    };
+
+    struct SidequestPollResult
+    {
+        std::string questTitle;
+        SidequestCategory category{SidequestCategory::BanditBounty};
+        bool approved{false};
+        std::uint32_t yesVotes{0};
+        std::uint32_t noVotes{0};
+        std::vector<FollowerVote> votes;
+    };
+
+    struct DragonbornEconomyState
+    {
+        std::uint32_t goldSeptims{150u};
+        std::uint32_t dragonBonesCollected{0u};
+        std::uint32_t dragonScalesCollected{0u};
+        std::uint32_t chestsLootedCount{0u};
+        std::uint32_t potionsPurchased{0u};
+        std::uint32_t gearUpgradesPurchased{0u};
+        std::uint32_t innStaysPaid{0u};
+        StrategicGoal activeGoal{StrategicGoal::PrepareForWatchtower};
+        std::string activeGoalReason{"Preparing for the Western Watchtower prospect"};
+        std::string activeSidequestTitle;
+        double activeSidequestUntilDay{0.0};
+        std::vector<std::string> questItemsSecured;
+    };
+
+    enum class DailyRoutineActivity : std::uint8_t
+    {
+        Sleeping = 0,
+        CookingAndEating = 1,
+        AlchemyBrewing = 2,
+        GearMaintenance = 3,
+        Fishing = 4,
+        Hunting = 5,
+        TavernSocializing = 6,
+        WarAndCouncilPrep = 7,
+        QuestingAndMarch = 8
+    };
+
+    enum class GuildAllegiance : std::uint8_t
+    {
+        Undecided = 0,
+        Companions = 1,
+        Dawnguard = 2,
+        CollegeOfWinterhold = 3,
+        VigilantOfStendarr = 4
+    };
+
+    enum class CivilWarStance : std::uint8_t
+    {
+        NeutralMediator = 0,
+        ImperialLegion = 1,
+        Stormcloaks = 2
+    };
+
+    struct PremierSidequest
+    {
+        std::string id;
+        std::string title;
+        std::string hold;
+        CampaignAct minAct{CampaignAct::Act1_Awakening};
+        SidequestCategory category{SidequestCategory::BanditBounty};
+        GuildAllegiance requiredGuild{GuildAllegiance::Undecided};
+        std::uint32_t goldReward{150u};
+        double warReadinessBonus{6.0};
+    };
+
+    struct DragonbornLifeState
+    {
+        DailyRoutineActivity currentActivity{DailyRoutineActivity::QuestingAndMarch};
+        double lastGameHour{10.0};
+        std::uint32_t mealsCooked{0u};
+        std::uint32_t mealsEaten{0u};
+        std::uint32_t potionsBrewed{0u};
+        std::uint32_t poisonsBrewed{0u};
+        std::uint32_t fishCaught{0u};
+        std::uint32_t gameHunted{0u};
+        GuildAllegiance guildAllegiance{GuildAllegiance::Undecided};
+        CivilWarStance civilWarStance{CivilWarStance::NeutralMediator};
+        double warReadinessPercent{0.0};
+        bool councilPrepComplete{false};
+        std::string preferredRoutineOverride;
+        std::vector<std::string> completedPremierSidequests;
+    };
+
+    struct LastKnownSightingState
+    {
+        std::string hold{"Whiterun"};
+        std::string source{"Unreported"};
+        std::string label{"True Dragonborn — Last Sighting"};
+        double gameDay{0.0};
+        float worldX{0.0f};
+        float worldY{0.0f};
+        float worldZ{0.0f};
+        std::uint32_t markerRefFormId{0u};
+        bool known{false};
+    };
+
+    struct FollowerRewardState
+    {
+        double playerServiceDays{0.0};
+        double lastServiceAccrualDay{0.0};
+        std::uint32_t claimedServiceMask{0u};
+        std::uint32_t claimedPlotMask{0u};
+        double lastNeedProvisionDay{-10.0};
+        std::uint32_t giftsGivenCount{0u};
+        std::vector<std::string> grantedRewardTitles;
     };
 
     struct CampaignNode
@@ -373,6 +515,16 @@ namespace TrueBlood::Core
         std::uint32_t baselineNodeIndex{0};
         std::vector<VanillaQuestSnapshot> baselineVanillaQuests;
         std::vector<std::uint32_t> silencedWordWallRefIds;
+
+        double watchtowerCompletedDay{0.0};
+        DragonbornEconomyState economy{};
+        DragonbornLifeState life{};
+
+        std::uint32_t campFireRefFormId{0u};
+        std::uint32_t campBedrollRefFormId{0u};
+        std::uint32_t milestoneAutosaveMask{0u};
+        LastKnownSightingState lastKnownSighting{};
+        FollowerRewardState followerRewards{};
     };
 
     [[nodiscard]] constexpr std::string_view ToString(PacingMode a_mode) noexcept
@@ -523,6 +675,84 @@ namespace TrueBlood::Core
             return "Post-Alduin Epilogue";
         default:
             return "Fresh Helgen Start";
+        }
+    }
+
+    [[nodiscard]] constexpr std::string_view ToString(StrategicGoal a_goal) noexcept
+    {
+        switch (a_goal)
+        {
+        case StrategicGoal::GatherSuppliesAndPotions:
+            return "Gather Supplies & Potions";
+        case StrategicGoal::ForgeBetterGear:
+            return "Upgrade Arms & Armor";
+        case StrategicGoal::RecruitMissingRole:
+            return "Recruit Missing Shield Role";
+        case StrategicGoal::SecureMainQuestObjective:
+            return "Advance Main Quest";
+        case StrategicGoal::RecoverAndResupply:
+            return "Convalesce & Resupply";
+        case StrategicGoal::PursueCompanySidequest:
+            return "Company Sidequest Detour";
+        case StrategicGoal::AssaultSkuldafn:
+            return "Assault Skuldafn & Alduin";
+        default:
+            return "Prepare for Western Watchtower";
+        }
+    }
+
+    [[nodiscard]] constexpr std::string_view ToString(DailyRoutineActivity a_act) noexcept
+    {
+        switch (a_act)
+        {
+        case DailyRoutineActivity::Sleeping:
+            return "Sleeping / Resting";
+        case DailyRoutineActivity::CookingAndEating:
+            return "Cooking & Eating";
+        case DailyRoutineActivity::AlchemyBrewing:
+            return "Brewing Potions & Poisons";
+        case DailyRoutineActivity::GearMaintenance:
+            return "Honing Steel & Armor";
+        case DailyRoutineActivity::Fishing:
+            return "Fishing at Riverbank";
+        case DailyRoutineActivity::Hunting:
+            return "Hunting Wild Game";
+        case DailyRoutineActivity::TavernSocializing:
+            return "Hearth & Tavern Evening";
+        case DailyRoutineActivity::WarAndCouncilPrep:
+            return "War & Season Unending Prep";
+        default:
+            return "Questing & Campaign March";
+        }
+    }
+
+    [[nodiscard]] constexpr std::string_view ToString(GuildAllegiance a_guild) noexcept
+    {
+        switch (a_guild)
+        {
+        case GuildAllegiance::Companions:
+            return "The Companions";
+        case GuildAllegiance::Dawnguard:
+            return "The Dawnguard";
+        case GuildAllegiance::CollegeOfWinterhold:
+            return "College of Winterhold";
+        case GuildAllegiance::VigilantOfStendarr:
+            return "Vigilants of Stendarr";
+        default:
+            return "Independent Nord";
+        }
+    }
+
+    [[nodiscard]] constexpr std::string_view ToString(CivilWarStance a_stance) noexcept
+    {
+        switch (a_stance)
+        {
+        case CivilWarStance::ImperialLegion:
+            return "Imperial Legion";
+        case CivilWarStance::Stormcloaks:
+            return "Stormcloaks";
+        default:
+            return "Neutral Truce (Season Unending)";
         }
     }
 } // namespace TrueBlood::Core

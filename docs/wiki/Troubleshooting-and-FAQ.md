@@ -7,7 +7,7 @@
 | Log | Path | When to Check |
 | :--- | :--- | :--- |
 | **SKSE Plugin Runtime Log** | `Documents\My Games\Skyrim Special Edition\SKSE\TrueBloodDovahkiin.log` | Crashes, campaign node state, quest adoption, soul absorption hooks, or TrueGaze detection. |
-| **Installer & Preflight Trace Log** | `C:\ProgramData\TrueBloodDovahkiin\logs\` | `TrueBloodManager.bat` / `Deploy-TrueBlood.ps1` SHA-256 verification, `plugins.txt` edits, or permission errors. |
+| **Installer & Preflight Trace Log** | `C:\ProgramData\TrueBloodDovahkiin\logs\` | `TrueBloodManager.bat` / `Manage-TrueBlood.ps1` SHA-256 verification, `plugins.txt` edits, or permission errors. |
 
 You can view recent entries from both logs directly from **`TrueBloodManager.bat` → Option `[7]`**.
 
@@ -22,10 +22,10 @@ You can view recent entries from both logs directly from **`TrueBloodManager.bat
 Earlier prototypes fixed that exact edge case! As of `v1.1.2` / `v1.2.0`, mid-save adoption scales from **real vanilla Main Quest completion** rather than elapsed player days alone. Use `tbdstatus` to inspect your live campaign node and `tbdfallback` / `tbdadopt` if testing recovery scenarios.
 
 ### Rumor text in the top-left corner vanishes too fast or gets truncated
-`v1.2.0` defaults `bUseModalRumorDialog=false` for clean, non-intrusive gameplay notifications, replacing long single-line truncation with **two staggered HUD beats (`2.4s` apart)** plus full archival in *The Tracker's Ledger*. If you prefer modal reading boxes for accessibility, toggle `bUseModalRumorDialog=true` in `TrueBloodDovahkiin.ini` or press **`F10`** in-game.
+`v1.2.0+` defaults `bUseModalRumorDialog=false` for clean, non-intrusive gameplay notifications, replacing long single-line truncation with **two staggered HUD beats (`2.4s` apart)** plus full archival in *The Tracker's Ledger*. If you prefer modal reading boxes for accessibility, toggle `bUseModalRumorDialog=true` in `TrueBloodDovahkiin.ini` or press **`Ctrl+F8`** in-game.
 
 ### Are M1 / M2 mouse buttons swapped by True Blood Dovahkiin?
-**No.** True Blood Dovahkiin does not hook mouse buttons (`M1`/`M2`) or combat attack bindings. Only optional keyboard scancodes (`F10` = `68`, `G` = `34` by default) are listened to, and both can be changed or unbound in `TrueBloodDovahkiin.ini`. If mouse inputs appear swapped, test launching with `TrueBloodDovahkiin.esl` / `.dll` disabled or check your Skyrim `ControlMap_Custom.txt` / ENB / overlay settings.
+**No.** True Blood Dovahkiin does not hook mouse buttons (`M1`/`M2`) or combat attack bindings. Only optional keyboard scancodes (`Ctrl+F8` = `66` with modifier `2`, `G` = `34` by default) are listened to, and both can be changed or unbound in `TrueBloodDovahkiin.ini`. If mouse inputs appear swapped, test launching with `TrueBloodDovahkiin.esl` / `.dll` disabled or check your Skyrim `ControlMap_Custom.txt` / ENB / overlay settings.
 
 ### Can I still recruit my own personal Skyrim follower?
 **Yes.** Your vanilla follower slot remains intact alongside Hrolfrik's `0 → 2 → 4` shield company.

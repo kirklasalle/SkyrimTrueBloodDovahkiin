@@ -118,14 +118,46 @@ namespace TrueBlood::Engine
         void ExecuteCleanUninstallTeardown(const Core::PersistentState& a_state,
                                            std::uint32_t a_resumeQuestId);
 
+        void LootDragonCorpse(RE::Actor* a_dragon, RE::Actor* a_dragonborn);
+        void LootNearbyTreasureAndItems(RE::Actor* a_dragonborn, double a_elapsedSeconds);
+        void ApplyGoldSpendInWorld(RE::Actor* a_dragonborn,
+                                   std::uint32_t a_goldCost,
+                                   std::uint32_t a_potionsToAdd,
+                                   std::string_view a_purpose);
+
+        void DriveDragonbornDailyRoutine(RE::Actor* a_dragonborn,
+                                         Core::DailyRoutineActivity a_activity,
+                                         std::uint32_t a_nodeMarkerFormId,
+                                         std::string_view a_hold,
+                                         bool a_flyOnWallNarration,
+                                         bool a_enableWildernessCamping,
+                                         std::uint32_t& a_inOutCampFireRefId,
+                                         std::uint32_t& a_inOutCampBedrollRefId,
+                                         double a_elapsedSeconds);
+
+        void PackUpOutdoorCamp(std::uint32_t& a_inOutCampFireRefId,
+                               std::uint32_t& a_inOutCampBedrollRefId);
+
+        bool UpdateLastKnownMapMarker(const Core::LastKnownSightingState& a_sighting,
+                                      std::uint32_t& a_inOutMarkerRefId,
+                                      RE::Actor* a_dragonborn,
+                                      std::uint32_t a_nodeLandmarkFormId = 0u);
+
+        void EvaluateGenerousFollowerProvision(RE::Actor* a_dragonborn,
+                                               bool a_playerInRoster,
+                                               double a_elapsedSeconds);
+
         /// Dispatches Core DMDirectives cleanly onto the Skyrim engine.
         void ExecuteDirectives(
             const std::vector<Core::DMDirective>& a_directives,
             const Core::SeamDecision& a_seam,
             const Core::RuntimeConfig& a_config,
+            const Core::LastKnownSightingState& a_lastKnownSighting,
+            std::uint32_t a_nodeLandmarkFormId,
             std::uint32_t& a_inOutDragonbornRefFormId,
             std::uint32_t& a_inOutMirmulnirRefFormId,
             std::uint16_t& a_inOutAppliedScaledLevel,
+            std::uint32_t& a_inOutMapMarkerRefId,
             std::vector<std::pair<std::uint8_t, std::uint32_t>>& a_outBoundSlots);
 
         void ResetWatchdogs();
@@ -145,6 +177,12 @@ namespace TrueBlood::Engine
         mutable std::mutex _stateMutex;
         std::unordered_map<std::uint32_t, WatchdogEntry> _watchdogs;
         std::unordered_set<std::uint32_t> _pendingVisualRefreshIds;
+        std::unordered_set<std::uint32_t> _lootedContainers;
         double _antiBlockCooldownSec{0.0};
+        double _lootCooldownSec{0.0};
+        double _routineCooldownSec{0.0};
+        double _provisionCooldownSec{0.0};
+        Core::DailyRoutineActivity _lastObservedActivity{Core::DailyRoutineActivity::QuestingAndMarch};
+        bool _hasObservedActivity{false};
     };
 } // namespace TrueBlood::Engine

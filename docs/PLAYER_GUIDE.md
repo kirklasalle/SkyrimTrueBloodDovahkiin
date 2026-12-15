@@ -1,4 +1,4 @@
-# *Skyrim: True Blood Dovahkiin* — Complete Player Guide (`v1.2.0`)
+# *Skyrim: True Blood Dovahkiin* — Complete Player Guide (`v1.3.0`)
 
 > **You are not the Dragonborn.** You are a mortal adventurer sharing Skyrim with **Hrolfrik Storm-Blade**—a persistent, living-world Nord warrior walking the Main Quest from Helgen to Sovngarde in real time. Track his trail through news broadsheets and tavern rumors, earn one of **at most four seats** in his shield-company, keep your personal vanilla followers by your side, and live with mortal stakes all the way to Skuldafn.
 
@@ -21,19 +21,20 @@
 9. [Mortality, Bleedout, Lineage Mode & Dragonborn Retreat](#9-mortality-bleedout-lineage-mode--dragonborn-retreat)
 10. [Act III Climax: Earned Passage, Legend Ending & Standalone Epilogue](#10-act-iii-climax-earned-passage-legend-ending--standalone-epilogue)
 11. [Optional `SkyrimTrueGaze` Cooperation](#11-optional-skyrimtruegaze-cooperation)
-12. [In-Game Configuration Panel (`F10`), INI Precedence & Console Commands](#12-in-game-configuration-panel-f10-ini-precedence--console-commands)
+12. [In-Game Configuration Panel (`Ctrl+F8`), INI Precedence & `35` Console Commands](#12-in-game-configuration-panel-ctrlf8-ini-precedence--35-console-commands)
 13. [Safe Mid-Run Uninstallation & Troubleshooting FAQ](#13-safe-mid-run-uninstallation--troubleshooting-faq)
 
 ---
 
 ## 1. Core Philosophy & How the Game Changes
 
-*True Blood Dovahkiin* (`v1.2.0`) is built in **pure C++23 via SKSE64 / CommonLibSSE-NG** paired with a zero-Papyrus, light-flagged plugin ([TrueBloodDovahkiin.esl](../skyrim/Data/TrueBloodDovahkiin.esl)). There are **no `.psc`/`.pex` scripts** running in your savegame VM, no SkyUI/MCM dependency, and **zero vanilla quest edits** baked into the `.esl`.
+*True Blood Dovahkiin* (`v1.3.0`) is built in **pure C++23 via SKSE64 / CommonLibSSE-NG** paired with a zero-Papyrus, light-flagged plugin ([TrueBloodDovahkiin.esl](../skyrim/Data/TrueBloodDovahkiin.esl)). There are **no `.psc`/`.pex` scripts** running in your savegame VM, no SkyUI/MCM dependency, and **zero vanilla quest edits** baked into the `.esl`.
 
 ### What Changes for You
-- **Main Quest Ownership Transfers to Hrolfrik:** Once you exit Helgen (`MQ101`) or adopt an existing save, vanilla Main Quest progression (`MQ102`–`MQ306`) is suppressed on the player so you never receive "Dragonborn of Legend" quest arrows. Hrolfrik climbs the 15-stop Main Quest ladder on Skyrim's `GameDaysPassed` calendar.
-- **No Player Dragon Soul Absorption or Word Wall Learning:** When a dragon dies—even right in front of you—the soul arcs into **Hrolfrik Storm-Blade** if he is nearby in the same space, or waits as an **Unclaimed Dragon Corpse** for you to chart and report. Word Walls whisper silently and log into *The Tracker's Ledger* instead of granting Shouts to a mortal. *(Note: On Mid-Save Adoption, Shouts and banked souls you already earned stay intact when `bPreserveExistingPlayerShoutsOnMidSave=true`.)*
-- **True `0 → 2 → 4` Shield-Company:** Hrolfrik starts **solo** (`0/4`) so you can experience the **Battle of the Western Watchtower** before he gathers allies. Only after Watchtower and High Hrothgar does his warband expand dynamically up to a hard cap of `4` followers—and you must **compete** with four named NPC rivals to claim or defend a seat.
+- **Main Quest & Riverwood `MS13` Suppression:** Once you exit Helgen (`MQ101`) or adopt an existing save, vanilla Main Quest progression (`MQ102`–`MQ306`) and Riverwood's *The Golden Claw* (`MS13` `0x00039645`) are suppressed on the player so you never receive "Dragonborn of Legend" quest arrows. Hrolfrik climbs the 15-stop Main Quest ladder on Skyrim's `GameDaysPassed` calendar.
+- **No Player Dragon Soul Absorption or Word Wall Learning:** When a dragon dies—even right in front of you—`MQKillDragonFaction` / `MQNoDragonAbsorb` guards plus native soul beam/shader redirection route the soul cleanly into **Hrolfrik Storm-Blade** if he is nearby in the same space, or wait as an **Unclaimed Dragon Corpse**. Word Walls whisper silently and log into *The Tracker's Ledger*. *(Note: On Mid-Save Adoption, Shouts and banked souls you already earned stay intact when `bPreserveExistingPlayerShoutsOnMidSave=true`.)*
+- **Living-World Agency, Dialogue & Survival Mode Compatibility:** Hrolfrik loots fallen dragons and treasure chests, spends Septims, polls his 4 companions on sidequests (`tbdpoll`), lives out Fly-on-the-Wall daily circadian routines (sleep, cook/eat, alchemy potions & poisons, smithing, fishing, hunting, tavern socializing), pitches physical Campfires + Bedrolls outdoors in Survival Mode, carries a Torch & hot Venison Stew in snowy holds, pursues `10` iconic Premier Sidequests, chooses a Guild & Civil War/Council stance, and rewards loyal followers for surviving service days (`3d`/`7d`/`14d`), major plot quests, and urgent needs (`tbdrewards`).
+- **True `0 → 2 → 4` Shield-Company + `TBD_DB` Conversation:** Talk directly to Hrolfrik across **7 branching dialogue topics** (`TBD_DB` `0x01000824`), or sculpt & save his look permanently (`tbdsculpt` / `tbdsaveappearance`). Hrolfrik starts **solo** (`0/4`) so you can experience the **Battle of the Western Watchtower**, then expands dynamically up to `4` followers while reserving a `0.35d` Watchtower grace window for you.
 - **No Plot Armor:** Mortal adventurers enter **22-second Follower Bleedout** on lethal hits instead of instant death (Standard) or carry on in the same living timeline as a successor (Lineage Mode). Meanwhile, Hrolfrik himself can fall in battle (`HeroicRetreat` or `HardcoreAlduinEscalation`).
 
 ### What Stays 100% Yours
@@ -51,10 +52,10 @@
 | **Skyrim Special Edition (`1.5.97`)** | **SKSE64** + **Address Library for SKSE Plugins** (All-in-one SE) |
 | **Skyrim Anniversary Edition (`1.6.x` / `1.7.104+`)** | **SKSE64** + **Address Library for SKSE Plugins** (All-in-one AE — `versionlib-1-7-104-0.bin` supported) |
 | **Skyrim VR (`1.4.15`)** | **SKSEVR** + **VR Address Library** + **Skyrim VR ESL Support** *(required so Skyrim VR loads `.esl` plugins cleanly)* |
-| **Optional Companion Mod** | [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll` v1.x) — automatic zero-link cooperation |
+| **Optional Companion Mod** | [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll` v1.x / v2.x) — automatic zero-link cooperation |
 
 > [!TIP]
-> You do **not** need SkyUI, MCM Helper, or Fuz Ro D-oh! *True Blood Dovahkiin* provides a native Scaleform/MessageBox **Configuration Panel (`F10`)** and ships clean-room silent timing `.wav` files across 12 innkeeper voice types so Hold rumors hold cleanly on screen.
+> You do **not** need SkyUI, MCM Helper, or Fuz Ro D-oh! *True Blood Dovahkiin* provides a native Scaleform/MessageBox **Configuration Panel (`Ctrl+F8`)** (avoiding Community Shaders `F10` / SkyrimCinema `Shift+F10`) and ships `36` clean-room silent timing `.wav` files across 12 innkeeper rumor & 24 Hrolfrik dialogue voice types so rumors and `TBD_DB` conversations hold cleanly on screen.
 
 ### Option A: One-Click Managed Installer (`TrueBloodManager.bat`, Direct Steam)
 1. Double-click [TrueBloodManager.bat](../TrueBloodManager.bat) from the mod root folder (wraps [Manage-TrueBlood.ps1](../scripts/Manage-TrueBlood.ps1)).
@@ -66,7 +67,7 @@
 4. Launch via **`[1] Play Skyrim`** (or `skse64_loader.exe`).
 
 ### Option B: Mod Organizer 2 / Vortex (FOMOD Presets)
-Install the release archive (`TrueBloodDovahkiin-v1.2.0-SE-AE-VR.zip`) or point MO2 at `skyrim/Data/`. During FOMOD setup ([ModuleConfig.xml](../fomod/ModuleConfig.xml)), select one of three gameplay presets (or tweak every knob live in-game via `F10`):
+Install the release archive (`TrueBloodDovahkiin-v1.3.0-SE-AE-VR.zip`) or point MO2 at `skyrim/Data/`. During FOMOD setup ([ModuleConfig.xml](../fomod/ModuleConfig.xml)), select one of three gameplay presets (or tweak every knob live in-game via `Ctrl+F8`):
 
 | Preset | Pacing Mode | Player Mortality | Dragonborn Vulnerability | Key Tunables |
 | :--- | :--- | :--- | :--- | :--- |
@@ -148,8 +149,9 @@ Because Skyrim disables omniscient Main Quest arrows on you, **intelligence gath
 3. **Hold Innkeeper Rumors (`TBD_AskDB`):** Speak to any innkeeper (`JobInnkeeperFaction`, e.g., Hulda at The Bannered Mare or Orgnar at Sleeping Giant Inn) and select **`"Any word on the Nord Dragonborn?"`**.
    - Subtitles hold cleanly (`~5.5s` via included silent timing `.wav`s).
    - **2-Beat Staggered HUD Delivery (Default):** Prints two crisp, readable HUD notifications spaced `2.4s` apart without interrupting combat or exploration, and appends the full rumor to *The Tracker's Ledger*.
-   - **Optional Accessibility Popup (`bUseModalRumorDialog=true`):** Toggle in `F10` if you prefer a pausing `MessageBox` popup.
-4. **Word Wall Scouting & Unclaimed Dragon Reports (`tbdreport`):** Approaching a Word Wall alerts `"Word Wall charted in Tracker's Ledger"`. Slaying a dragon while Hrolfrik is elsewhere banks its corpse in your ledger. Run `tbdreport` (or reunite with him) to brief Hrolfrik, redirect claimed souls to him, and earn **Player Worthiness**.
+   - **Optional Accessibility Popup (`bUseModalRumorDialog=true`):** Toggle in `Ctrl+F8` if you prefer a pausing `MessageBox` popup.
+4. **Word Wall Scouting, Unclaimed Dragon Reports & Last-Known Sighting Map Pin (`tbdreport`):** Approaching a Word Wall alerts `"Word Wall charted in Tracker's Ledger"`. Slaying a dragon while Hrolfrik is elsewhere banks its corpse in your ledger. Meanwhile, reading *The Dovahkiin Dispatch*, asking for a Tavern Rumor, or spotting Hrolfrik within line-of-sight updates a **visible-only Last-Known-Sighting pin** on Skyrim's world map (no fast travel allowed).
+5. **Strategic Milestone Autosaves & Dragonborn-Only Perimeters:** Creates clean `TrueBlood_<Milestone>` autosaves at key campaign nodes and notifies you when holding the outer perimeter at Dragonborn-only sanctums (`Ustengrav`, `ThalmorEmbassy`, locked `Skuldafn`).
 
 ---
 
@@ -250,7 +252,9 @@ Rather than fixed script quests, real combat telemetry drives Hrolfrik's hiring 
 *\*Note: `PartyRosterManager` computes Worthiness as `(baseCombatSkill * 0.60) + (localRenown * 0.40) + 18.0 (if role matches current priority need) + 22.0 (if BattleWitnessed)`.*
 
 ### Claiming & Defending Your Seat
-- **Apply in-game** via `F10 -> Shield-Company & Climax` or console `tbdapply <vanguard|ranged|healer|scout>`.
+- **Apply in-game** via `Ctrl+F8 -> Company & Climax` or console `tbdapply <vanguard|ranged|healer|scout>`.
+- **Follower Service Rewards, Plot Artifacts & Need Provisioning (`tbdrewards`):** Surviving inside any of the 4 follower slots earns tiered gifts (**3d** Vigorous Healing Potions x2, **7d** Skyforge Steel Sword, **14d** Elven Sword), major campaign artifacts (**Watchtower** Amulet of Talos, **Ustengrav** Elixirs of Resist Fire x2, **Kynesgrove** Glass Sword, **Throat of the World** Ebony Sword, **Sovngarde** Daedric Sword), and generous emergency rations/weapons when wounded, cold/hungry in Survival Mode, or under-armed.
+- **Fly-on-the-Wall Daily Routines & Survival Camping (`tbdwatch`):** Watch Hrolfrik eat, sleep (`22:00–06:00`), pitch real Campfires + Bedrolls outdoors, wield a Torch & hot Venison Stew in snowy holds, brew potions/poisons, forge gear, fish, hunt, pursue `10` Premier Sidequests, and prepare for Guilds/Civil War (`tbdfaction`).
 - **Open Slot Thresholds:**
   - Slot #1 requires **`>= 35.0`** Worthiness
   - Slot #2 requires **`>= 45.0`** Worthiness
@@ -286,7 +290,7 @@ When you take lethal damage (`CombatMortalityHook` on `Character::HandleHealthDa
    - **`Lineage` Mode (Safe Soft-Reset in the Same Living World):**
      - Logs your fallen hero (name, level, rank, Hold, node, day) in **Hall of the Fallen** (*Tracker's Ledger*).
      - Drops a **Fallen Remains chest** at your death site containing transferable non-quest gear (**retaining *The Dovahkiin Dispatch* & *The Tracker's Ledger***).
-     - Advances `GameDaysPassed` by `+3.5` days (`fLineageClockAdvanceDays`), restores vitals, teleports you cleanly to **Riverwood**, and opens **`RaceSexMenu`** so a successor picks up the story in the exact same world—without breaking your third-party perk trees, skills, or modded quests.
+     - Advances `GameDaysPassed` by `+3.5` days (`fLineageClockAdvanceDays`), restores vitals (and zeroes Creation Club Survival Mode `Survival_HungerNeedValue`, `Survival_ExhaustionNeedValue`, `Survival_ColdNeedValue`), teleports you cleanly to **Riverwood**, and opens **`RaceSexMenu`** so a successor picks up the story in the exact same world—without breaking your third-party perk trees, skills, or modded quests.
 
 ### Dragonborn Vulnerability (`HeroicRetreat` vs. `HardcoreAlduinEscalation`)
 Hrolfrik has no essential invulnerability bypass in combat:
@@ -303,7 +307,7 @@ Hrolfrik has no essential invulnerability bypass in combat:
 
 Once Hrolfrik binds Odahviing at **Dragonsreach** (`Node 12 — DragonsreachTrap`), three distinct outcomes exist ([ClimaxAndAftermathTests.cpp](../tests/ClimaxAndAftermathTests.cpp)):
 
-1. **Earned Passage (`EarnedPassage`):** Reach **Lieutenant** (`StandingRank::Lieutenant` or `>= 85.0` Worthiness) before `DragonsreachTrap` clears. Press **`F10` -> `Company & Climax` -> `Board Odahviing`** (or type `tbdskuldafn`) to ride north—transitioning you cleanly into **`Skuldafn01`** with Hrolfrik and active company companions arriving beside you.
+1. **Earned Passage (`EarnedPassage`):** Reach **Lieutenant** (`StandingRank::Lieutenant` or `>= 85.0` Worthiness) before `DragonsreachTrap` clears. Press **`Ctrl+F8` -> `Company & Climax` -> `Board Odahviing`** (or type `tbdskuldafn`) to ride north—transitioning you cleanly into **`Skuldafn01`** with Hrolfrik and active company companions arriving beside you.
 2. **The Legend Ending (`LegendEnding`):** While sworn in the Shield-Company at **Skuldafn** (`Node 13`), if you suffer lethal bleedout holding the temple portal in Lineage Mode, **Hall of the Fallen** memorializes your sacrifice, a **spectral shader** cloaks your form, and you cross straight into **`Sovngarde01`** beside Hrolfrik to watch Alduin's defeat firsthand before the *Dispatch* prints your eternal tribute.
 3. **Standalone Victory Epilogue (`StandaloneVictory`):** Even if you played solo across Skyrim as an alchemist, merchant, or Thief without ever joining Hrolfrik's warband, Alduin eventually falls at `Node 14`. Bards and innkeepers sing of Hrolfrik Storm-Blade's triumph, and *The Dovahkiin Dispatch* publishes the **Victory Special Edition**.
 
@@ -311,32 +315,36 @@ Once Hrolfrik binds Odahviing at **Dragonsreach** (`Node 12 — DragonsreachTrap
 
 ## 11. Optional `SkyrimTrueGaze` Cooperation
 
-If [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll` v1.x) is active in your load order and `bEnableTrueGazeCooperation=true`:
+If [`SkyrimTrueGaze`](https://github.com/kirklasalle/SkyrimTrueGaze) (`TrueGaze.dll` v1.x / v2.x) is active in your load order and `bEnableTrueGazeCooperation=true`:
 - Both plugins safely chain `PlayerCharacter::Update` (`0x0AD` SE/AE, `0x0AF` VR) with zero conflicts or link dependencies.
 - **Cognitive Expressions:** Hrolfrik's HCEP gaze shifts to **`Spirit`** on recruitment/Watchtower victory, **`Think`** during Heroic Retreat convalescence, and **`Heart`** when watching over a bleeding-out ally.
 - **Sustained Eye Contact:** Holding mutual eye contact with Hrolfrik at `Micro` range for **`>= 2.5` seconds** earns **`+5.0` Player Worthiness** once per campaign milestone!
 
 ---
 
-## 12. In-Game Configuration Panel (`F10`), INI Precedence & Console Commands
+## 12. In-Game Configuration Panel (`Ctrl+F8`), INI Precedence & `35` Console Commands
 
-### Precedence Rule (`v1.2.0`)
-At load (`kDataLoaded`, `kPreLoadGame`, `kNewGame`, `kPostLoadGame`), settings load from [`DragonbornProfile.json`](../config/DragonbornProfile.json) **first**, and then [`TrueBloodDovahkiin.ini`](../config/TrueBloodDovahkiin.ini) **overrides** matching keys. When you click **`Save Config to INI`** in the `F10` Configuration Panel, your custom sliders persist permanently across restarts!
+### Precedence Rule (`v1.3.0`)
+At load (`kDataLoaded`, `kPreLoadGame`, `kNewGame`, `kPostLoadGame`), settings load from [`DragonbornProfile.json`](../config/DragonbornProfile.json) **first**, and then [`TrueBloodDovahkiin.ini`](../config/TrueBloodDovahkiin.ini) **overrides** matching keys. When you click **`Save Config to INI`** in the `Ctrl+F8` Configuration Panel, your custom settings persist permanently across restarts!
 
-### Complete `F10` Configuration Panel Map
-Press **`F10`** (`iConfigPanelHotkey=68`, or run `tbdmenu`):
+### Complete `Ctrl+F8` Configuration Panel Map
+Press **`Ctrl+F8`** (`iConfigPanelHotkey=66`, `iConfigPanelModifier=2`, avoiding Community Shaders `F10` and SkyrimCinema `Shift+F10`—or run `tbdmenu`). All menus use vertical/compact 2–6 button pages with **`Esc`** or **`Ctrl+F8`** to close immediately and **`Tab`** to go back:
 
-- **Hub Page:**
-  - `1. Simulation & Pacing` -> Toggle Master Switch (`Enabled`), Pacing (`Elastic`/`Strict`), Post-Watchtower Speed (`1.00x`/`1.65x`/`2.25x`), Asymmetric Level Offset (`+4`/`+8`/`+12`), Persistent Dungeon Aftermath (`ON`/`OFF`).
-  - `2. Mortality & Vulnerability` -> Cycle Mortality (`Standard`/`Lineage`), Vulnerability (`HeroicRetreat`/`HardcoreAlduinEscalation`), Bleedout Duration (`15s`/`22s`/`30s`), Toggle Mid-Save Adoption & Preserving Banked Shouts, Toggle Modal Rumor Popup (`2-Beat HUD` vs `Modal Box`).
-  - `3. Shield-Company & Climax` -> Toggle `TrueGaze` Cooperation, Cycle Squad Orders (`Follow`/`Hold`/`Flank`/`Rally`), Board Odahviing (when `EarnedPassage` active), Apply/Join Roster, Prepare Clean Uninstall.
-  - `4. Save Config to INI` -> Writes all live values to `Data\SKSE\Plugins\TrueBloodDovahkiin.ini`.
+- **Hub Page (`Simulation` | `Mortality` | `Company` | `Hrolfrik` | `Save INI` | `Close`):**
+  - **`Simulation` (Pages 1/3 – 3/3):** Engine (`ON`/`OFF`), Pacing (`Elastic`/`Strict`), Post-Watchtower Speed (`1.00x`/`1.65x`/`2.25x`), Asymmetric Level Offset (`+4`/`+8`/`+12`), Persistent Dungeon Aftermath, Mid-Save Adoption, Modal Rumor Box, `TrueGaze` Interop, Milestone Autosaves, Last-Known Map Pin, and Panel Hotkey.
+  - **`Mortality`:** Cycle Mortality (`Standard`/`Lineage`), Dragonborn Mode (`HeroicRetreat`/`HardcoreAlduinEscalation`), Bleedout Timer (`15s`/`22s`/`35s`), and Dragonborn Recovery Days (`2d`/`3d`/`4d`).
+  - **`Company`:** `Apply Slot`, `Poll Quest`, `Skuldafn`, and `Settings` (`Anti-Block`, Follower `Rewards`, `Uninstall...`).
+  - **`Hrolfrik`:**
+    - `Appearance` -> **`Sculpt (RaceMenu)`** (opens `RaceSexMenu` builder then restores your character), **`Copy My Look`**, and **`Reset Default`** (saved to `Data\SKSE\Plugins\TrueBloodDovahkiin\DragonbornAppearance.json`).
+    - `Habits` (Pages 1/2 – 2/2) -> Routine (`Auto`/`Alchemy`/`Cook`/`Fish`/`Hunt`/`Quest`), `Fly-on-Wall Cues`, and `Wilderness Camping & Torch Warmth`.
+    - `Factions` -> Cycle Guild, War/Council Stance, Poll Next Premier Quest, and toggle Premier Sidequests.
+  - **`Save INI`:** Writes all live values to `Data\SKSE\Plugins\TrueBloodDovahkiin.ini`.
 
-### Complete `27` Console Commands Reference (`tbd*`)
+### Complete `35` Console Commands Reference (`tbd*`)
 
 | Command | Arguments | What It Does |
 | :--- | :--- | :--- |
-| `tbdhelp` | — | Lists all 27 `tbd*` commands in the console. |
+| `tbdhelp` | — | Lists all **35** `tbd*` commands in the console. |
 | `tbdstatus` | — | Shows DM day, node, pacing, Dragonborn level/armor/status, Alduin threat, roster count, gates, `TrueGaze` version. |
 | `tbdai` | *(optional target ref)* | Inspects selected actor (or Hrolfrik): `AIProcess` level, active `TESPackage`, `LinkedRef`, `SimulationTier`, `CombatStyle`, `AIDATA`, stuck watchdog. |
 | `tbdroster` | — | Displays `0 -> 4` unlocked slots, occupied seats, Worthiness/Trust scores, StandingRank, Friendly-Fire strikes, telemetry counters. |
@@ -350,18 +358,26 @@ Press **`F10`** (`iConfigPanelHotkey=68`, or run `tbdmenu`):
 | `tbdwatchtower` | — | Triggers the Western Watchtower Mirmulnir battle event. |
 | `tbdwordwall` | — | Simulates mortal Word Wall suppression and scouting ledger entry. |
 | `tbdreport` | — | Reports charted Word Walls & unclaimed dragons to Hrolfrik for Worthiness & soul sync. |
-| `tbdrumors` | `[hold]` | Triggers a Hold-scoped Tavern Rumor (same 2-beat HUD / modal setting as innkeepers). |
+| `tbdrumors` | `[hold]` | Triggers a Hold-scoped Tavern Rumor (same 2-beat HUD / modal setting as innkeepers) and updates the Last-Known Map Pin. |
 | `tbdapply` | `[vanguard\|ranged\|healer\|scout]` | Applies for an open Shield-Company seat (or triggers `+25.0` Worthiness Slot-Challenge if `4/4`). |
 | `tbdrecruit` | — | Evaluates autonomous NPC rival hiring (`Torbjorn`, `Astrid`, `Bror`, `Svenja`). |
 | `tbdorder` | `<follow\|hold\|flank\|rally>` | Issues a tactical Shield-Company order (identical to pressing `G`). |
 | `tbdbleedout` | — | Enters Stage 1 `22s` Follower Bleedout test. |
 | `tbdrescue` | — | Tests Bleedout rescue & *Battlefield Trauma* (`0x01000832`) application. |
-| `tbdlineage` | — | Tests Lineage Mode Remains chest, Hall of the Fallen entry, `+3.5d` clock jump, Riverwood move, & `RaceSexMenu`. |
-| `tbdmenu` | — | Opens the `F10` Configuration Panel. |
+| `tbdlineage` | — | Tests Lineage Mode Remains chest, Hall of the Fallen entry, `+3.5d` clock jump, Survival needs reset, Riverwood move, & `RaceSexMenu`. |
+| `tbdmenu` | — | Opens the **`Ctrl+F8`** Configuration Panel. |
 | `tbdaftermath` | — | Lists cleared aftermath keys & applied dungeon cell FormIDs. |
 | `tbdskuldafn` | — | Boards Odahviing to `Skuldafn01` if Earned Passage is unlocked. |
 | `tbdclimax` | `[node]` (`12`/`13`/`14`) | Jumps campaign to `DragonsreachTrap`, `Skuldafn`, or `Sovngarde` for testing. |
 | `tbdadopt` | — | Reconciles/previews mid-save adoption on an existing Skyrim save. |
+| `tbdsculpt` | — | Opens `RaceSexMenu` builder to customize Hrolfrik's appearance. |
+| `tbdsaveappearance` | — | Saves current sculpted face/body preset permanently to `DragonbornAppearance.json`. |
+| `tbdresetappearance` | — | Clears saved custom Dragonborn appearance preset. |
+| `tbdstrategy` | — | Prints Hrolfrik's gold purse, dragon/chest loot, quest items, and current strategic goal. |
+| `tbdpoll` | `[quest]` | Polls the Shield-Company followers on a proposed sidequest detour. |
+| `tbdwatch` | `[mode]` | Inspects or overrides Fly-on-the-Wall daily habits (`auto`/`fish`/`hunt`/`alchemy`/`cook`/`sleep`/`quest`/`on`/`off`). |
+| `tbdfaction` | `[choice]` | Inspects or steers Guild (`companions`/`dawnguard`/`college`/`vigilant`) & War stance (`neutral`/`imperial`/`stormcloak`). |
+| `tbdrewards` | — | Shows accrued follower service days, `3d`/`7d`/`14d` & plot artifact masks, wilderness camp refs, and Last-Known Map Pin. |
 | `tbduninstall` | — | Stage 1 clean uninstall preparation (restores vanilla MQ state before plugin removal). |
 
 ---
@@ -369,12 +385,12 @@ Press **`F10`** (`iConfigPanelHotkey=68`, or run `tbdmenu`):
 ## 13. Safe Mid-Run Uninstallation & Troubleshooting FAQ
 
 ### How to Safely Uninstall Mid-Playthrough
-1. Open the **`F10`** Configuration Panel -> `Shield-Company & Climax` -> **`Prepare Clean Uninstall`** (or run `tbduninstall` in the console).
-2. The plugin deletes custom mod books/factions/trauma, removes spawned Dragonborn & rival NPC actors, re-enables any silenced Word Walls, and **restores Skyrim's vanilla Main Quest** cleanly to the node Hrolfrik reached.
+1. Open the **`Ctrl+F8`** Configuration Panel -> `Company & Climax` -> **`Prepare Clean Uninstall`** (or run `tbduninstall` in the console).
+2. The plugin deletes custom mod books/factions/trauma, removes spawned Dragonborn, rival NPC actors, campfires, bedrolls, and map markers, re-enables any silenced Word Walls, and **restores Skyrim's vanilla Main Quest** cleanly to the node Hrolfrik reached.
 3. Make a **new full save**, exit Skyrim completely, and run [TrueBloodManager.bat](../TrueBloodManager.bat) -> **`[3] Clean Uninstall`** (or disable the mod in MO2/Vortex).
 
 ### Quick Troubleshooting FAQ
 - **Where are the logs?** Runtime logs write to `Documents\My Games\Skyrim Special Edition\SKSE\TrueBloodDovahkiin.log` (automatically rotating `.prev1`–`.prev3`), and installer traces write to `logs\TrueBloodManager.log`.
-- **I don't have Fuz Ro D-oh—will innkeeper rumors disappear in 0.1 seconds?** No! [Build-TrueBloodEsl.py](../scripts/Build-TrueBloodEsl.py) generates 12 silent `5.5s` PCM `.wav` voice files under `Data\Sound\Voice\TrueBloodDovahkiin.esl\` so subtitles and staggered HUD beats stay readable cleanly out of the box.
-- **Why did my `F10` setting revert after restarting?** Remember to click **`Save Config to INI`** on the `F10` Hub page before quitting. (`INI` overrides `JSON` on every load.)
+- **I don't have Fuz Ro D-oh—will dialogue/rumors disappear in 0.1 seconds?** No! [Build-TrueBloodEsl.py](../scripts/Build-TrueBloodEsl.py) generates `36` silent PCM `.wav` voice files (`12` rumor + `24` Hrolfrik `TBD_DB` branches) under `Data\Sound\Voice\TrueBloodDovahkiin.esl\` so subtitles and staggered HUD beats stay readable cleanly out of the box.
+- **Why did my `Ctrl+F8` setting revert after restarting?** Remember to click **`Save Config to INI`** on the `Ctrl+F8` Hub page before quitting. (`INI` overrides `JSON` on every load.)
 - **Want to verify your installation or run full QA checks?** See the complete [Master Verification & Playtest Checklist](TEST_CHECKLIST.md).

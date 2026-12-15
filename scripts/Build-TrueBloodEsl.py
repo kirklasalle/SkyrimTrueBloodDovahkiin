@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-True Blood Dovahkiin — Thin ESL-Flagged Static Data Stub Builder (v1.2.0)
+True Blood Dovahkiin — Thin ESL-Flagged Static Data Stub Builder (v1.3.0)
 
 Generates:
   - `skyrim/Data/TrueBloodDovahkiin.esl` (0x00000201 ESL-flagged light master, Skyrim.esm ONLY)
@@ -43,11 +43,38 @@ FORM_DLBR_INN_RUMOR = 0x01000821
 FORM_DIAL_INN_RUMOR = 0x01000822
 FORM_INFO_INN_RUMOR = 0x01000823
 
+FORM_QUST_DB_DIALOG = 0x01000824
+FORM_DIAL_DB_HELLO = 0x01000826
+FORM_INFO_DB_HELLO = 0x01000827
+FORM_DIAL_DB_STATUS = 0x01000828
+FORM_INFO_DB_STATUS = 0x01000829
+FORM_DIAL_DB_INTEL = 0x0100082A
+FORM_INFO_DB_INTEL = 0x0100082B
+FORM_DIAL_DB_JOIN = 0x0100082C
+FORM_INFO_DB_JOIN = 0x0100082D
+FORM_DIAL_DB_POLL = 0x0100082E
+FORM_INFO_DB_POLL = 0x0100082F
+
 FORM_MGEF_TRAUMA_HP = 0x01000830
 FORM_MGEF_TRAUMA_ST = 0x01000831
 FORM_SPEL_TRAUMA = 0x01000832
 
-NEXT_OBJECT_ID = 0x00000850
+FORM_DIAL_DB_ORDER = 0x01000834
+FORM_INFO_DB_ORDER = 0x01000835
+FORM_DLBR_DB_STATUS = 0x01000836
+FORM_DLBR_DB_INTEL = 0x01000837
+FORM_DLBR_DB_JOIN = 0x01000838
+FORM_DLBR_DB_POLL = 0x01000839
+FORM_DLBR_DB_ORDER = 0x0100083A
+
+FORM_DIAL_DB_ROUTINE = 0x0100083B
+FORM_INFO_DB_ROUTINE = 0x0100083C
+FORM_DLBR_DB_ROUTINE = 0x0100083D
+FORM_DIAL_DB_FACTION = 0x0100083E
+FORM_INFO_DB_FACTION = 0x0100083F
+FORM_DLBR_DB_FACTION = 0x01000840
+
+NEXT_OBJECT_ID = 0x00000860
 
 # Verified Skyrim.esm FormIDs (0x00xxxxxx)
 VANILLA_TPLT_STENVAR = 0x000B9983
@@ -59,6 +86,7 @@ VANILLA_TPLT_LYDIA = 0x000A2C8E
 VANILLA_RACE_NORD = 0x00013746
 VANILLA_RACE_DARK_ELF = 0x00013742
 VANILLA_RACE_IMPERIAL = 0x00013744
+VANILLA_VTYP_MALE_BRUTE = 0x00013ADA
 
 VANILLA_CLASS_WARRIOR = 0x00013176
 VANILLA_CLASS_COMBAT_RANGER = 0x0001CE15
@@ -196,6 +224,7 @@ def build_npc(
     confidence: int,
     assistance: int,
     factions: list[tuple[int, int]],
+    voice_type_id: int | None = None,
 ) -> bytes:
     acbs = struct.pack(
         "<IhhHHHHHHhh",
@@ -230,6 +259,8 @@ def build_npc(
     ]
     for fac_id, rank in factions:
         subs.append(subrec(b"SNAM", struct.pack("<IB3x", fac_id, rank & 0xFF)))
+    if voice_type_id is not None:
+        subs.append(subrec(b"VTCK", u32(voice_type_id)))
     subs.extend(
         [
             subrec(b"TPLT", u32(tplt_id)),
@@ -260,33 +291,164 @@ def build_npc(
     return record(b"NPC_", form_id, subs)
 
 
-def build_rumor_quest() -> bytes:
-    # Starts-enabled silent background quest hosting innkeeper rumor dialogue (zero Journal entries!)
+def build_quest_stub(form_id: int, edid: str) -> bytes:
+    # Starts-enabled silent background quest hosting dialogue (zero Journal entries!)
     # DNAM: flags(u16)=0x0111 (kEnabled | kStartsEnabled | kRunOnce), priority(u8)=50, pad=0, delay=0, type=0 (None)
     dnam = struct.pack("<HBBII", 0x0111, 50, 0, 0, 0)
     subs = [
-        subrec(b"EDID", zstr("TBD_Rumor")),
+        subrec(b"EDID", zstr(edid)),
         subrec(b"DNAM", dnam),
         subrec(b"NEXT", b""),
         subrec(b"INDX", struct.pack("<HBB", 0, 0, 0)),
         subrec(b"QSDT", b"\x00"),
         subrec(b"ANAM", u32(0)),
     ]
-    return record(b"QUST", FORM_QUST_RUMORS, subs)
+    return record(b"QUST", form_id, subs)
 
 
-def build_rumor_branch() -> bytes:
+def build_branch(form_id: int, edid: str, quest_id: int, dial_id: int) -> bytes:
     return record(
         b"DLBR",
-        FORM_DLBR_INN_RUMOR,
+        form_id,
         [
-            subrec(b"EDID", zstr("TBD_InnRumorBranch")),
-            subrec(b"QNAM", u32(FORM_QUST_RUMORS)),
+            subrec(b"EDID", zstr(edid)),
+            subrec(b"QNAM", u32(quest_id)),
             subrec(b"TNAM", u32(0)),
             subrec(b"DNAM", u32(1)),
-            subrec(b"SNAM", u32(FORM_DIAL_INN_RUMOR)),
+            subrec(b"SNAM", u32(dial_id)),
         ],
     )
+
+
+def build_db_dialog_topics() -> list[bytes]:
+    # CTDA: GetIsID(FORM_NPC_DRAGONBORN = 0x01000800) == 1.0f (func=72=0x0048, op=0x00 Equal)
+    ctda_dragonborn = struct.pack(
+        "<B3xfHHIIIII", 0x00, 1.0, 0x0048, 0, FORM_NPC_DRAGONBORN, 0, 0, 0, 0xFFFFFFFF
+    )
+    assert len(ctda_dragonborn) == 32
+
+    enam_direct = struct.pack("<HH", 0x0200, 0)
+    trdt_neutral = bytes.fromhex("000000003200000000000000010000000000000001000000")
+
+    def make_topic(
+        dial_id: int,
+        info_id: int,
+        branch_id: int | None,
+        edid: str,
+        prompt: str,
+        line: str,
+        is_hello: bool = False,
+    ) -> bytes:
+        assert all(ord(ch) < 128 for ch in prompt)
+        assert all(ord(ch) < 128 for ch in line) and len(line) <= 148
+        dial_subs = [
+            subrec(b"EDID", zstr(edid)),
+        ]
+        if not is_hello:
+            dial_subs.append(subrec(b"FULL", zstr(prompt)))
+        dial_subs.append(subrec(b"PNAM", struct.pack("<f", 55.0 if not is_hello else 50.0)))
+        if branch_id is not None:
+            dial_subs.append(subrec(b"BNAM", u32(branch_id)))
+        dial_subs.extend(
+            [
+                subrec(b"QNAM", u32(FORM_QUST_DB_DIALOG)),
+                subrec(
+                    b"DATA",
+                    struct.pack("<BBH", 0, 7, 79) if is_hello else bytes.fromhex("00000000"),
+                ),
+                subrec(b"SNAM", b"HELO" if is_hello else b"CUST"),
+                subrec(b"TIFC", u32(1)),
+            ]
+        )
+        dial_rec = record(b"DIAL", dial_id, dial_subs)
+
+        info_subs = [
+            subrec(b"ENAM", enam_direct),
+            subrec(b"PNAM", u32(0)),
+            subrec(b"CNAM", b"\x00"),
+            subrec(b"TRDT", trdt_neutral),
+            subrec(b"NAM1", zstr(line)),
+            subrec(b"NAM2", b"\x00"),
+            subrec(b"NAM3", b"\x00"),
+            subrec(b"CTDA", ctda_dragonborn),
+        ]
+        if not is_hello:
+            info_subs.append(subrec(b"RNAM", zstr(prompt)))
+        info_rec = record(b"INFO", info_id, info_subs)
+        child_grup = (
+            struct.pack("<4sIIIHH", b"GRUP", 24 + len(info_rec), dial_id, 7, 0, 0)
+            + b"\x00\x00\x00\x00"
+            + info_rec
+        )
+        return dial_rec + child_grup
+
+    return [
+        make_topic(
+            FORM_DIAL_DB_HELLO,
+            FORM_INFO_DB_HELLO,
+            None,
+            "TBD_DBHello",
+            "",
+            "Keep your steel sharp, traveler. Alduin's shadow grows longer every day.",
+            is_hello=True,
+        ),
+        make_topic(
+            FORM_DIAL_DB_STATUS,
+            FORM_INFO_DB_STATUS,
+            FORM_DLBR_DB_STATUS,
+            "TBD_DBStatus",
+            "How fares your hunt against the dragons?",
+            "I press onward across the holds. Check your Dovahkiin Dispatch -- every step is marked.",
+        ),
+        make_topic(
+            FORM_DIAL_DB_INTEL,
+            FORM_INFO_DB_INTEL,
+            FORM_DLBR_DB_INTEL,
+            "TBD_DBIntel",
+            "I have field intelligence to report.",
+            "Good eye, friend. I have logged those ruins and fallen dragons into our campaign.",
+        ),
+        make_topic(
+            FORM_DIAL_DB_JOIN,
+            FORM_INFO_DB_JOIN,
+            FORM_DLBR_DB_JOIN,
+            "TBD_DBJoin",
+            "I want a place in your Shield-Company.",
+            "Only proven blades march at my flank. Declare your role and let deeds settle it.",
+        ),
+        make_topic(
+            FORM_DIAL_DB_POLL,
+            FORM_INFO_DB_POLL,
+            FORM_DLBR_DB_POLL,
+            "TBD_DBPoll",
+            "Should the company vote on a sidequest detour?",
+            "Let the shield-company weigh the road ahead. Speak the contract and we will poll it.",
+        ),
+        make_topic(
+            FORM_DIAL_DB_ORDER,
+            FORM_INFO_DB_ORDER,
+            FORM_DLBR_DB_ORDER,
+            "TBD_DBOrder",
+            "About our formation, strategy, and supplies...",
+            "State your counsel cleanly. We march, hold, or resupply as one company.",
+        ),
+        make_topic(
+            FORM_DIAL_DB_ROUTINE,
+            FORM_INFO_DB_ROUTINE,
+            FORM_DLBR_DB_ROUTINE,
+            "TBD_DBRoutine",
+            "What are your plans and habits for today?",
+            "A warrior eats, brews, hunts, and rests well before facing dragons. Tell me what you advise.",
+        ),
+        make_topic(
+            FORM_DIAL_DB_FACTION,
+            FORM_INFO_DB_FACTION,
+            FORM_DLBR_DB_FACTION,
+            "TBD_DBFaction",
+            "Where do you stand on Skyrim's factions and the war?",
+            "Guild steel, jarls' councils, and the coming war all touch Alduin's return. Hear where I stand.",
+        ),
+    ]
 
 
 def build_rumor_dial_and_info() -> bytes:
@@ -601,6 +763,7 @@ def build_plugin(out_path: Path) -> bytes:
             confidence=4,
             assistance=2,
             factions=[(FORM_FACT_COMPANY, 1)],
+            voice_type_id=VANILLA_VTYP_MALE_BRUTE,
         ),
         build_npc(
             form_id=FORM_NPC_CAND_VANGUARD,
@@ -630,8 +793,8 @@ def build_plugin(out_path: Path) -> bytes:
             level=8,
             health_offset=10,
             stamina_offset=30,
-            tplt_id=VANILLA_TPLT_LYDIA,
-            race_id=VANILLA_RACE_NORD,
+            tplt_id=VANILLA_TPLT_JENASSA,
+            race_id=VANILLA_RACE_DARK_ELF,
             class_id=VANILLA_CLASS_COMBAT_RANGER,
             csty_id=VANILLA_CSTY_MISSILE,
             outfit_id=VANILLA_OTFT_STUDDED,
@@ -679,10 +842,22 @@ def build_plugin(out_path: Path) -> bytes:
             factions=[],
         ),
     ]
-    dial_blobs = [build_rumor_dial_and_info()]
-    qust_recs = [build_rumor_quest()]
+    dial_blobs = [build_rumor_dial_and_info()] + build_db_dialog_topics()
+    qust_recs = [
+        build_quest_stub(FORM_QUST_RUMORS, "TBD_Rumor"),
+        build_quest_stub(FORM_QUST_DB_DIALOG, "TBD_DB"),
+    ]
     pack_recs = build_packages()
-    dlbr_recs = [build_rumor_branch()]
+    dlbr_recs = [
+        build_branch(FORM_DLBR_INN_RUMOR, "TBD_InnRumorBranch", FORM_QUST_RUMORS, FORM_DIAL_INN_RUMOR),
+        build_branch(FORM_DLBR_DB_STATUS, "TBD_DBStatusBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_STATUS),
+        build_branch(FORM_DLBR_DB_INTEL, "TBD_DBIntelBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_INTEL),
+        build_branch(FORM_DLBR_DB_JOIN, "TBD_DBJoinBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_JOIN),
+        build_branch(FORM_DLBR_DB_POLL, "TBD_DBPollBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_POLL),
+        build_branch(FORM_DLBR_DB_ORDER, "TBD_DBOrderBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_ORDER),
+        build_branch(FORM_DLBR_DB_ROUTINE, "TBD_DBRoutineBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_ROUTINE),
+        build_branch(FORM_DLBR_DB_FACTION, "TBD_DBFactionBranch", FORM_QUST_DB_DIALOG, FORM_DIAL_DB_FACTION),
+    ]
 
     # Canonical Skyrim.esm top-level GRUP order:
     #   FACT -> MGEF -> SPEL -> BOOK -> NPC_ -> DIAL -> QUST -> PACK -> DLBR
@@ -706,7 +881,7 @@ def build_plugin(out_path: Path) -> bytes:
         + len(spel_recs)
         + len(book_recs)
         + len(npc_recs)
-        + 3  # 1 DIAL + 1 Type-7 GRUP + 1 INFO
+        + (len(dial_blobs) * 3)  # each DIAL has 1 DIAL + 1 Type-7 GRUP + 1 INFO
         + len(qust_recs)
         + len(pack_recs)
         + len(dlbr_recs)
@@ -785,6 +960,8 @@ def verify_plugin(path: Path) -> None:
                 last_anam = ""
                 mgef_flags = None
                 npc_tplt = None
+                npc_rnam = None
+                npc_vtck = None
                 while sp < len(rbody):
                     st = rbody[sp : sp + 4]
                     sl = struct.unpack_from("<H", rbody, sp + 4)[0]
@@ -807,8 +984,13 @@ def verify_plugin(path: Path) -> None:
                             )
                     if rt == b"MGEF" and st == b"DATA":
                         mgef_flags = struct.unpack_from("<I", sd, 0)[0]
-                    if rt == b"NPC_" and st == b"TPLT":
-                        npc_tplt = struct.unpack_from("<I", sd, 0)[0]
+                    if rt == b"NPC_":
+                        if st == b"TPLT":
+                            npc_tplt = struct.unpack_from("<I", sd, 0)[0]
+                        elif st == b"RNAM":
+                            npc_rnam = struct.unpack_from("<I", sd, 0)[0]
+                        elif st == b"VTCK":
+                            npc_vtck = struct.unpack_from("<I", sd, 0)[0]
                     if st == b"EDID":
                         edid = sd.rstrip(b"\x00").decode("latin1")
                     elif st == b"FULL":
@@ -823,10 +1005,19 @@ def verify_plugin(path: Path) -> None:
                     assert mgef_flags == 0x04000A06, (
                         f"MGEF {edid} flags mismatch: 0x{mgef_flags or 0:08X} != 0x04000A06"
                     )
-                if rt == b"NPC_" and rform == FORM_NPC_CAND_SCOUT:
-                    assert npc_tplt == VANILLA_TPLT_LYDIA, (
-                        f"NPC_ {edid} TPLT mismatch: 0x{npc_tplt or 0:08X} != 0x{VANILLA_TPLT_LYDIA:08X}"
-                    )
+                if rt == b"NPC_":
+                    if rform == FORM_NPC_DRAGONBORN:
+                        assert npc_vtck == VANILLA_VTYP_MALE_BRUTE, (
+                            f"NPC_ {edid} VTCK mismatch: 0x{npc_vtck or 0:08X} != 0x{VANILLA_VTYP_MALE_BRUTE:08X}"
+                        )
+                    elif rform == FORM_NPC_CAND_RANGED:
+                        assert npc_tplt == VANILLA_TPLT_JENASSA and npc_rnam == VANILLA_RACE_DARK_ELF, (
+                            f"NPC_ {edid} TPLT/RNAM mismatch: 0x{npc_tplt or 0:08X}/0x{npc_rnam or 0:08X}"
+                        )
+                    elif rform == FORM_NPC_CAND_SCOUT:
+                        assert npc_tplt == VANILLA_TPLT_LYDIA and npc_rnam == VANILLA_RACE_NORD, (
+                            f"NPC_ {edid} TPLT/RNAM mismatch: 0x{npc_tplt or 0:08X}/0x{npc_rnam or 0:08X}"
+                        )
                 seen_records.append((rt.decode(), rform, edid, full))
         assert p2 == end_pos, f"GRUP size mismatch at {p2} vs {end_pos}"
 
@@ -874,15 +1065,16 @@ def main() -> int:
     if verify_only:
         verify_plugin(out_path)
         seq_bytes = seq_path.read_bytes()
-        assert len(seq_bytes) == 4 and struct.unpack("<I", seq_bytes)[0] == FORM_QUST_RUMORS
-        print(f"Verified SEQ file: {seq_path} ({len(seq_bytes)} bytes, quest=0x{FORM_QUST_RUMORS:08X})")
+        expected_seq = struct.pack("<II", FORM_QUST_RUMORS, FORM_QUST_DB_DIALOG)
+        assert seq_bytes == expected_seq, f"Unexpected SEQ bytes: {seq_bytes.hex()}"
+        print(f"Verified SEQ file: {seq_path} ({len(seq_bytes)} bytes, quests=0x{FORM_QUST_RUMORS:08X},0x{FORM_QUST_DB_DIALOG:08X})")
         return 0
 
     build_plugin(out_path)
     verify_plugin(out_path)
 
-    build_seq_file(seq_path, [FORM_QUST_RUMORS])
-    print(f"Generated SEQ file: {seq_path} ({seq_path.stat().st_size} bytes, quest=0x{FORM_QUST_RUMORS:08X})")
+    build_seq_file(seq_path, [FORM_QUST_RUMORS, FORM_QUST_DB_DIALOG])
+    print(f"Generated SEQ file: {seq_path} ({seq_path.stat().st_size} bytes, quests=0x{FORM_QUST_RUMORS:08X},0x{FORM_QUST_DB_DIALOG:08X})")
 
     # Clean-room timing WAVs for Skyrim innkeeper voice types
     voice_types = (
@@ -904,7 +1096,26 @@ def main() -> int:
     for vtype in voice_types:
         wav_path = voice_root / vtype / wav_name
         build_silent_timing_wav(wav_path, duration_sec=5.5)
-    print(f"Generated {len(voice_types)} clean-room timing WAVs in {voice_root}")
+
+    # Clean-room timing WAVs for Hrolfrik Dragonborn dialogue across primary Nord/custom voices
+    db_voice_types = ("MaleBrute", "MaleNord", "FemaleNord")
+    db_wav_names = (
+        "tbd_db_tbd_dbhello_00000827_1.wav",
+        "tbd_db_tbd_dbstatus_00000829_1.wav",
+        "tbd_db_tbd_dbintel_0000082b_1.wav",
+        "tbd_db_tbd_dbjoin_0000082d_1.wav",
+        "tbd_db_tbd_dbpoll_0000082f_1.wav",
+        "tbd_db_tbd_dborder_00000835_1.wav",
+        "tbd_db_tbd_dbroutine_0000083c_1.wav",
+        "tbd_db_tbd_dbfaction_0000083f_1.wav",
+    )
+    for vtype in db_voice_types:
+        for wname in db_wav_names:
+            build_silent_timing_wav(voice_root / vtype / wname, duration_sec=3.5)
+
+    print(
+        f"Generated {len(voice_types)} rumor WAVs + {len(db_voice_types) * len(db_wav_names)} DB dialogue WAVs in {voice_root}"
+    )
     return 0
 
 

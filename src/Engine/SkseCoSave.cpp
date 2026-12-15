@@ -137,6 +137,27 @@ namespace TrueBlood::Engine
                         }
                         state.silencedWordWallRefIds = std::move(resolvedWalls);
                     }
+                    auto resolveOptRef = [a_intfc](std::uint32_t& a_id) {
+                        if (a_id == 0u)
+                        {
+                            return;
+                        }
+                        RE::FormID resolved = 0u;
+                        if (a_intfc->ResolveFormID(a_id, resolved))
+                        {
+                            a_id = resolved;
+                        }
+                        else
+                        {
+                            a_id = 0u;
+                        }
+                    };
+                    if (ok)
+                    {
+                        resolveOptRef(state.campFireRefFormId);
+                        resolveOptRef(state.campBedrollRefFormId);
+                        resolveOptRef(state.lastKnownSighting.markerRefFormId);
+                    }
                 }
                 else if (type == Core::CoSaveCodec::kTagRoster)
                 {

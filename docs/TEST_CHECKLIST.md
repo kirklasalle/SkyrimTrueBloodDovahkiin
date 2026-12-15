@@ -1,10 +1,10 @@
-# Master Verification & Playtest Checklist — *True Blood Dovahkiin* (`v1.2.0`)
+# Master Verification & Playtest Checklist — *True Blood Dovahkiin* (`v1.3.0`)
 
-> **Baseline Verification Status (`v1.2.0`):**
-> - Clean-room ESL/SEQ/WAV verification (`scripts/Build-TrueBloodEsl.py --verify-only`): **Passed** (`6580 bytes`, `ESL=YES (0x00000201)`, `FormVer=44`, `SEQ=4 bytes quest=0x01000820`)
+> **Baseline Verification Status (`v1.3.0`):**
+> - Clean-room ESL/SEQ/WAV verification (`scripts/Build-TrueBloodEsl.py --verify-only`): **Passed** (`ESL=YES (0x00000201)`, `FormVer=44`, `SEQ=8 bytes quests=0x01000820,0x01000824`)
 > - Standalone C++23 CTest (`ctest --preset standalone`): **10/10 passed** (zero warnings under `/W4 /WX`)
 > - Multi-Runtime SKSE Release CTest (`ctest --preset release`): **10/10 passed** (zero warnings under `/W4 /WX`, DLL staged)
-> - Release Package (`Package-Release.ps1 -Version 1.2.0 -SkipBuild`): **Generated** (`TrueBloodDovahkiin-v1.2.0-SE-AE-VR.zip` + `SHA256SUMS.txt`)
+> - Release Package (`Package-Release.ps1 -Version 1.3.0 -SkipBuild`): **Generated** (`TrueBloodDovahkiin-v1.3.0-SE-AE-VR.zip` + `SHA256SUMS.txt`)
 > - Open Live Field Gates: **SSEEdit *Check for Errors*** (Section 2) and **Live `SkyrimSE.exe` + `TrueGaze.dll` Playtest** (Section 4)
 
 Use this checklist to validate all automated gates, binary plugin integrity, installer safety, and live in-game behavior (mapped to the audit findings `CRIT-*`, `SEC-*`, `ARCH-*`, `DOC-*`, `NOV-*`).
@@ -15,7 +15,7 @@ Use this checklist to validate all automated gates, binary plugin integrity, ins
 
 - [x] **Clean-Room ESL/SEQ/WAV Build & Semantic Verification (`CRIT-09`, `NOV-01`)**
   - Run: `python scripts/Build-TrueBloodEsl.py --verify-only`
-  - Pass criteria: Exits `0`; confirms `ESL=YES (0x00000201)`, `FormVer=44`, `Skyrim.esm` only, zero `VMAD`, `MGEF` flags `0x04000A06`, `TBD_NPC_CandScout` `TPLT=0x000A2C8E` (Lydia/Nord), all `PACK` `Bool` `CNAM` in `{0x00, 0x01}`, and `SEQ` `0x01000820`.
+  - Pass criteria: Exits `0`; confirms `ESL=YES (0x00000201)`, `FormVer=44`, `Skyrim.esm` only, zero `VMAD`, `MGEF` flags `0x04000A06`, `TBD_NPC_CandScout` `TPLT=0x000A2C8E` (Lydia/Nord), all `PACK` `Bool` `CNAM` in `{0x00, 0x01}`, `TBD_DB` (`0x01000824`) 8 topics + `36` `.wav`s, and `SEQ` `0x01000820,0x01000824`.
 - [x] **Standalone Pure C++23 Core Build & CTest (`ARCH-01`, `SEC-02`, `SEC-03`)**
   - Run: `cmake --build --preset standalone --config Release; ctest --preset standalone --output-on-failure`
   - Pass criteria: `0` warnings under `/W4 /WX`; `10/10` suites pass (`CampaignDirectorTests`, `PartyRosterTests`, `MortalityAndIntelTests`, `DungeonMasterSimTests`, `SeamHysteresisSoakTests`, `WatchtowerAndHooksTests`, `MortalityLineageAndRivalsTests`, `ClimaxAndAftermathTests`, `SaveAdoptionAndUninstallTests`, `CoSaveAndConfigHardeningTests`).
@@ -23,8 +23,8 @@ Use this checklist to validate all automated gates, binary plugin integrity, ins
   - Run: `cmake --build --preset release --config Release; ctest --preset release --output-on-failure`
   - Pass criteria: `TrueBloodDovahkiin.dll` compiles cleanly under `/W4 /WX`, stages into [skyrim/Data/SKSE/Plugins/](../skyrim/Data/SKSE/Plugins/), and `10/10` tests pass.
 - [x] **Release Archive & SHA-256 Parity (`ARCH-02`)**
-  - Run: `.\scripts\Package-Release.ps1 -Version 1.2.0 -SkipBuild`
-  - Pass criteria: `dist/TrueBloodDovahkiin-v1.2.0-SE-AE-VR.zip` created; hashes in `dist/SHA256SUMS.txt` match staged DLL and ESL.
+  - Run: `.\scripts\Package-Release.ps1 -Version 1.3.0 -SkipBuild`
+  - Pass criteria: `dist/TrueBloodDovahkiin-v1.3.0-SE-AE-VR.zip` created; hashes in `dist/SHA256SUMS.txt` match staged DLL and ESL.
 - [ ] **GitHub Actions CI Green (`ARCH-02`)**
   - Verify both `standalone-and-esl` and `skse-plugin-build` jobs in [.github/workflows/ci.yml](../.github/workflows/ci.yml) pass on push/PR.
 
@@ -52,7 +52,7 @@ Use this checklist to validate all automated gates, binary plugin integrity, ins
   - *(On a test copy of `install_manifest.json`)*: Inject a bogus entry `"relativePath": "Skyrim.esm"` and `"relativePath": "..\\SkyrimSE.exe"`, then run Clean Uninstall.
   - Pass criteria: Both entries are logged & skipped with warning; `Skyrim.esm` and `SkyrimSE.exe` remain untouched; only TrueBlood-owned files are removed.
 - [ ] **INI Overrides JSON Precedence (`CRIT-10`)**
-  - In-game press `F10` -> `Simulation & Pacing` -> cycle `Asymmetric Level Offset` to `+12` -> `Back` -> `Save Config to INI`.
+  - In-game press `Ctrl+F8` -> `Simulation & Pacing` -> cycle `Asymmetric Level Offset` to `+12` -> `Back` -> `Save Config to INI`.
   - Quit and reload save, then run `tbdmenu` / inspect `TrueBloodDovahkiin.ini`.
   - Pass criteria: Offset remains `+12` (NOT overwritten back to `8` by `DragonbornProfile.json`).
 - [ ] **Malformed INI Resilience (`SEC-03`)**
@@ -64,13 +64,13 @@ Use this checklist to validate all automated gates, binary plugin integrity, ins
 ## 4. Live In-Game Functional & Regression Playtest (`SkyrimSE.exe` via `skse64_loader.exe`)
 
 ### 4.1 Startup, Fresh Game (`MQ101`) & Diegetic Intel
-- [ ] **Clean Log Ownership:** Launch Skyrim and check `Documents\My Games\Skyrim Special Edition\SKSE\TrueBloodDovahkiin.log` — plugin loads cleanly (`v1.2.0`), zero errors, previous logs rotated (`.prev1..prev3`).
+- [ ] **Clean Log Ownership:** Launch Skyrim and check `Documents\My Games\Skyrim Special Edition\SKSE\TrueBloodDovahkiin.log` — plugin loads cleanly (`v1.3.0`), zero errors, previous logs rotated (`.prev1..prev3`).
 - [ ] **Helgen Cart to Cave Exit:** Complete `MQ101` through cave exit (`stage >= 900`).
   - Pass criteria: `MQ102` suppressed cleanly; *The Dovahkiin Dispatch* & *The Tracker's Ledger* added to inventory; `tbdstatus` shows `HelgenExited=YES`, `NodeIdx=1 (Riverwood)`, `Roster=0/4`.
 - [ ] **Living `BookMenu` Injection (`NOV-03`):** Open both *The Dovahkiin Dispatch* and *The Tracker's Ledger* in inventory.
   - Pass criteria: Live dynamic campaign text renders cleanly (not static fallback text); zero garbled characters.
 - [ ] **Innkeeper Rumor Flow (`TBD_AskDB`):** Speak to an innkeeper (e.g., Hulda / Orgnar) -> `"Any word on the Nord Dragonborn?"`.
-  - Pass criteria: Subtitle holds cleanly (~5.5s via timing WAV), 2 staggered HUD beats appear `2.4s` apart (non-modal default), and full rumor is logged in `tbdledger`. Toggle `Modal Rumor Box: ON` in `F10` and verify modal popup works too.
+  - Pass criteria: Subtitle holds cleanly (~5.5s via timing WAV), 2 staggered HUD beats appear `2.4s` apart (non-modal default), and full rumor is logged in `tbdledger`. Toggle `Modal Rumor Box: ON` in `Ctrl+F8` and verify modal popup works too.
 
 ### 4.2 Simulation Seam, Interior Isolation & Reload Scaling
 - [ ] **Cross-Cell Distance Isolation (`CRIT-08`):** Run `tbdspawn` (Hrolfrik in exterior or another interior), enter an unrelated interior (e.g., Breezehome or Bannered Mare), wait 5s, run `tbdai`.
@@ -114,9 +114,9 @@ Use this checklist to validate all automated gates, binary plugin integrity, ins
 ### 4.6 Mortality, Bleedout, Lineage & Dual Climax
 - [ ] **Bleedout Rescue & Painless Trauma (`CRIT-09`):** Take lethal damage near Hrolfrik or a personal vanilla follower (or test `tbdbleedout` -> wait for rescue / `tbdrescue`).
   - Pass criteria: Player drops to `1 HP` in bleedout, invulnerable during timer; rescue applies *Battlefield Trauma* (`-25 HP/Stamina`) with **no** gory/pain-stagger glitch; heals cleanly after 1.5 in-game days.
-- [ ] **Lineage Mode Soft-Reset (`ARCH-05`, `DOC-03`):** Switch `F10 -> Mortality: Lineage`, trigger `tbdlineage` (or let bleedout expire).
-  - Pass criteria: Fallen Remains chest spawns with non-quest gear; **Dispatch & Ledger books stay in player inventory**; vitals restored; `GameDaysPassed` advances `+3.5` days; teleported to Riverwood; `RaceSexMenu` opens; Hall of the Fallen logs the fallen character in `tbdledger`.
-- [ ] **Earned Passage to Skuldafn (`CRIT-03`):** Qualify as Lieutenant / `85+` Worthiness, advance to `DragonsreachTrap` (`tbdclimax 12`), then board via `F10 -> Board Odahviing` or `tbdskuldafn`.
+- [ ] **Lineage Mode Soft-Reset (`ARCH-05`, `DOC-03`):** Switch `Ctrl+F8 -> Mortality: Lineage`, trigger `tbdlineage` (or let bleedout expire).
+  - Pass criteria: Fallen Remains chest spawns with non-quest gear; **Dispatch & Ledger books stay in player inventory**; vitals restored (and Survival Mode hunger/exhaustion/cold globals zeroed); `GameDaysPassed` advances `+3.5` days; teleported to Riverwood; `RaceSexMenu` opens; Hall of the Fallen logs the fallen character in `tbdledger`.
+- [ ] **Earned Passage to Skuldafn (`CRIT-03`):** Qualify as Lieutenant / `85+` Worthiness, advance to `DragonsreachTrap` (`tbdclimax 12`), then board via `Ctrl+F8 -> Board Odahviing` or `tbdskuldafn`.
   - Pass criteria: Player cleanly loads into `Skuldafn01` via `CenterOnCell`, and Hrolfrik + active companions arrive beside you.
 - [ ] **The Legend Ending Transit (`CRIT-03`):** While sworn in roster at `Skuldafn` (Node 13), enter lethal bleedout and let the timer expire.
   - Pass criteria: Ghost shader applies, player cleanly loads into **`Sovngarde01`** (no `MagicWard` `nullptr` fallback), Hrolfrik moves beside you, and *The Dovahkiin Dispatch* updates to Victory Special Edition (`Legend Ending`).
@@ -128,10 +128,16 @@ Use this checklist to validate all automated gates, binary plugin integrity, ins
   - Load a save with `MQ304` done / `MQ305` incomplete: verify preview places Hrolfrik at `Skuldafn` (Node 13), not instant Sovngarde victory.
 - [ ] **Cross-Save Reload Stress (`CRIT-06`):** During active combat (bleedout or dragon fight), immediately Quick-Load an older save 3 times in a row.
   - Pass criteria: Zero CTD, zero leaked FormIDs or HUD notifications from the abandoned save (`_sessionEpoch` cancels stale tasks).
-- [ ] **Two-Stage Clean Uninstall (`tbduninstall`):** Run `F10 -> Prepare Clean Uninstall` (or `tbduninstall`), save game, exit Skyrim, run `TrueBloodManager.bat` -> `[3] Clean Uninstall`, reload that save in vanilla Skyrim.
-  - Pass criteria: Custom books/faction/trauma removed, spawned Dragonborn & companions deleted, silenced Word Walls re-enabled, vanilla Main Quest resumed at the matching milestone, zero Papyrus errors.
+- [ ] **Two-Stage Clean Uninstall (`tbduninstall`):** Run `Ctrl+F8 -> Prepare Clean Uninstall` (or `tbduninstall`), save game, exit Skyrim, run `TrueBloodManager.bat` -> `[3] Clean Uninstall`, reload that save in vanilla Skyrim.
+  - Pass criteria: Custom books/faction/trauma removed, spawned Dragonborn, companions, camps, and sighting markers deleted, silenced Word Walls re-enabled, vanilla Main Quest resumed at the matching milestone, zero Papyrus errors.
 
-### 4.8 Optional Integrations & Platform Checks
-- [ ] **`SkyrimTrueGaze` Co-Execution (`SEC-04`, `NOV-07`):** Launch with `TrueGaze.dll` (`v1.x`) loaded.
-  - Pass criteria: `tbdstatus` reports `TrueGaze=v1.x.x`; log confirms detection & HCEP status; holding mutual eye contact with Hrolfrik for `>= 2.5s` in `Micro` awards `+5 Worthiness` once per milestone; both plugins chain `PlayerCharacter::Update` (`0x0AD`) without crash.
+### 4.8 Agency, Survival Camping, Map Pin, Autosaves & Rewards (`Wave A + B`)
+- [ ] **Bleak Falls / `MS13` Suppression & Watchtower Soul Redirection:** Exit Helgen and speak with Lucan in Riverwood -> confirm `MS13` stays suppressed; slay Mirmulnir beside Hrolfrik -> confirm Hrolfrik absorbs the soul (`kDragonSouls == 0` on player) and loots Mirmulnir after victory.
+- [ ] **Hrolfrik Dialogue (`TBD_DB`) & Permanent Appearance Builder (`tbdsculpt`):** Speak with Hrolfrik (`TBD_DBHello` + 7 branches), sculpt & save via `tbdsculpt` -> `tbdsaveappearance` -> reload verify look persists (`DragonbornAppearance.json`).
+- [ ] **Fly-on-the-Wall Routine & Survival Camp-Making (`tbdwatch`):** Watch Hrolfrik outdoors at night (`22:00–06:00`) -> real Campfire + Bedroll pitch in-world and pack up at dawn; carry a Torch (`0x0001D4EC`) in snowy holds (`Winterhold`/`Eastmarch`/`Pale`).
+- [ ] **Diegetic Map Pin, Milestone Autosaves & Follower Rewards (`tbdrewards`):** Request a Tavern Rumor or read a fresh Dispatch -> visible-only `MapMarker` updates without fast-travel; survive `3d`/`7d`/`14d` in a roster slot & clear Watchtower -> verify tiered gifts & `TrueBlood_<Milestone>` autosave creation.
+
+### 4.9 Optional Integrations & Platform Checks
+- [ ] **`SkyrimTrueGaze` Co-Execution (`SEC-04`, `NOV-07`):** Launch with `TrueGaze.dll` (`v1.x` or `v2.x`) loaded.
+  - Pass criteria: `tbdstatus` reports `TrueGaze=v1.x.x`/`v2.x.x`; log confirms detection & HCEP status; holding mutual eye contact with Hrolfrik for `>= 2.5s` in `Micro` awards `+5 Worthiness` once per milestone; both plugins chain `PlayerCharacter::Update` (`0x0AD`) without crash.
 - [ ] **Skyrim VR Smoke Check (`ARCH-04`):** *(If testing on `SkyrimVR.exe`)* Verify *SKSEVR* + *VR Address Library* + *Skyrim VR ESL Support* are installed, plugin hooks `0x106`/`0x0AF`, and `.esl` forms resolve cleanly.

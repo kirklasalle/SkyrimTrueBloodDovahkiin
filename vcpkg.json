@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "true-blood-dovahkiin",
-  "version-string": "1.2.0",
-  "description": "Play Skyrim as a mortal follower—not the Dragonborn. 2026 zero-Papyrus C++23 SKSE64 living-world AI, Co-Save v7, clean-room ESL & TrueGaze interop for Skyrim SE/AE/VR.",
+  "version-string": "1.3.0",
+  "description": "Play Skyrim as a mortal follower—not the Dragonborn. 2026 zero-Papyrus C++23 SKSE64 living-world AI, Co-Save v10, clean-room ESL & TrueGaze interop for Skyrim SE/AE/VR.",
   "homepage": "https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin",
   "builtin-baseline": "ee12231b20c95013c6638d845d04c91559a1d1ff",
   "dependencies": [

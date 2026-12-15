@@ -11,8 +11,9 @@ Welcome to the official documentation Wiki for **True Blood Dovahkiin** (`Skyrim
 ### Classic Skyrim, Re-Engineered for 2026
 - **Zero-Papyrus C++23 Engine:** Pure SDK-free simulation (`src/Core/`, `10/10` CTest) + multi-runtime `CommonLibSSE-NG v7.5.4` SKSE64 DLL for SE, AE (`1.7.104+`), and VR.
 - **Native AI Mastery & 1500u Seam:** Conducts Skyrim's native `AIProcess`, `TESPackage`, `LinkedRef`, and `TESCombatStyle` with a `0.50s` VTable heartbeat (`0x0AD`/`0x0AF`), 3D Shout cone-safety, and corridor anti-blocking.
-- **Transactional Co-Save v7 & Lock-Free Hot Path:** Safe quick-load `_sessionEpoch` cancellation, live Scaleform `BookMenu` text injection, native **`F10`** config panel + **`G`** squad orders.
-- **Clean-Room Python ESL & `SkyrimTrueGaze` Eye-Contact AI:** Deterministic `Build-TrueBloodEsl.py` (`0x201`, `FormVer 44`, `Skyrim.esm` only) + dynamic C ABI v1 cooperation with `TrueGaze.dll`.
+- **Lock-Free Combat Atomics & Transactional Co-Save v10 (`'TBDV'`):** Combat telemetry runs lock-free on `HandleHealthDamage` (`0x104`/`0x106`), quick-load tasks cancel deterministically via `_sessionEpoch`, *The Dovahkiin Dispatch* & *Tracker's Ledger* render dynamically via live Scaleform `BookMenu` text injection, and a zero-SkyUI **`Ctrl+F8`** configuration panel (avoiding Community Shaders `F10` / SkyrimCinema `Shift+F10`) + **`G`** tactical squad orders control everything in-game.
+- **Clean-Room Python ESL, Dialogue & `SkyrimTrueGaze` v1/v2 AI:** Deterministic `Build-TrueBloodEsl.py` (`0x201`, `FormVer 44`, `Skyrim.esm` only, `8`-byte `.seq`, `36` timing `.wav`s across Innkeeper rumors & Hrolfrik's `TBD_DB` 7 dialogue branches) + dynamic C ABI v1/v2 cooperation with `TrueGaze.dll`.
+- **Living-World Agency, Survival Mode & Follower Rewards:** Fly-on-the-Wall daily circadian routines (sleep, cook/eat, alchemy potions & poisons, smithing, fishing, hunting), wilderness Campfire+Bedroll pitching & cold-hold warmth, `10` Premier Sidequests, Guild/War readiness, strategic milestone autosaves, a diegetic Last-Known-Sighting map pin (Dispatch / Rumor / LoS only), and follower service-day (`3d`/`7d`/`14d`) & plot artifact rewards (`35` `tbd*` console commands).
 
 ---
 
@@ -23,18 +24,18 @@ Welcome to the official documentation Wiki for **True Blood Dovahkiin** (`Skyrim
 | [[Installation & Mid-Save Adoption|Installation-and-Mid-Save-Adoption]] | Clean setup via `TrueBloodManager.bat`, preflight checks, New Game vs. Mid-Save adoption, and reversible `tbduninstall`. |
 | [[Campaign & World Timeline|Campaign-and-World-Timeline]] | The 15-node living-world campaign, Western Watchtower Days 2–4 prospect, asymmetric scaling, and Skuldafn climax. |
 | [[Follower Economy & Mortality|Follower-Economy-and-Mortality]] | The `0 → 2 → 4` slot progression, four named rivals, `+25.0` Worthiness Slot-Challenge, True Death vs. Lineage, and Dragonborn Heroic Retreat. |
-| [[Configuration & Customization|Configuration-and-Customization]] | Complete `TrueBloodDovahkiin.ini` reference, `F10` Configuration Panel, `G` Squad Orders, and 2-line paged HUD rumors. |
-| [[Console Commands Reference|Console-Commands-Reference]] | All 27 live `tbd*` diagnostic, campaign, follower, and lifecycle commands. |
-| [[SkyrimTrueGaze Cooperation|SkyrimTrueGaze-Cooperation]] | Automatic soft-integration when `SkyrimTrueGaze.dll` / `SkyrimTrueGaze.esp` is installed. |
-| [[Architecture & Developer Guide|Architecture-and-Developer-Guide]] | Deep dive into `src/Core/`, `src/Engine/`, `DMDirective` bus, hysteresis seam, Co-Save v7 `'TBDV'` format, and clean-room Python ESL compiler. |
+| [[Configuration & Customization|Configuration-and-Customization]] | Complete `TrueBloodDovahkiin.ini` reference, `Ctrl+F8` Configuration Panel, `G` Squad Orders, Agency, Survival Camping & Rewards. |
+| [[Console Commands Reference|Console-Commands-Reference]] | All **35** live `tbd*` diagnostic, campaign, follower, appearance, agency, and lifecycle commands. |
+| [[SkyrimTrueGaze Cooperation|SkyrimTrueGaze-Cooperation]] | Automatic soft-integration when `TrueGaze.dll` (v1/v2 ABI) is installed. |
+| [[Architecture & Developer Guide|Architecture-and-Developer-Guide]] | Deep dive into `src/Core/`, `src/Engine/`, `DMDirective` bus, hysteresis seam, Co-Save v10 `'TBDV'` format, and clean-room Python ESL compiler. |
 | [Complete Player Guide (`docs/PLAYER_GUIDE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/PLAYER_GUIDE.md) | Exhaustive illustrated player handbook covering every mechanic, rival, node, console command & climax path. |
-| [Comprehensive Developer Guide (`docs/DEVELOPER_GUIDE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/DEVELOPER_GUIDE.md) | Verbose C++23, SKSE64 hook/concurrency, Co-Save v7, ESL binary spec & `TrueGaze` ABI reference. |
+| [Comprehensive Developer Guide (`docs/DEVELOPER_GUIDE.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/DEVELOPER_GUIDE.md) | Verbose C++23, SKSE64 hook/concurrency, Co-Save v10, ESL binary spec & `TrueGaze` v1/v2 ABI reference. |
 | [Master Test Checklist (`docs/TEST_CHECKLIST.md`)](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/blob/main/docs/TEST_CHECKLIST.md) | Full automated, SSEEdit, installer security & live in-game QA checklist. |
 | [[Troubleshooting & FAQ|Troubleshooting-and-FAQ]] | Log locations (`SKSE` & installer traces), mouse/HUD tips, SSEEdit checks, and common save-sync answers. |
 
 ---
 
-## Core Design Pillars (v1.2.0)
+## Core Design Pillars (v1.3.0)
 
 1. **You Are Not the Dragonborn:** Mirmulnir's soul and Word Wall absorption are redirected cleanly to **Hrolfrik Storm-Blade** when he fights beside you (or remain unclaimed when he is absent).
 2. **Engine-Native Skyrim AI:** Built directly on vanilla `TESPackage`, `AIProcess`, and `TESCombatStyle` primitives—plus custom cone-safety and doorway anti-blocking logic—rather than heavyweight Papyrus polling loops.

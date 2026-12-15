@@ -7,6 +7,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <filesystem>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -19,6 +21,7 @@ namespace TrueBlood::Engine
     {
     public:
         static RuntimeDriver& Get();
+        [[nodiscard]] static std::filesystem::path PluginsRootDir();
 
         void LoadConfigurations();
         void ResetSession();
@@ -27,6 +30,7 @@ namespace TrueBlood::Engine
         void OnPlayerTick();
         void OnRealTimeFrameDelta(float a_deltaSeconds);
         void ScheduleDelayedHudMessage(std::string a_message, float a_delaySeconds);
+        void ScheduleDelayedTask(float a_delaySeconds, std::function<void()> a_callback);
         void IssuePlayerSquadOrder(std::string_view a_order);
         void AdvanceDebugHours(double a_hours);
         void SimulateDragonbornFall();
@@ -101,6 +105,10 @@ namespace TrueBlood::Engine
         {
             return _uninstallPreparedAtomic.load(std::memory_order_relaxed);
         }
+        [[nodiscard]] bool IsHelgenExitedOrAdoptedFast() const noexcept
+        {
+            return _helgenExitedOrAdoptedAtomic.load(std::memory_order_relaxed);
+        }
         void RecordSilencedWordWallRef(std::uint32_t a_refFormId);
         AdoptionResult PreviewExistingSaveOnPostLoad();
         AdoptionResult ConfirmPendingAdoptionNow(bool a_adopt);
@@ -137,10 +145,47 @@ namespace TrueBlood::Engine
         {
             return _configHotkeyAtomic.load(std::memory_order_relaxed);
         }
+        [[nodiscard]] std::uint32_t ConfigPanelModifierFast() const noexcept
+        {
+            return _configModifierAtomic.load(std::memory_order_relaxed);
+        }
         [[nodiscard]] std::uint32_t SquadOrderHotkeyFast() const noexcept
         {
             return _squadOrderHotkeyAtomic.load(std::memory_order_relaxed);
         }
+        [[nodiscard]] std::uint32_t SquadOrderModifierFast() const noexcept
+        {
+            return _squadOrderModifierAtomic.load(std::memory_order_relaxed);
+        }
+        void RecordDragonbornLootObserved(std::uint32_t a_gold,
+                                          std::uint32_t a_bones,
+                                          std::uint32_t a_scales,
+                                          bool a_fromChest,
+                                          std::string_view a_questItemName = {});
+        void SyncDragonbornLiveGoldObserved(std::uint32_t a_liveGold);
+        [[nodiscard]] Core::DragonbornEconomyState SnapshotEconomyState();
+        Core::SidequestPollResult PollCompanySidequestNow(
+            std::string_view a_questTitle,
+            std::optional<bool> a_playerVote = std::nullopt);
+        void RecordDetectedSidequest(std::string_view a_title);
+        [[nodiscard]] std::string LastDetectedSidequest();
+
+        void RecordDragonbornHabitObserved(Core::DailyRoutineActivity a_activity,
+                                           std::uint32_t a_potionsBrewed,
+                                           std::uint32_t a_poisonsBrewed,
+                                           std::uint32_t a_meals,
+                                           std::uint32_t a_fish,
+                                           std::uint32_t a_gameHunted);
+        [[nodiscard]] Core::DragonbornLifeState SnapshotLifeState();
+        void SetDragonbornGuildNow(Core::GuildAllegiance a_guild);
+        void SetDragonbornWarStanceNow(Core::CivilWarStance a_stance);
+        void SetDragonbornRoutineOverrideNow(std::string_view a_override);
+        [[nodiscard]] std::string SuggestNextPremierSidequestNow();
+        [[nodiscard]] Core::FollowerRewardState SnapshotFollowerRewards();
+        [[nodiscard]] Core::LastKnownSightingState SnapshotLastKnownSighting();
+        void SyncMapMarkerAfterLoad();
+        [[nodiscard]] bool CanOfferNeedProvision();
+        void RecordNeedProvisionObserved(std::string_view a_itemLabel);
         [[nodiscard]] Core::PlayerHealthState SnapshotPlayerHealthState() const noexcept
         {
             return static_cast<Core::PlayerHealthState>(
@@ -170,16 +215,28 @@ namespace TrueBlood::Engine
         std::atomic<bool> _enabledAtomic{true};
         std::atomic<std::uint32_t> _dragonbornFormIdAtomic{0u};
         std::atomic<bool> _uninstallPreparedAtomic{false};
+        std::atomic<bool> _helgenExitedOrAdoptedAtomic{false};
         std::atomic<bool> _coSaveLoadedAtomic{false};
         std::atomic<std::uint8_t> _playerHealthStateAtomic{0u};
         std::atomic<std::uint64_t> _sessionEpoch{1u};
         std::atomic<bool> _preserveShoutsAtomic{false};
-        std::atomic<std::uint32_t> _configHotkeyAtomic{68u};
+        std::atomic<std::uint32_t> _configHotkeyAtomic{66u};
+        std::atomic<std::uint32_t> _configModifierAtomic{2u};
         std::atomic<std::uint32_t> _squadOrderHotkeyAtomic{34u};
+        std::atomic<std::uint32_t> _squadOrderModifierAtomic{0u};
+        std::string _lastDetectedSidequest{"Bounty: Dragon Hunting in Whiterun"};
         std::atomic<std::uint64_t> _pendingAerialDamageTenths{0u};
         std::atomic<std::uint32_t> _pendingFlankStaggers{0u};
         std::atomic<std::uint32_t> _pendingPotionBurns{0u};
         std::atomic<bool> _dragonbornFallInProgress{false};
         PendingAdoptionSummary _pendingAdoption{};
+
+        struct ScheduledTask
+        {
+            float remainingSec{0.0f};
+            std::uint64_t epoch{0u};
+            std::function<void()> callback;
+        };
+        std::vector<ScheduledTask> _scheduledTasks;
     };
 } // namespace TrueBlood::Engine

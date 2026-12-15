@@ -10,6 +10,7 @@ namespace TrueBlood::Core
         _roster.Reset(_config);
         _mortality.Reset();
         _intel.Reset();
+        _agency.Reset();
         _playerName = "Adventurer";
         _playerLevel = 1;
         _dragonbornRefFormId = 0;
@@ -17,6 +18,11 @@ namespace TrueBlood::Core
         _wordsSuppressedCount = 0;
         _soulsRedirectedCount = 0;
         _lastAutoRecruitNodeIndex = 0;
+        _watchtowerCompletedDay = 0.0;
+        _campFireRefFormId = 0u;
+        _campBedrollRefFormId = 0u;
+        _milestoneAutosaveMask = 0u;
+        _lastKnownSighting = LastKnownSightingState{};
         _adoptionKind = SaveAdoptionKind::FreshNewGame;
         _adoptedMidSave = false;
         _preserveExistingPlayerShouts = false;
@@ -45,7 +51,8 @@ namespace TrueBlood::Core
                                                    double a_elapsedRealSeconds,
                                                    std::uint16_t a_playerLevel,
                                                    double a_playerDistanceToDragonborn,
-                                                   bool a_playerHasLineOfSight)
+                                                   bool a_playerHasLineOfSight,
+                                                   double a_gameHour)
     {
         _playerLevel = a_playerLevel;
         if (!_config.enabled || _uninstallPrepared)
@@ -101,7 +108,61 @@ namespace TrueBlood::Core
                                          _campaign.Dragonborn().name + ".");
         }
 
+        std::string completedQuest;
+        std::uint32_t completedRewardGold = 0u;
+        if (_agency.CompleteFinishedSidequestIfDue(
+                _clock.State().gameDaysPassed, completedQuest, completedRewardGold))
+        {
+            _intel.AppendLedgerEntry(
+                _clock.State().gameDaysPassed,
+                _campaign.CurrentNode().hold,
+                "Sidequest Complete",
+                _campaign.Dragonborn().name + " finished '" + completedQuest + "' (+" +
+                    std::to_string(completedRewardGold) + " Septims).");
+        }
+
+        _agency.UpdateFactionAndWarPrep(
+            _campaign.CurrentNode(),
+            _campaign.Dragonborn(),
+            _campaign.AlduinThreat(),
+            _config,
+            _roster.ActiveFollowerCount());
+
+        (void)_agency.EvaluateDailyRoutine(
+            a_gameHour,
+            _clock.State().gameDaysPassed,
+            _campaign.CurrentNode(),
+            _campaign.Dragonborn(),
+            _campaign.AlduinThreat(),
+            _config);
+
+        const auto goldSpend = _agency.EvaluateStrategy(_clock.State().gameDaysPassed,
+                                                        _campaign.CurrentNode(),
+                                                        _campaign.Dragonborn(),
+                                                        _roster.Telemetry(),
+                                                        _roster,
+                                                        _campaign.AlduinThreat());
+        if (goldSpend.executed)
+        {
+            directives.push_back(DMDirective{
+                .type = DirectiveType::SpendDragonbornGold,
+                .targetId = _campaign.CurrentNode().hold,
+                .detail = goldSpend.purpose,
+                .numericValue = goldSpend.goldSpent,
+                .scalarValue = static_cast<double>(goldSpend.potionsToAdd)
+            });
+            _intel.AppendLedgerEntry(_clock.State().gameDaysPassed,
+                                     _campaign.CurrentNode().hold,
+                                     "Dragonborn Provisions",
+                                     goldSpend.purpose + " (" + std::to_string(goldSpend.goldSpent) + " Septims)");
+        }
+
+        const bool postWatchtowerGraceElapsed =
+            !_campaign.WatchtowerCompleted() ||
+            (_clock.State().gameDaysPassed - _watchtowerCompletedDay) >= 0.35;
+
         if (_campaign.WatchtowerCompleted() &&
+            postWatchtowerGraceElapsed &&
             _campaign.CurrentNodeIndex() > _lastAutoRecruitNodeIndex)
         {
             const bool reserveWatchtowerSeat =
@@ -120,6 +181,99 @@ namespace TrueBlood::Core
                 {
                     _lastAutoRecruitNodeIndex = _campaign.CurrentNodeIndex();
                 }
+            }
+        }
+
+        // Follower service-duration & main-plot artifact rewards
+        const auto rewardGrants = _agency.EvaluateFollowerRewards(
+            _clock.State().gameDaysPassed,
+            _campaign.CurrentNodeIndex(),
+            _campaign.CurrentNode(),
+            _campaign.WatchtowerCompleted(),
+            _campaign.Climax() != ClimaxOutcome::Undecided,
+            _roster,
+            _config);
+        for (const auto& grant : rewardGrants)
+        {
+            directives.push_back(DMDirective{
+                .type = DirectiveType::GrantFollowerReward,
+                .targetId = grant.rewardId,
+                .detail = grant.hudMessage,
+                .numericValue = grant.itemFormId,
+                .scalarValue = static_cast<double>(grant.quantity)});
+            _intel.AppendLedgerEntry(_clock.State().gameDaysPassed,
+                                     _campaign.CurrentNode().hold,
+                                     "Companion Reward",
+                                     grant.title);
+        }
+
+        // Dragonborn-only perimeter notices
+        const auto& activeNode = _campaign.CurrentNode();
+        if (activeNode.id == "Ustengrav" && (_milestoneAutosaveMask & 0x100u) == 0u)
+        {
+            _milestoneAutosaveMask |= 0x100u;
+            directives.push_back(DMDirective{
+                .type = DirectiveType::NotifyPlayer,
+                .targetId = "UstengravPerimeter",
+                .detail = "Ustengrav inner sanctum is Dragonborn-only; followers hold the perimeter."});
+        }
+        else if (activeNode.id == "ThalmorEmbassy" && (_milestoneAutosaveMask & 0x200u) == 0u)
+        {
+            _milestoneAutosaveMask |= 0x200u;
+            directives.push_back(DMDirective{
+                .type = DirectiveType::NotifyPlayer,
+                .targetId = "EmbassyPerimeter",
+                .detail = "Hrolfrik infiltrates the Thalmor Embassy alone; the company holds outside."});
+        }
+        else if (activeNode.id == "Skuldafn" &&
+                 !_campaign.EarnedSkuldafnPassage() &&
+                 (_milestoneAutosaveMask & 0x400u) == 0u)
+        {
+            _milestoneAutosaveMask |= 0x400u;
+            directives.push_back(DMDirective{
+                .type = DirectiveType::NotifyPlayer,
+                .targetId = "SkuldafnLocked",
+                .detail = "Skuldafn passage requires Lieutenant standing (85+ worthiness) in the shield-company."});
+        }
+
+        // Strategic milestone autosaves (at most one per tick)
+        if (_config.enableMilestoneAutosaves)
+        {
+            auto tryAutosave = [&](std::uint32_t a_bit, std::string_view a_key) -> bool {
+                if ((_milestoneAutosaveMask & a_bit) != 0u)
+                {
+                    return false;
+                }
+                _milestoneAutosaveMask |= a_bit;
+                directives.push_back(DMDirective{
+                    .type = DirectiveType::RequestMilestoneAutosave,
+                    .targetId = std::string{a_key},
+                    .detail = "Strategic autosave: TrueBlood_" + std::string{a_key}});
+                return true;
+            };
+
+            if (_campaign.WatchtowerCompleted() && tryAutosave(0x01u, "Watchtower")) {}
+            else if (activeNode.id == "HighHrothgar" && tryAutosave(0x02u, "HighHrothgar")) {}
+            else if (activeNode.id == "Ustengrav" && tryAutosave(0x04u, "Ustengrav")) {}
+            else if (activeNode.id == "Kynesgrove" && tryAutosave(0x08u, "Kynesgrove")) {}
+            else if (activeNode.id == "ThalmorEmbassy" && tryAutosave(0x10u, "ThalmorEmbassy")) {}
+            else if (activeNode.id == "ThroatOfTheWorld" && tryAutosave(0x20u, "ThroatOfTheWorld")) {}
+            else if (activeNode.id == "Skuldafn" && tryAutosave(0x40u, "Skuldafn")) {}
+            else if (_campaign.Climax() != ClimaxOutcome::Undecided && tryAutosave(0x80u, "Sovngarde")) {}
+        }
+
+        // Diegetic Last-Known-Sighting Map Marker (direct visual sighting)
+        if (_config.enableLastKnownMapMarker &&
+            a_playerHasLineOfSight &&
+            a_playerDistanceToDragonborn <= 2600.0)
+        {
+            const bool needVisualPin =
+                !_lastKnownSighting.known ||
+                _lastKnownSighting.source != "Direct Sighting" ||
+                (_clock.State().gameDaysPassed - _lastKnownSighting.gameDay) >= 0.04;
+            if (needVisualPin)
+            {
+                RecordDiegeticSighting("Direct Sighting", &directives);
             }
         }
 
@@ -161,6 +315,7 @@ namespace TrueBlood::Core
             });
         }
         _campaign.CompleteLiveWatchtower(_clock, _config, directives);
+        _watchtowerCompletedDay = _clock.State().gameDaysPassed;
         _roster.SyncUnlockedSlotCapacity(_campaign.CurrentNode(),
                                          _campaign.WatchtowerCompleted(),
                                          _config,
@@ -538,6 +693,10 @@ namespace TrueBlood::Core
                                                       _roster.DeterminePriorityRoleNeed(),
                                                       _campaign.Climax());
         _intel.AppendLedgerEntry(_clock.State().gameDaysPassed, a_tavernHold, "Tavern Rumor", rumor);
+        if (_config.enableLastKnownMapMarker)
+        {
+            RecordDiegeticSighting("Tavern Rumor", nullptr);
+        }
         return rumor;
     }
 
@@ -571,7 +730,9 @@ namespace TrueBlood::Core
             _roster.MaxUnlockedSlots(),
             _roster.DeterminePriorityRoleNeed(),
             _campaign.WatchtowerTriggered() && !_campaign.WatchtowerCompleted(),
-            _campaign.Climax());
+            _campaign.Climax(),
+            _agency.State().activeGoalReason,
+            FormatLifeSummary());
     }
 
     std::string DungeonMaster::FormatBroadsheetBookMarkup()
@@ -602,10 +763,16 @@ namespace TrueBlood::Core
         state.baselineNodeIndex = _baselineNodeIndex;
         state.baselineVanillaQuests = _baselineVanillaQuests;
         state.silencedWordWallRefIds = _silencedWordWallRefIds;
+        state.watchtowerCompletedDay = _watchtowerCompletedDay;
+        state.campFireRefFormId = _campFireRefFormId;
+        state.campBedrollRefFormId = _campBedrollRefFormId;
+        state.milestoneAutosaveMask = _milestoneAutosaveMask;
+        state.lastKnownSighting = _lastKnownSighting;
         _campaign.ExportToState(state);
         _roster.ExportToState(state);
         _mortality.ExportToState(state);
         _intel.ExportToState(state);
+        _agency.ExportToState(state);
         return state;
     }
 
@@ -625,12 +792,148 @@ namespace TrueBlood::Core
         _baselineNodeIndex = a_state.baselineNodeIndex;
         _baselineVanillaQuests = a_state.baselineVanillaQuests;
         _silencedWordWallRefIds = a_state.silencedWordWallRefIds;
+        _watchtowerCompletedDay = a_state.watchtowerCompletedDay;
+        _campFireRefFormId = a_state.campFireRefFormId;
+        _campBedrollRefFormId = a_state.campBedrollRefFormId;
+        _milestoneAutosaveMask = a_state.milestoneAutosaveMask;
+        _lastKnownSighting = a_state.lastKnownSighting;
         _campaign.ImportFromState(a_state);
         _roster.ImportFromState(a_state);
         _roster.ApplyConfig(_config);
         _mortality.ImportFromState(a_state);
         _intel.ImportFromState(a_state);
+        _agency.ImportFromState(a_state);
         _lastAutoRecruitNodeIndex = _campaign.CurrentNodeIndex();
+    }
+
+    void DungeonMaster::RecordDragonbornLoot(std::uint32_t a_gold,
+                                             std::uint32_t a_bones,
+                                             std::uint32_t a_scales,
+                                             bool a_fromChest,
+                                             std::string_view a_questItemName)
+    {
+        _agency.RecordLoot(a_gold, a_bones, a_scales, a_fromChest, a_questItemName);
+        if (a_bones > 0u || a_scales > 0u || !a_questItemName.empty() || a_gold >= 25u)
+        {
+            std::string msg = _campaign.Dragonborn().name + " looted";
+            if (!a_questItemName.empty())
+            {
+                msg += " [" + std::string{a_questItemName} + "]";
+            }
+            else if (a_bones > 0u || a_scales > 0u)
+            {
+                msg += " " + std::to_string(a_bones) + " Dragon Bones, " +
+                       std::to_string(a_scales) + " Scales, " + std::to_string(a_gold) + " Septims";
+            }
+            else
+            {
+                msg += " " + std::to_string(a_gold) + " Septims from cache";
+            }
+            msg += ".";
+            _intel.AppendLedgerEntry(_clock.State().gameDaysPassed,
+                                     _campaign.CurrentNode().hold,
+                                     a_fromChest ? "Chest Loot" : "Spoils of Battle",
+                                     msg);
+        }
+    }
+
+    SidequestPollResult DungeonMaster::PollCompanySidequest(std::string_view a_questTitle,
+                                                            std::optional<bool> a_playerVote)
+    {
+        const auto cat = DragonbornAgency::InferSidequestCategory(a_questTitle);
+        const auto res = _agency.PollFollowersOnSidequest(a_questTitle,
+                                                          cat,
+                                                          _roster,
+                                                          _campaign.AlduinThreat(),
+                                                          a_playerVote,
+                                                          _clock.State().gameDaysPassed);
+        _intel.AppendLedgerEntry(_clock.State().gameDaysPassed,
+                                 _campaign.CurrentNode().hold,
+                                 "Company Council Vote",
+                                 "Sidequest '" + res.questTitle + "' -> " +
+                                     std::string{res.approved ? "APPROVED" : "DECLINED"} + " (" +
+                                     std::to_string(res.yesVotes) + " Yes / " +
+                                     std::to_string(res.noVotes) + " No).");
+        return res;
+    }
+
+    void DungeonMaster::RecordHabitActivity(DailyRoutineActivity a_activity,
+                                            std::uint32_t a_potionsBrewed,
+                                            std::uint32_t a_poisonsBrewed,
+                                            std::uint32_t a_meals,
+                                            std::uint32_t a_fish,
+                                            std::uint32_t a_gameHunted)
+    {
+        _agency.RecordHabitOutcome(
+            a_activity, a_potionsBrewed, a_poisonsBrewed, a_meals, a_fish, a_gameHunted);
+        if (a_potionsBrewed > 0u || a_poisonsBrewed > 0u)
+        {
+            _intel.AppendLedgerEntry(
+                _clock.State().gameDaysPassed,
+                _campaign.CurrentNode().hold,
+                "Field Alchemy",
+                _campaign.Dragonborn().name + " brewed +" + std::to_string(a_potionsBrewed) +
+                    " potions, +" + std::to_string(a_poisonsBrewed) + " poisons.");
+        }
+        else if (a_fish > 0u)
+        {
+            _intel.AppendLedgerEntry(
+                _clock.State().gameDaysPassed,
+                _campaign.CurrentNode().hold,
+                "Camp Provisions",
+                _campaign.Dragonborn().name + " landed " + std::to_string(a_fish) + " fresh fish.");
+        }
+        else if (a_gameHunted > 0u)
+        {
+            _intel.AppendLedgerEntry(
+                _clock.State().gameDaysPassed,
+                _campaign.CurrentNode().hold,
+                "Wild Hunt",
+                _campaign.Dragonborn().name + " hunted game and packed venison rations.");
+        }
+    }
+
+    std::string DungeonMaster::SuggestNextPremierSidequest() const
+    {
+        if (!_config.enablePremierSidequests)
+        {
+            return "Bounty: Dragon Hunting in " + _campaign.CurrentNode().hold;
+        }
+        return _agency.SuggestNextPremierSidequest(_campaign.CurrentNode());
+    }
+
+    std::string DungeonMaster::FormatLifeSummary() const
+    {
+        const auto& l = _agency.Life();
+        return std::string{ToString(l.currentActivity)} + " | Guild: " +
+               std::string{ToString(l.guildAllegiance)} + " | War: " +
+               std::string{ToString(l.civilWarStance)} + " (" +
+               std::to_string(static_cast<int>(l.warReadinessPercent)) + "% ready)";
+    }
+
+    void DungeonMaster::RecordDiegeticSighting(std::string_view a_source,
+                                               std::vector<DMDirective>* a_outDirectives)
+    {
+        const auto& node = _campaign.CurrentNode();
+        _lastKnownSighting.hold = node.hold;
+        _lastKnownSighting.source = std::string{a_source};
+        _lastKnownSighting.label =
+            _campaign.Dragonborn().name + " - " + std::string{a_source} + " (" + node.hold + ")";
+        _lastKnownSighting.gameDay = _clock.State().gameDaysPassed;
+        _lastKnownSighting.worldX = node.worldX;
+        _lastKnownSighting.worldY = node.worldY;
+        _lastKnownSighting.worldZ = node.worldZ;
+        _lastKnownSighting.known = true;
+
+        if (a_outDirectives)
+        {
+            a_outDirectives->push_back(DMDirective{
+                .type = DirectiveType::UpdateLastKnownMapMarker,
+                .targetId = std::string{a_source},
+                .detail = _lastKnownSighting.label,
+                .numericValue = _lastKnownSighting.markerRefFormId,
+                .scalarValue = _lastKnownSighting.gameDay});
+        }
     }
 
     void DungeonMaster::ProcessDirectivePostEffects(std::vector<DMDirective>& a_directives)
@@ -671,7 +974,13 @@ namespace TrueBlood::Core
                                                 _roster.DeterminePriorityRoleNeed(),
                                                 _campaign.WatchtowerTriggered() &&
                                                     !_campaign.WatchtowerCompleted(),
-                                                _campaign.Climax());
+                                                _campaign.Climax(),
+                                                _agency.State().activeGoalReason,
+                                                FormatLifeSummary());
+                if (_config.enableLastKnownMapMarker)
+                {
+                    RecordDiegeticSighting("Dispatch", &a_directives);
+                }
             }
         }
 
@@ -700,7 +1009,9 @@ namespace TrueBlood::Core
                                             _roster.MaxUnlockedSlots(),
                                             _roster.DeterminePriorityRoleNeed(),
                                             false,
-                                            _campaign.Climax());
+                                            _campaign.Climax(),
+                                            _agency.State().activeGoalReason,
+                                            FormatLifeSummary());
         }
     }
 } // namespace TrueBlood::Core

@@ -127,7 +127,9 @@ namespace TrueBlood::Core
                                                     std::uint8_t a_maxUnlockedSlots,
                                                     FollowerRole a_priorityNeed,
                                                     bool a_watchtowerActive,
-                                                    ClimaxOutcome a_climaxOutcome)
+                                                    ClimaxOutcome a_climaxOutcome,
+                                                    std::string_view a_goalSummary,
+                                                    std::string_view a_lifeSummary)
     {
         ++_broadsheetIssue;
         std::ostringstream ss;
@@ -162,8 +164,16 @@ namespace TrueBlood::Core
                << static_cast<unsigned>(a_maxUnlockedSlots) << " active (Hard Cap 4)\n";
             if (a_activeFollowers < a_maxUnlockedSlots)
             {
-                ss << "Seeking Proven Blade: Role Priority -> " << ToString(a_priorityNeed) << "\n";
+                ss << "Seeking Proven Blade: Role Priority: " << ToString(a_priorityNeed) << "\n";
             }
+        }
+        if (!a_goalSummary.empty())
+        {
+            ss << "Strategic Goal: " << a_goalSummary << "\n";
+        }
+        if (!a_lifeSummary.empty())
+        {
+            ss << "Daily Focus: " << a_lifeSummary << "\n";
         }
 
         if (a_alduinThreat.worldCrisisActive || a_alduinThreat.threatPercent > 0.0)

@@ -42,7 +42,9 @@ namespace TrueBlood::Core
             std::uint8_t a_maxUnlockedSlots,
             FollowerRole a_priorityNeed,
             bool a_watchtowerActive,
-            ClimaxOutcome a_climaxOutcome = ClimaxOutcome::Undecided);
+            ClimaxOutcome a_climaxOutcome = ClimaxOutcome::Undecided,
+            std::string_view a_goalSummary = {},
+            std::string_view a_lifeSummary = {});
 
         [[nodiscard]] std::string GenerateTavernRumor(
             std::string_view a_tavernHold,

@@ -2,6 +2,7 @@
 
 #include "Core/Types.hpp"
 #include "Engine/AiMasteryBridge.hpp"
+#include "Engine/AppearanceManager.hpp"
 #include "Engine/RuntimeDriver.hpp"
 #include "Integrations/ConfigPanel.hpp"
 #include "Integrations/TrueGazeBridge.hpp"
@@ -81,12 +82,20 @@ namespace TrueBlood::Integrations
             ConsolePrint("  tbdbleedout          Test Stage 1 mortal Follower Bleedout entry");
             ConsolePrint("  tbdrescue            Test bleedout rescue + Battlefield Trauma debuff");
             ConsolePrint("  tbdlineage           Test Lineage Mode memorial chest, clock advance & RaceMenu");
-            ConsolePrint("  tbdmenu              Open native in-game DM Configuration Panel (hotkey F10)");
+            ConsolePrint("  tbdmenu              Open native in-game DM Configuration Panel (hotkey Ctrl+F8)");
             ConsolePrint("  tbdaftermath         Show cleared aftermath keys & applied dungeon cells");
             ConsolePrint("  tbdskuldafn          Board Odahviing for Skuldafn if Earned Passage unlocked");
             ConsolePrint("  tbdclimax [node]     Jump campaign to node 12/13/14 for climax testing");
             ConsolePrint("  tbdadopt             Reconcile/inspect mid-save adoption on current save");
             ConsolePrint("  tbdorder <mode>      Issue tactical squad order (follow/hold/flank/rally)");
+            ConsolePrint("  tbdsculpt            Open RaceSexMenu builder to permanently sculpt Hrolfrik");
+            ConsolePrint("  tbdsaveappearance    Save current player look permanently to Hrolfrik");
+            ConsolePrint("  tbdresetappearance   Clear saved custom Dragonborn appearance preset");
+            ConsolePrint("  tbdstrategy          Show Hrolfrik's autonomous gold, loot & strategic goal");
+            ConsolePrint("  tbdpoll [quest]      Poll Shield-Company followers on a sidequest detour");
+            ConsolePrint("  tbdwatch [mode]      Fly-on-the-Wall habits & routine (auto/fish/hunt/alchemy/cook/sleep/quest/on/off)");
+            ConsolePrint("  tbdfaction [choice]  Inspect or advise guild & war stance (companions/dawnguard/college/vigilant/neutral/imperial/stormcloak)");
+            ConsolePrint("  tbdrewards           Show follower service days, plot artifacts, camping & sighting pin");
             ConsolePrint("  tbduninstall         Prepare clean save & restore vanilla MQ for safe uninstall");
         }
 
@@ -450,6 +459,208 @@ namespace TrueBlood::Integrations
             ConsolePrint("TrueBlood: Issued tactical squad order '%s'.", order.c_str());
         }
 
+        void CmdSculpt(RE::TESObjectREFR*, const char*)
+        {
+            if (Engine::AppearanceManager::Get().BeginSculptSession())
+            {
+                ConsolePrint("TrueBlood: Opened RaceSexMenu builder. Close menu when done to save Hrolfrik permanently.");
+            }
+            else
+            {
+                ConsolePrint("TrueBlood: Could not open RaceSexMenu builder.");
+            }
+        }
+
+        void CmdSaveAppearance(RE::TESObjectREFR*, const char*)
+        {
+            if (Engine::AppearanceManager::Get().SaveCurrentPlayerAsDragonborn())
+            {
+                ConsolePrint("TrueBlood: Saved current player appearance permanently for Hrolfrik.");
+            }
+            else
+            {
+                ConsolePrint("TrueBlood: Failed to capture/save appearance.");
+            }
+        }
+
+        void CmdResetAppearance(RE::TESObjectREFR*, const char*)
+        {
+            const bool removed = Engine::AppearanceManager::Get().ResetSavedAppearance();
+            ConsolePrint(removed ? "TrueBlood: Cleared custom DragonbornAppearance.json."
+                                 : "TrueBlood: No saved custom appearance preset existed.");
+        }
+
+        void CmdStrategy(RE::TESObjectREFR*, const char*)
+        {
+            const auto eco = Engine::RuntimeDriver::Get().SnapshotEconomyState();
+            const std::string goalStr{Core::ToString(eco.activeGoal)};
+            ConsolePrint("=== Hrolfrik Autonomous Agency ===");
+            ConsolePrint("  Goal: %s (%s)", goalStr.c_str(), eco.activeGoalReason.c_str());
+            ConsolePrint("  Gold: %u | Potions Bought: %u | Gear Upgrades: %u | Inn Stays: %u",
+                         eco.goldSeptims,
+                         eco.potionsPurchased,
+                         eco.gearUpgradesPurchased,
+                         eco.innStaysPaid);
+            ConsolePrint("  Spoils: %u Dragon Bones, %u Dragon Scales, %u Chests Looted",
+                         eco.dragonBonesCollected,
+                         eco.dragonScalesCollected,
+                         eco.chestsLootedCount);
+            if (!eco.activeSidequestTitle.empty())
+            {
+                ConsolePrint("  Active Sidequest Detour: '%s' (until Day %.1f)",
+                             eco.activeSidequestTitle.c_str(),
+                             eco.activeSidequestUntilDay);
+            }
+            if (!eco.questItemsSecured.empty())
+            {
+                ConsolePrint("  Last Quest Item Secured: %s (total %zu)",
+                             eco.questItemsSecured.back().c_str(),
+                             eco.questItemsSecured.size());
+            }
+        }
+
+        void CmdPoll(RE::TESObjectREFR*, const char* a_args)
+        {
+            auto& drv = Engine::RuntimeDriver::Get();
+            std::string title;
+            if (a_args && *a_args)
+            {
+                title = std::string{a_args};
+            }
+            else
+            {
+                title = drv.SuggestNextPremierSidequestNow();
+            }
+            const auto poll = drv.PollCompanySidequestNow(title, std::nullopt);
+            ConsolePrint("=== Company Sidequest Poll: '%s' ===", poll.questTitle.c_str());
+            ConsolePrint("  Decision: %s (Yes=%u, No=%u)",
+                         poll.approved ? "APPROVED (Detour)" : "DEFERRED (Stay on MQ)",
+                         poll.yesVotes,
+                         poll.noVotes);
+            for (const auto& v : poll.votes)
+            {
+                ConsolePrint("    %s [%s]: %s — %s",
+                             v.voterName.c_str(),
+                             std::string{Core::ToString(v.role)}.c_str(),
+                             v.approve ? "YES" : "NO",
+                             v.reason.c_str());
+            }
+        }
+
+        void CmdWatch(RE::TESObjectREFR*, const char* a_args)
+        {
+            auto& drv = Engine::RuntimeDriver::Get();
+            if (a_args && *a_args)
+            {
+                if (_stricmp(a_args, "on") == 0 || _stricmp(a_args, "off") == 0)
+                {
+                    auto cfg = drv.GetConfigCopy();
+                    cfg.flyOnTheWallNarration = (_stricmp(a_args, "on") == 0);
+                    drv.UpdateConfigLive(cfg);
+                    ConsolePrint("TrueBlood: Fly-on-the-Wall HUD narration set to %s.",
+                                 cfg.flyOnTheWallNarration ? "ON" : "OFF");
+                    return;
+                }
+                drv.SetDragonbornRoutineOverrideNow(a_args);
+                ConsolePrint("TrueBlood: Set Hrolfrik routine guidance to '%s'.", a_args);
+                return;
+            }
+            const auto life = drv.SnapshotLifeState();
+            const auto nextPq = drv.SuggestNextPremierSidequestNow();
+            ConsolePrint("=== Hrolfrik Fly-on-the-Wall Telemetry ===");
+            ConsolePrint("  Activity: %s (Hour %.1f, Override='%s')",
+                         std::string{Core::ToString(life.currentActivity)}.c_str(),
+                         life.lastGameHour,
+                         life.preferredRoutineOverride.empty()
+                             ? "Auto"
+                             : life.preferredRoutineOverride.c_str());
+            ConsolePrint("  Habits: Cooked/Eaten=%u/%u | Potions=%u | Poisons=%u | Fish=%u | Hunted=%u",
+                         life.mealsCooked,
+                         life.mealsEaten,
+                         life.potionsBrewed,
+                         life.poisonsBrewed,
+                         life.fishCaught,
+                         life.gameHunted);
+            ConsolePrint("  Guild=%s | War=%s | Readiness=%.0f%% | CouncilPrep=%s",
+                         std::string{Core::ToString(life.guildAllegiance)}.c_str(),
+                         std::string{Core::ToString(life.civilWarStance)}.c_str(),
+                         life.warReadinessPercent,
+                         life.councilPrepComplete ? "READY" : "InProgress");
+            ConsolePrint("  Premier Sidequests Done=%zu | Next Suggested='%s'",
+                         life.completedPremierSidequests.size(),
+                         nextPq.c_str());
+        }
+
+        void CmdFaction(RE::TESObjectREFR*, const char* a_args)
+        {
+            auto& drv = Engine::RuntimeDriver::Get();
+            if (a_args && *a_args)
+            {
+                if (_stricmp(a_args, "companions") == 0)
+                {
+                    drv.SetDragonbornGuildNow(Core::GuildAllegiance::Companions);
+                }
+                else if (_stricmp(a_args, "dawnguard") == 0)
+                {
+                    drv.SetDragonbornGuildNow(Core::GuildAllegiance::Dawnguard);
+                }
+                else if (_stricmp(a_args, "college") == 0)
+                {
+                    drv.SetDragonbornGuildNow(Core::GuildAllegiance::CollegeOfWinterhold);
+                }
+                else if (_stricmp(a_args, "vigilant") == 0)
+                {
+                    drv.SetDragonbornGuildNow(Core::GuildAllegiance::VigilantOfStendarr);
+                }
+                else if (_stricmp(a_args, "neutral") == 0)
+                {
+                    drv.SetDragonbornWarStanceNow(Core::CivilWarStance::NeutralMediator);
+                }
+                else if (_stricmp(a_args, "imperial") == 0)
+                {
+                    drv.SetDragonbornWarStanceNow(Core::CivilWarStance::ImperialLegion);
+                }
+                else if (_stricmp(a_args, "stormcloak") == 0)
+                {
+                    drv.SetDragonbornWarStanceNow(Core::CivilWarStance::Stormcloaks);
+                }
+            }
+            const auto life = drv.SnapshotLifeState();
+            ConsolePrint("TrueBlood: Guild='%s' | War/Council='%s' (Readiness %.0f%%)",
+                         std::string{Core::ToString(life.guildAllegiance)}.c_str(),
+                         std::string{Core::ToString(life.civilWarStance)}.c_str(),
+                         life.warReadinessPercent);
+        }
+
+        void CmdRewards(RE::TESObjectREFR*, const char*)
+        {
+            const auto cfg = Engine::RuntimeDriver::Get().GetConfigCopy();
+            const auto st = Engine::RuntimeDriver::Get().SnapshotPersistentState();
+            const auto& rw = st.followerRewards;
+            const auto& ls = st.lastKnownSighting;
+            ConsolePrint("=== TrueBlood Rewards, Sighting & Survival Status ===");
+            ConsolePrint("  ServiceDays=%.2fd | ServiceMask=0x%X (3d/7d/14d) | PlotMask=0x%X | GiftsGiven=%u",
+                         rw.playerServiceDays,
+                         rw.claimedServiceMask,
+                         rw.claimedPlotMask,
+                         rw.giftsGivenCount);
+            ConsolePrint("  WildernessCamp=%s (Fire=0x%08X, Bed=0x%08X) | MilestoneMask=0x%X",
+                         cfg.enableWildernessCamping ? "ON" : "OFF",
+                         st.campFireRefFormId,
+                         st.campBedrollRefFormId,
+                         st.milestoneAutosaveMask);
+            ConsolePrint("  LastKnownMarker=%s | Known=%s | Hold=%s | Source=%s | PinRef=0x%08X",
+                         cfg.enableLastKnownMapMarker ? "ON" : "OFF",
+                         ls.known ? "YES" : "NO",
+                         ls.hold.c_str(),
+                         ls.source.c_str(),
+                         ls.markerRefFormId);
+            if (!rw.grantedRewardTitles.empty())
+            {
+                ConsolePrint("  Latest Reward: %s", rw.grantedRewardTitles.back().c_str());
+            }
+        }
+
         void CmdUninstall(RE::TESObjectREFR*, const char*)
         {
             (void)Engine::RuntimeDriver::Get().PrepareCleanUninstallNow();
@@ -489,6 +700,14 @@ namespace TrueBlood::Integrations
             {"tbdclimax", &CmdClimax},
             {"tbdadopt", &CmdAdopt},
             {"tbdorder", &CmdOrder},
+            {"tbdsculpt", &CmdSculpt},
+            {"tbdsaveappearance", &CmdSaveAppearance},
+            {"tbdresetappearance", &CmdResetAppearance},
+            {"tbdstrategy", &CmdStrategy},
+            {"tbdpoll", &CmdPoll},
+            {"tbdwatch", &CmdWatch},
+            {"tbdfaction", &CmdFaction},
+            {"tbdrewards", &CmdRewards},
             {"tbduninstall", &CmdUninstall}
         };
 

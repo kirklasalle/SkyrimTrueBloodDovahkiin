@@ -30,6 +30,7 @@ You do **not** start inside the Dragonborn's warband. **Hrolfrik Storm-Blade** c
 | **Svenja Trail-Eye** | Recon Scout | `0x000813` | Road scouting & flank watch |
 
 - **Worthiness Slot-Challenge (`+25.0` Trust Margin):** When all `4` slots are occupied by rivals, you can still win your way in by outperforming the weakest-trust rival by a **`+25.0` Trust Margin** (fighting alongside Hrolfrik, reviving fallen allies, surviving Watchtower/dragon battles) or by stepping in when a fatal battle leaves an open vacancy.
+- **Follower Service Rewards, Plot Artifacts & Need Provisioning (`tbdrewards`):** Surviving inside any of the 4 company slots accrues service days and unlocks tiered gifts (**3d** Vigorous Healing Potions x2, **7d** Skyforge Steel Sword, **14d** Elven Sword), major campaign artifacts (**Watchtower** Amulet of Talos, **Ustengrav** Elixirs of Resist Fire x2, **Kynesgrove** Glass Sword, **Throat of the World** Ebony Sword, **Sovngarde** Daedric Sword), plus generous emergency provisions (potions when `<55% HP`, Venison Stew + Torch when freezing/starving in Survival Mode, or a spare Skyforge blade if your weapon is weak).
 - **Your Own Personal Follower System Stays Intact:** Being the Dragonborn's companion does **not** break Skyrim's vanilla follower mechanics for *your* character—you can still recruit an NPC companion of your own under standard vanilla limits alongside Hrolfrik's company (`tbdorder` manages squad stances cleanly).
 
 ---
@@ -48,7 +49,7 @@ In **True Blood Dovahkiin**, both **you** and Hrolfrik's **4 NPC rivals** are mo
 4. **Lineage Succession Mode (`tbdlineage`):** When *your* character expires in Lineage Mode, True Blood Dovahkiin performs a non-destructive **in-save Lineage soft-reset** inside the **same live Dragonborn timeline**:
    - Records your fallen hero in the **Hall of the Fallen** (*Tracker's Ledger*).
    - Drops a **Fallen Remains chest** storing transferable non-quest gear (**retaining *The Dovahkiin Dispatch* & *The Tracker's Ledger***).
-   - Advances `GameDaysPassed` by `+3.5` days, restores vitals, returns you to **Riverwood**, and opens **`RaceSexMenu`** for a successor while keeping your third-party perk/quest mod progression safe.
+   - Advances `GameDaysPassed` by `+3.5` days, restores vitals (and resets Creation Club Survival Mode `Survival_HungerNeedValue`, `Survival_ExhaustionNeedValue`, `Survival_ColdNeedValue` so your successor doesn't spawn starving), returns you to **Riverwood**, and opens **`RaceSexMenu`** for a successor while keeping your third-party perk/quest mod progression safe.
 
 ---
 

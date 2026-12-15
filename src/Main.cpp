@@ -1,3 +1,4 @@
+#include "Engine/AppearanceManager.hpp"
 #include "Engine/CombatMortalityHook.hpp"
 #include "Engine/HudAndWordWallHook.hpp"
 #include "Engine/RuntimeDriver.hpp"
@@ -89,6 +90,7 @@ namespace
             ApplyLogLevel(driver.GetConfigCopy().logLevel);
             driver.ResetSession();
             TrueBlood::Engine::VanillaWorldBridge::Get().ResolveThinPluginForms();
+            TrueBlood::Engine::AppearanceManager::Get().LoadAndApplyOnStartup();
             TrueBlood::Engine::VanillaWorldBridge::Get().RegisterEventSinks();
             TrueBlood::Engine::HudAndWordWallHook::Install();
             TrueBlood::Engine::CombatMortalityHook::Install();
@@ -101,6 +103,9 @@ namespace
             driver.LoadConfigurations();
             ApplyLogLevel(driver.GetConfigCopy().logLevel);
             driver.ResetSession();
+            TrueBlood::Engine::AppearanceManager::Get().ResetSession();
+            TrueBlood::Integrations::ConfigPanel::Get().ResetSession();
+            TrueBlood::Engine::VanillaWorldBridge::Get().ResetSessionState();
             driver.MarkCoSaveLoaded(false);
             break;
 
@@ -108,6 +113,12 @@ namespace
             driver.LoadConfigurations();
             ApplyLogLevel(driver.GetConfigCopy().logLevel);
             driver.ResetSession();
+            TrueBlood::Engine::AppearanceManager::Get().ResetSession();
+            TrueBlood::Integrations::ConfigPanel::Get().ResetSession();
+            TrueBlood::Engine::VanillaWorldBridge::Get().ResetSessionState();
+            TrueBlood::Engine::AppearanceManager::Get().LoadAndApplyOnStartup();
+            TrueBlood::Engine::VanillaWorldBridge::Get().WarmDragonAbsorbAssets();
+            TrueBlood::Engine::VanillaWorldBridge::Get().EnsureCustomDialogueQuestsRunning();
             driver.MarkCoSaveLoaded(false);
             TrueBlood::Integrations::ConsoleCommands::LogStatusToLog();
             break;
@@ -115,6 +126,28 @@ namespace
         case SKSE::MessagingInterface::kPostLoadGame:
             driver.LoadConfigurations();
             ApplyLogLevel(driver.GetConfigCopy().logLevel);
+            TrueBlood::Engine::AppearanceManager::Get().LoadAndApplyOnStartup();
+            TrueBlood::Engine::VanillaWorldBridge::Get().WarmDragonAbsorbAssets();
+            TrueBlood::Engine::VanillaWorldBridge::Get().EnsureCustomDialogueQuestsRunning();
+            if (driver.IsHelgenExitedOrAdoptedFast() && !driver.IsUninstallPreparedFast())
+            {
+                TrueBlood::Engine::VanillaWorldBridge::SuppressUncompletedMainQuests(
+                    !driver.PreserveExistingPlayerShoutsFast());
+            }
+            if (driver.WasCoSaveLoaded())
+            {
+                const auto epoch = driver.SessionEpoch();
+                if (auto* tasks = SKSE::GetTaskInterface())
+                {
+                    tasks->AddTask([epoch]() {
+                        auto& drv = TrueBlood::Engine::RuntimeDriver::Get();
+                        if (epoch == drv.SessionEpoch())
+                        {
+                            drv.SyncMapMarkerAfterLoad();
+                        }
+                    });
+                }
+            }
             if (!driver.WasCoSaveLoaded())
             {
                 const auto epoch = driver.SessionEpoch();

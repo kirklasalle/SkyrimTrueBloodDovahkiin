@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.23)
 
 project(
     TrueBloodDovahkiin
-    VERSION 1.2.0
+    VERSION 1.3.0
     DESCRIPTION "True Blood Dovahkiin - Follower-Perspective Living-World Dungeon Master Engine for Skyrim SE/AE/VR"
     LANGUAGES CXX
 )
@@ -49,6 +49,7 @@ set(TRUEBLOOD_CORE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/Config.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/CoSaveCodec.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/DiegeticIntel.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/DragonbornAgency.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/DungeonAftermath.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/DungeonMaster.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Core/MortalityController.cpp"
@@ -148,6 +149,7 @@ endif()
 set(TRUEBLOOD_PLUGIN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Main.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/AiMasteryBridge.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/AppearanceManager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/CombatMortalityHook.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/DungeonAftermathApplier.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/HudAndWordWallHook.cpp"

@@ -1,6 +1,6 @@
 # Console Commands Reference
 
-Open Skyrim's developer console (`~`) with `bEnableConsoleCommands=true` (enabled by default) to inspect or test any Dungeon Master subsystem. All **27 commands** are prefixed with `tbd`.
+Open Skyrim's developer console (`~`) with `bEnableConsoleCommands=true` (enabled by default) to inspect or test any Dungeon Master subsystem. All **35 commands** are prefixed with `tbd`.
 
 ---
 
@@ -36,9 +36,24 @@ Open Skyrim's developer console (`~`) with `bEnableConsoleCommands=true` (enable
 | **`tbdapply`** | `tbdapply [role]` | Applies for an open Dragonborn companion slot (`vanguard`, `ranged`, `healer`, or `scout`). |
 | **`tbdrecruit`** | `tbdrecruit` | Evaluates autonomous `0 → 4` NPC rival recruitment (Torbjorn, Astrid, Bror, Svenja). |
 | **`tbdorder`** | `tbdorder <mode>` | Issues a tactical squad order (`follow`, `hold`, `flank`, or `rally`). Same as pressing `G`. |
+| **`tbdrewards`** | `tbdrewards` | Displays follower service days, claimed `3d/7d/14d` & plot artifact masks, camp refs, and Last-Known-Sighting pin status. |
 | **`tbdbleedout`** | `tbdbleedout` | Tests Stage 1 mortal Follower Bleedout entry. |
 | **`tbdrescue`** | `tbdrescue` | Tests bleedout rescue and applies the Battlefield Trauma debuff (`0x000832`). |
-| **`tbdlineage`** | `tbdlineage` | Tests Lineage Mode memorial chest entry, clock advance (`3.5` days default), and RaceMenu succession. |
+| **`tbdlineage`** | `tbdlineage` | Tests Lineage Mode memorial chest entry, clock advance (`3.5` days default), Survival needs reset, and RaceMenu succession. |
+
+---
+
+## Agency, Dialogue & Appearance Builder
+
+| Command | Syntax | Description |
+| :--- | :--- | :--- |
+| **`tbdsculpt`** | `tbdsculpt` | Opens `RaceSexMenu` builder to permanently sculpt **Hrolfrik Storm-Blade**. |
+| **`tbdsaveappearance`** | `tbdsaveappearance` | Saves your sculpted player preset permanently to `DragonbornAppearance.json` & applies it to Hrolfrik. |
+| **`tbdresetappearance`** | `tbdresetappearance` | Clears any saved custom Dragonborn appearance preset. |
+| **`tbdstrategy`** | `tbdstrategy` | Shows Hrolfrik's autonomous Septim purse, dragon/chest loot, quest items, and current strategic goal. |
+| **`tbdpoll`** | `tbdpoll [quest]` | Polls the 4-follower Shield-Company council on a sidequest detour. |
+| **`tbdwatch`** | `tbdwatch [mode]` | Inspects or steers Fly-on-the-Wall routines (`auto`/`fish`/`hunt`/`alchemy`/`cook`/`sleep`/`quest`/`on`/`off`). |
+| **`tbdfaction`** | `tbdfaction [choice]` | Inspects or advises Guild Allegiance (`companions`/`dawnguard`/`college`/`vigilant`) & War/Council stance (`neutral`/`imperial`/`stormcloak`). |
 
 ---
 
@@ -46,7 +61,7 @@ Open Skyrim's developer console (`~`) with `bEnableConsoleCommands=true` (enable
 
 | Command | Syntax | Description |
 | :--- | :--- | :--- |
-| **`tbdmenu`** | `tbdmenu` | Opens the native in-game DM Configuration Panel (same as `F10`). |
+| **`tbdmenu`** | `tbdmenu` | Opens the native in-game DM Configuration Panel (same as `Ctrl+F8`). |
 | **`tbdspawn`** | `tbdspawn` | Ensures the physical Nord Dragonborn (`Hrolfrik Storm-Blade`) is placed and packaged. |
 | **`tbdgoto`** | `tbdgoto` | Teleports your character near the physical Nord Dragonborn for live observation. |
 | **`tbdadvance`** | `tbdadvance [hours]` | Advances the DM campaign clock by `N` in-game hours (defaults to `24h`). |

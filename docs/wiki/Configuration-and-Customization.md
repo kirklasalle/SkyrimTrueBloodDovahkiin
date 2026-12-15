@@ -1,15 +1,15 @@
 # Configuration & Customization
 
-**True Blood Dovahkiin** is configured through `Data\SKSE\Plugins\TrueBloodDovahkiin.ini` or in-game via the native **Dungeon Master Configuration Panel** (`F10` / `tbdmenu`). Presets are also bundled in [`fomod/presets/`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/tree/main/fomod/presets) (`ClassicHeroic.ini`, `HardcoreAlduin.ini`, `LineageSaga.ini`).
+**True Blood Dovahkiin** is configured through `Data\SKSE\Plugins\TrueBloodDovahkiin.ini` or in-game via the native **Dungeon Master Configuration Panel** (**`Ctrl+F8`** / `tbdmenu`). Presets are also bundled in [`fomod/presets/`](https://github.com/kirklasalle/SkyrimTrueBloodDovahkiin/tree/main/fomod/presets) (`ClassicHeroic.ini`, `HardcoreAlduin.ini`, `LineageSaga.ini`).
 
 ---
 
 ## In-Game Hotkeys (`[UI]`)
 
-| Key | Default Scancode | Action | Console Equivalent |
+| Key | Default Scancode + Modifier | Action | Console Equivalent |
 | :--- | :---: | :--- | :--- |
-| **`F10`** | `68` (`iConfigPanelHotkey`) | Opens the native in-game **DM Configuration Panel** (set to `0` to disable) | `tbdmenu` |
-| **`G`** | `34` (`iSquadOrderHotkey`) | Issues tactical **Squad Orders** (`follow`, `hold`, `flank`, `rally`; set to `0` to disable) | `tbdorder <mode>` |
+| **`Ctrl+F8`** | `66` (`iConfigPanelHotkey`) + `2` (`iConfigPanelModifier=Ctrl`) | Opens the native in-game **DM Configuration Panel** (avoids Community Shaders `F10` / SkyrimCinema `Shift+F10`; set hotkey to `0` to disable) | `tbdmenu` |
+| **`G`** | `34` (`iSquadOrderHotkey`) + `0` (`iSquadOrderModifier=None`) | Issues tactical **Squad Orders** (`follow`, `hold`, `flank`, `rally`; set hotkey to `0` to disable) | `tbdorder <mode>` |
 
 > Note: True Blood Dovahkiin only binds keyboard scancodes (`iConfigPanelHotkey`, `iSquadOrderHotkey`). It never hooks or swaps mouse buttons (`M1`/`M2`).
 
@@ -35,16 +35,32 @@
 
 | Key | Default | Values / Description |
 | :--- | :--- | :--- |
-| `bEnableConsoleCommands` | `true` | Enables all 27 `tbd*` diagnostic & DM inspection commands via Skyrim's `~` console. |
-| `iConfigPanelHotkey` | `68` | DirectInput scancode for the Configuration Panel (`68` = `F10`, `0` = disabled). |
+| `bEnableConsoleCommands` | `true` | Enables all **35** `tbd*` diagnostic & DM inspection commands via Skyrim's `~` console. |
+| `iConfigPanelHotkey` | `66` | DirectInput scancode for the Configuration Panel (`66` = `F8`, `0` = disabled). |
+| `iConfigPanelModifier` | `2` | Modifier key: `0`=None, `1`=Shift, `2`=Ctrl, `3`=Alt (default `Ctrl+F8`). |
 | `iSquadOrderHotkey` | `34` | DirectInput scancode for Squad Orders (`34` = `G`, `0` = disabled). |
+| `iSquadOrderModifier` | `0` | Modifier key for Squad Orders (`0`=None). |
 | `bUseModalRumorDialog` | `false` | `false` displays non-blocking 2-beat HUD notifications + logs entries into **Tracker's Ledger**; `true` pauses gameplay with a modal MessageBox (useful as an accessibility toggle). |
 
 ### `[Integrations]`
 
 | Key | Default | Values / Description |
 | :--- | :--- | :--- |
-| `bEnableTrueGazeCooperation` | `true` | Enables dynamic HCEP gaze overrides & mutual eye-contact worthiness telemetry when `TrueGaze.dll` (`SkyrimTrueGaze`) is loaded. |
+| `bEnableTrueGazeCooperation` | `true` | Enables dynamic HCEP gaze overrides & mutual eye-contact worthiness telemetry when `TrueGaze.dll` (v1/v2 C ABI) is loaded. |
+
+### `[Agency]`
+
+| Key | Default | Values / Description |
+| :--- | :--- | :--- |
+| `bEnableDailyRoutines` | `true` | Living-world daily circadian habits (sleep, cook/eat, alchemy potions & poisons, smithing, fishing, hunting, tavern socializing, war/council prep). |
+| `bEnablePremierSidequests` | `true` | Unlocks Hrolfrik's `10` iconic Skyrim sidequests (`MS13`, `T03`, `DA05`, `C01`, `DA09`, `dunGauldur`, `MS06`, `DLC1VQ01`, `DLC1LD`, `DragonPriests`). |
+| `bFlyOnTheWallNarration` | `true` | Subtle HUD activity cues as you follow Hrolfrik ("fly on the wall"). |
+| `bEnableWildernessCamping` | `true` | Survival Mode outdoor Campfire + Bedroll pitching/pack-up and cold-hold/blizzard Torch & Venison Stew warmth behavior. |
+| `bEnableMilestoneAutosaves` | `true` | Creates strategic `TrueBlood_<Milestone>` autosave bookmarks at major campaign milestones. |
+| `bEnableLastKnownMapMarker` | `true` | Diegetic visible-only Last-Known-Sighting map pin updated strictly via Dispatch, Tavern Rumor, or LoS visual sighting (no fast travel). |
+| `bEnableFollowerRewards` | `true` | Rewards sworn followers for service days (`3d`/`7d`/`14d`), major plot quests, and urgent health/Survival/weapon needs. |
+| `sDragonbornGuildPreference` | `Auto` | `Auto`, `Companions`, `Dawnguard`, `College`, `Vigilant`, or `None`. |
+| `sDragonbornWarStance` | `Auto` | `Auto`, `Neutral`, `Imperial`, or `Stormcloak` for Civil War / Season Unending Council prep. |
 
 ### `[Progression]`
 
@@ -68,4 +84,4 @@
 
 ### `[Forms]`
 
-Advanced FormID bindings pointing to `TrueBloodDovahkiin.esl` (`0x000800`–`0x000832`). Leave at defaults unless building a custom ESL override.
+Advanced FormID bindings pointing to `TrueBloodDovahkiin.esl` (`0x000800`–`0x000840`, including `TBD_DB` dialogue topics `0x000824`–`0x000840`). Leave at defaults unless building a custom ESL override.

@@ -1,14 +1,22 @@
 #include "Engine/VanillaWorldBridge.hpp"
 
 #include "Core/SaveStateReconciler.hpp"
+#include "Core/Types.hpp"
 #include "Engine/AiMasteryBridge.hpp"
+#include "Engine/AppearanceManager.hpp"
 #include "Engine/DungeonAftermathApplier.hpp"
 #include "Engine/PluginForms.hpp"
 #include "Engine/RuntimeDriver.hpp"
+#include "Integrations/ConfigPanel.hpp"
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <cstring>
+#include <mutex>
 #include <string>
+#include <unordered_set>
 
 namespace TrueBlood::Engine
 {
@@ -24,8 +32,229 @@ namespace TrueBlood::Engine
         constexpr RE::FormID kGreybeardCallSoundId = 0x000C3CABu;
         constexpr RE::FormID kGreybeardRumbleSoundId = 0x00000E05u;
         constexpr RE::FormID kDragonDeathExplosionSoundId = 0x0005300Au;
+        constexpr RE::FormID kMQKillDragonQuestId = 0x00035D56u;
 
         constexpr float kSoulRedirectionRadius = 4096.0f;
+
+        std::mutex g_deadDragonMutex;
+        std::unordered_set<std::uint32_t> g_handledDeadDragons;
+
+        struct DragonAbsorbAssets
+        {
+            RE::BGSArtObject* absorbEffect{nullptr};
+            RE::BGSArtObject* absorbManEffect{nullptr};
+            RE::TESEffectShader* powerAbsorbFXS{nullptr};
+            RE::TESEffectShader* hulkFXS{nullptr};
+            bool fullyResolved{false};
+        };
+
+        [[nodiscard]] RE::BGSArtObject* UnpackVisualEffectArt(const RE::BSScript::Variable* a_var)
+        {
+            if (!a_var || !a_var->IsObject() || a_var->IsNoneObject())
+            {
+                return nullptr;
+            }
+            if (auto* vfx = a_var->Unpack<RE::BGSReferenceEffect*>())
+            {
+                if (vfx->data.artObject)
+                {
+                    return vfx->data.artObject;
+                }
+            }
+            return a_var->Unpack<RE::BGSArtObject*>();
+        }
+
+        [[nodiscard]] DragonAbsorbAssets ResolveVanillaDragonAbsorbAssets()
+        {
+            static DragonAbsorbAssets cached{};
+            if (cached.fullyResolved)
+            {
+                return cached;
+            }
+
+            if (auto* mqKill = RE::TESForm::LookupByID<RE::TESQuest>(kMQKillDragonQuestId))
+            {
+                if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton())
+                {
+                    if (auto* policy = vm->GetObjectHandlePolicy1())
+                    {
+                        const auto handle = policy->GetHandleForObject(RE::TESQuest::FORMTYPE, mqKill);
+                        RE::BSTSmartPointer<RE::BSScript::Object> scriptObj;
+                        if (vm->FindBoundObject(handle, "MQKillDragonScript", scriptObj) && scriptObj)
+                        {
+                            if (!cached.absorbEffect)
+                            {
+                                cached.absorbEffect =
+                                    UnpackVisualEffectArt(scriptObj->GetProperty("DragonAbsorbEffect"));
+                            }
+                            if (!cached.absorbManEffect)
+                            {
+                                cached.absorbManEffect =
+                                    UnpackVisualEffectArt(scriptObj->GetProperty("DragonAbsorbManEffect"));
+                            }
+                            if (!cached.powerAbsorbFXS)
+                            {
+                                if (const auto* p = scriptObj->GetProperty("DragonPowerAbsorbFXS");
+                                    p && p->IsObject() && !p->IsNoneObject())
+                                {
+                                    cached.powerAbsorbFXS = p->Unpack<RE::TESEffectShader*>();
+                                }
+                            }
+                            if (!cached.hulkFXS)
+                            {
+                                if (const auto* p = scriptObj->GetProperty("DragonHulkFXS");
+                                    p && p->IsObject() && !p->IsNoneObject())
+                                {
+                                    cached.hulkFXS = p->Unpack<RE::TESEffectShader*>();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!cached.absorbEffect)
+            {
+                if (auto* vfx = RE::TESForm::LookupByEditorID<RE::BGSReferenceEffect>("DragonAbsorbEffect"))
+                {
+                    cached.absorbEffect = vfx->data.artObject;
+                }
+            }
+            if (!cached.absorbManEffect)
+            {
+                if (auto* vfx = RE::TESForm::LookupByEditorID<RE::BGSReferenceEffect>("DragonAbsorbManEffect"))
+                {
+                    cached.absorbManEffect = vfx->data.artObject;
+                }
+            }
+            if (!cached.powerAbsorbFXS)
+            {
+                cached.powerAbsorbFXS = RE::TESForm::LookupByEditorID<RE::TESEffectShader>("DragonPowerAbsorbFXS");
+            }
+            if (!cached.powerAbsorbFXS)
+            {
+                cached.powerAbsorbFXS = PluginForms::LookupDragonPowerAbsorbShader();
+            }
+            if (!cached.hulkFXS)
+            {
+                cached.hulkFXS = RE::TESForm::LookupByEditorID<RE::TESEffectShader>("DragonHulkFXS");
+            }
+
+            cached.fullyResolved = (cached.absorbEffect != nullptr &&
+                                    cached.absorbManEffect != nullptr &&
+                                    cached.powerAbsorbFXS != nullptr);
+            logger::info("[TrueBlood::Soul] Resolved MQKillDragonScript assets "
+                         "(absorbArt={:#x}, manArt={:#x}, powerFXS={:#x}, hulkFXS={:#x}, full={}).",
+                         cached.absorbEffect ? cached.absorbEffect->GetFormID() : 0u,
+                         cached.absorbManEffect ? cached.absorbManEffect->GetFormID() : 0u,
+                         cached.powerAbsorbFXS ? cached.powerAbsorbFXS->GetFormID() : 0u,
+                         cached.hulkFXS ? cached.hulkFXS->GetFormID() : 0u,
+                         cached.fullyResolved);
+            return cached;
+        }
+
+        void RunRefCommand(RE::TESObjectREFR* a_ref, std::string_view a_cmd)
+        {
+            if (!a_ref || a_cmd.empty())
+            {
+                return;
+            }
+            if (auto* factory = RE::IFormFactory::GetConcreteFormFactoryByType<RE::Script>())
+            {
+                if (auto* script = factory->Create())
+                {
+                    script->SetCommand(a_cmd);
+                    script->CompileAndRun(a_ref);
+                    delete script;
+                }
+            }
+        }
+
+        [[nodiscard]] bool IsSuppressedQuestIdOrEdid(const RE::TESQuest* a_quest) noexcept
+        {
+            if (!a_quest)
+            {
+                return false;
+            }
+            const auto qid = a_quest->GetFormID();
+            if (qid == kMQ101QuestFormId || qid == kWhiterunGateStopQuestId)
+            {
+                return false;
+            }
+            if (qid == Core::VanillaMQ::kMS13GoldenClaw)
+            {
+                return true;
+            }
+            for (const auto mqId : Core::SaveStateReconciler::CanonicalMainQuestIds())
+            {
+                if (mqId == qid && mqId != Core::VanillaMQ::kMQ101)
+                {
+                    return true;
+                }
+            }
+            if (const char* edid = a_quest->GetFormEditorID(); edid && *edid)
+            {
+                for (const char* supEdid : Core::SaveStateReconciler::SuppressedQuestEditorIds())
+                {
+                    if (_stricmp(edid, supEdid) == 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        [[nodiscard]] bool IsWildPreyRace(const RE::Actor* a_actor) noexcept
+        {
+            if (!a_actor)
+            {
+                return false;
+            }
+            const auto* race = a_actor->GetRace();
+            const char* raceEdid = race ? race->GetFormEditorID() : nullptr;
+            if (!raceEdid || !*raceEdid)
+            {
+                return false;
+            }
+            const std::string_view sv{raceEdid};
+            static constexpr std::array<std::string_view, 7> kPrey = {
+                "Deer", "Elk", "Rabbit", "Fox", "Wolf", "Mudcrab", "Horker"
+            };
+            for (const auto p : kPrey)
+            {
+                if (sv.find(p) != std::string_view::npos)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        [[nodiscard]] bool IsSidequestWorthTracking(const RE::TESQuest* a_quest) noexcept
+        {
+            if (!a_quest)
+            {
+                return false;
+            }
+            const auto qid = a_quest->GetFormID();
+            if (qid == 0u || qid == kMQ101QuestFormId || qid == kWhiterunGateStopQuestId)
+            {
+                return false;
+            }
+            const auto& forms = PluginForms::Get();
+            if ((forms.RumorQuest() && forms.RumorQuest()->GetFormID() == qid) ||
+                (forms.DbDialogQuest() && forms.DbDialogQuest()->GetFormID() == qid))
+            {
+                return false;
+            }
+            if (IsSuppressedQuestIdOrEdid(a_quest))
+            {
+                return false;
+            }
+            const char* name = a_quest->GetName();
+            return name && std::strlen(name) >= 3u;
+        }
 
         [[nodiscard]] bool IsQuestActuallyRunning(const RE::TESQuest* a_quest) noexcept
         {
@@ -166,6 +395,36 @@ namespace TrueBlood::Engine
         (void)PluginForms::Get().ResolveAll(cfg);
     }
 
+    void VanillaWorldBridge::ResetSessionState()
+    {
+        std::lock_guard lock(g_deadDragonMutex);
+        g_handledDeadDragons.clear();
+    }
+
+    void VanillaWorldBridge::EnsureCustomDialogueQuestsRunning()
+    {
+        if (RuntimeDriver::Get().IsUninstallPreparedFast())
+        {
+            return;
+        }
+        const auto& forms = PluginForms::Get();
+        auto ensureQuest = [](RE::TESQuest* a_q, const char* a_tag) {
+            if (!a_q)
+            {
+                return;
+            }
+            if (!IsQuestActuallyRunning(a_q))
+            {
+                a_q->SetEnabled(true);
+                const bool started = a_q->Start();
+                logger::info("[TrueBlood::Dialogue] Ensured '{}' running ({:#x}, ok={}).",
+                             a_tag, a_q->GetFormID(), started);
+            }
+        };
+        ensureQuest(forms.RumorQuest(), "TBD_Rumors");
+        ensureQuest(forms.DbDialogQuest(), "TBD_DB");
+    }
+
     void VanillaWorldBridge::SuppressPlayerMainQuest()
     {
         SuppressUncompletedMainQuests(true);
@@ -173,24 +432,30 @@ namespace TrueBlood::Engine
 
     void VanillaWorldBridge::SuppressUncompletedMainQuests(bool a_zeroDragonSouls)
     {
+        auto suppressQuest = [](RE::TESQuest* a_q) {
+            if (!a_q || a_q->GetFormID() == Core::VanillaMQ::kMQ101)
+            {
+                return;
+            }
+            if (a_q->IsCompleted() && a_q->GetFormID() != Core::VanillaMQ::kMQKillDragon)
+            {
+                return;
+            }
+            if (!a_q->IsStopped())
+            {
+                a_q->Stop();
+            }
+            a_q->SetEnabled(false);
+        };
+
         for (const auto qid : Core::SaveStateReconciler::CanonicalMainQuestIds())
         {
-            if (qid == Core::VanillaMQ::kMQ101)
-            {
-                continue;
-            }
-            if (auto* q = RE::TESForm::LookupByID<RE::TESQuest>(qid))
-            {
-                if (q->IsCompleted() && qid != Core::VanillaMQ::kMQKillDragon)
-                {
-                    continue;
-                }
-                if (!q->IsStopped())
-                {
-                    q->Stop();
-                }
-                q->SetEnabled(false);
-            }
+            suppressQuest(RE::TESForm::LookupByID<RE::TESQuest>(qid));
+        }
+        suppressQuest(RE::TESForm::LookupByID<RE::TESQuest>(Core::VanillaMQ::kMS13GoldenClaw));
+        for (const char* edid : Core::SaveStateReconciler::SuppressedQuestEditorIds())
+        {
+            suppressQuest(RE::TESForm::LookupByEditorID<RE::TESQuest>(edid));
         }
         if (a_zeroDragonSouls)
         {
@@ -202,8 +467,9 @@ namespace TrueBlood::Engine
                 }
             }
         }
-        logger::info("[TrueBlood::MQBridge] Suppressed uncompleted vanilla Main Quest lines "
-                     "(zeroSouls={}).", a_zeroDragonSouls);
+        logger::info("[TrueBlood::MQBridge] Suppressed uncompleted vanilla Main Quest lines & "
+                     "Bleak Falls Barrow offers (MQ102/MQ103/MS13, zeroSouls={}).",
+                     a_zeroDragonSouls);
     }
 
     std::vector<Core::VanillaQuestSnapshot> VanillaWorldBridge::SnapshotVanillaMainQuests()
@@ -266,6 +532,11 @@ namespace TrueBlood::Engine
                 }
             }
         }
+        if (auto* ms13 = RE::TESForm::LookupByID<RE::TESQuest>(Core::VanillaMQ::kMS13GoldenClaw);
+            ms13 && !ms13->IsCompleted())
+        {
+            ms13->SetEnabled(true);
+        }
         logger::info("[TrueBlood::MQBridge] Restored vanilla Main Quest state (resumeQuest={:#x}).",
                      a_resumeQuestId);
     }
@@ -314,11 +585,53 @@ namespace TrueBlood::Engine
         logger::info("[TrueBlood::MQBridge] Fired Greybeard thunder call toward High Hrothgar.");
     }
 
+    void VanillaWorldBridge::ScrubPlayerDragonSoulEffects()
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* lists = RE::ProcessLists::GetSingleton();
+        if (!player || !lists)
+        {
+            return;
+        }
+        const auto assets = ResolveVanillaDragonAbsorbAssets();
+        const auto* fallbackShader = PluginForms::LookupDragonPowerAbsorbShader();
+
+        lists->ForEachShaderEffect([&](RE::ShaderReferenceEffect* a_fx) {
+            if (a_fx && !a_fx->finished && a_fx->target.get().get() == player &&
+                ((assets.powerAbsorbFXS && a_fx->effectData == assets.powerAbsorbFXS) ||
+                 (fallbackShader && a_fx->effectData == fallbackShader)))
+            {
+                a_fx->finished = true;
+                a_fx->ClearTarget();
+                a_fx->Detach();
+            }
+            return RE::BSContainer::ForEachResult::kContinue;
+        });
+
+        lists->ForEachModelEffect([&](RE::ModelReferenceEffect* a_fx) {
+            if (a_fx && !a_fx->finished &&
+                (a_fx->target.get().get() == player || a_fx->aimAtTarget.get().get() == player) &&
+                ((assets.absorbEffect && a_fx->artObject == assets.absorbEffect) ||
+                 (assets.absorbManEffect && a_fx->artObject == assets.absorbManEffect)))
+            {
+                a_fx->finished = true;
+                a_fx->ClearTarget();
+                a_fx->Detach();
+            }
+            return RE::BSContainer::ForEachResult::kContinue;
+        });
+    }
+
+    void VanillaWorldBridge::WarmDragonAbsorbAssets()
+    {
+        (void)ResolveVanillaDragonAbsorbAssets();
+    }
+
     RE::BSEventNotifyControl VanillaWorldBridge::ProcessEvent(
         const RE::TESQuestStageEvent* a_event,
         RE::BSTEventSource<RE::TESQuestStageEvent>*)
     {
-        const auto& driver = RuntimeDriver::Get();
+        auto& driver = RuntimeDriver::Get();
         if (!driver.IsEnabledFast() || driver.IsUninstallPreparedFast())
         {
             return RE::BSEventNotifyControl::kContinue;
@@ -328,7 +641,39 @@ namespace TrueBlood::Engine
             logger::info("[TrueBlood] MQ101 Helgen cave exit detected (stage {}); decoupling player "
                          "Main Quest.",
                          a_event->stage);
-            RuntimeDriver::Get().OnHelgenExitedFromEngine();
+            driver.OnHelgenExitedFromEngine();
+        }
+        else if (a_event && a_event->formID != 0u)
+        {
+            auto* q = RE::TESForm::LookupByID<RE::TESQuest>(a_event->formID);
+            if (q && driver.IsHelgenExitedOrAdoptedFast() && IsSuppressedQuestIdOrEdid(q))
+            {
+                const auto qFormId = q->GetFormID();
+                const auto epoch = driver.SessionEpoch();
+                if (auto* tasks = SKSE::GetTaskInterface())
+                {
+                    tasks->AddTask([qFormId, epoch]() {
+                        if (epoch != RuntimeDriver::Get().SessionEpoch())
+                        {
+                            return;
+                        }
+                        if (auto* targetQ = RE::TESForm::LookupByID<RE::TESQuest>(qFormId);
+                            targetQ && !(targetQ->IsCompleted() &&
+                                         qFormId != Core::VanillaMQ::kMQKillDragon))
+                        {
+                            if (!targetQ->IsStopped())
+                            {
+                                targetQ->Stop();
+                            }
+                            targetQ->SetEnabled(false);
+                        }
+                    });
+                }
+            }
+            else if (IsSidequestWorthTracking(q))
+            {
+                driver.RecordDetectedSidequest(q->GetName());
+            }
         }
         return RE::BSEventNotifyControl::kContinue;
     }
@@ -370,13 +715,82 @@ namespace TrueBlood::Engine
         }
         if (!isDragon)
         {
+            if (!a_event->dead && IsWildPreyRace(actor))
+            {
+                const auto dbFormId = RuntimeDriver::Get().DragonbornFormId();
+                auto* dbActor = dbFormId ? RE::TESForm::LookupByID<RE::Actor>(dbFormId) : nullptr;
+                if (dbActor && !dbActor->IsDead() && AreActorsInSameSpace(dbActor, actor) &&
+                    dbActor->GetPosition().GetDistance(actor->GetPosition()) <= 1200.0f)
+                {
+                    const auto preyId = actor->GetFormID();
+                    const auto epoch = driver.SessionEpoch();
+                    if (auto* tasks = SKSE::GetTaskInterface())
+                    {
+                        tasks->AddTask([preyId, dbFormId, epoch]() {
+                            if (epoch != RuntimeDriver::Get().SessionEpoch())
+                            {
+                                return;
+                            }
+                            auto* prey = RE::TESForm::LookupByID<RE::Actor>(preyId);
+                            auto* db = RE::TESForm::LookupByID<RE::Actor>(dbFormId);
+                            if (!prey || !db || db->IsDead())
+                            {
+                                return;
+                            }
+                            const auto inv = prey->GetInventory();
+                            for (const auto& [obj, pairData] : inv)
+                            {
+                                if (obj && pairData.first > 0)
+                                {
+                                    (void)prey->RemoveItem(
+                                        obj, pairData.first,
+                                        RE::ITEM_REMOVE_REASON::kStoreInContainer, nullptr, db);
+                                }
+                            }
+                            if (auto* venison = PluginForms::LookupRawVenison())
+                            {
+                                db->AddObjectToContainer(venison, nullptr, 1, nullptr);
+                            }
+                            RuntimeDriver::Get().RecordDragonbornHabitObserved(
+                                Core::DailyRoutineActivity::Hunting, 0u, 0u, 0u, 0u, 1u);
+                        });
+                    }
+                }
+            }
             return RE::BSEventNotifyControl::kContinue;
         }
+
+        // Immediately mark dying dragon with MQKillDragonFaction + MQNoDragonAbsorb so
+        // vanilla dragonActorScript/MQKillDragonScript does not stream a soul beam to Player.
+        if (auto* killFac = PluginForms::LookupMQKillDragonFaction())
+        {
+            actor->AddToFaction(killFac, 0);
+        }
+        if (auto* noAbsorbFac = PluginForms::LookupMQNoDragonAbsorbFaction())
+        {
+            actor->AddToFaction(noAbsorbFac, 0);
+        }
+
+        if (a_event->dead)
+        {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        const auto dragonFormId = actor->GetFormID();
+        {
+            std::lock_guard lock(g_deadDragonMutex);
+            if (!g_handledDeadDragons.insert(dragonFormId).second)
+            {
+                return RE::BSEventNotifyControl::kContinue;
+            }
+        }
+
+        ScrubPlayerDragonSoulEffects();
 
         const auto mirmulnirRefId = RuntimeDriver::Get().MirmulnirFormId();
         const auto* base = actor->GetActorBase();
         const bool isMirmulnir =
-            (mirmulnirRefId != 0u && actor->GetFormID() == mirmulnirRefId) ||
+            (mirmulnirRefId != 0u && dragonFormId == mirmulnirRefId) ||
             (base && base->GetFormID() == kMirmulnirBaseId);
 
         const auto dbFormId = RuntimeDriver::Get().DragonbornFormId();
@@ -395,15 +809,61 @@ namespace TrueBlood::Engine
 
         if (dbPresent)
         {
-            if (auto* shader = PluginForms::LookupDragonPowerAbsorbShader())
+            const auto assets = ResolveVanillaDragonAbsorbAssets();
+            if (assets.absorbEffect)
             {
-                actor->ApplyEffectShader(shader, 4.5f, dbActor, true);
-                dbActor->ApplyEffectShader(shader, 4.5f, actor, true);
+                (void)actor->ApplyArtObject(assets.absorbEffect, 8.0f, dbActor, true);
+            }
+            if (assets.absorbManEffect)
+            {
+                (void)dbActor->ApplyArtObject(assets.absorbManEffect, 8.0f, actor, true);
+            }
+            if (assets.powerAbsorbFXS)
+            {
+                (void)actor->ApplyEffectShader(assets.powerAbsorbFXS, 8.0f, dbActor, true);
+                (void)dbActor->ApplyEffectShader(assets.powerAbsorbFXS, 4.5f, actor, true);
             }
             if (auto* audio = RE::BSAudioManager::GetSingleton())
             {
                 audio->Play(kDragonDeathExplosionSoundId);
             }
+
+            const auto epoch = driver.SessionEpoch();
+            if (auto* tasks = SKSE::GetTaskInterface())
+            {
+                tasks->AddTask([dragonFormId, epoch]() {
+                    if (epoch != RuntimeDriver::Get().SessionEpoch())
+                    {
+                        return;
+                    }
+                    if (auto* drg = RE::TESForm::LookupByID<RE::Actor>(dragonFormId))
+                    {
+                        RunRefCommand(drg, "SetCriticalStage 3");
+                    }
+                });
+            }
+
+            RuntimeDriver::Get().ScheduleDelayedTask(2.5f, [dragonFormId, dbFormId]() {
+                auto* drg = RE::TESForm::LookupByID<RE::Actor>(dragonFormId);
+                auto* db = RE::TESForm::LookupByID<RE::Actor>(dbFormId);
+                if (drg && db)
+                {
+                    AiMasteryBridge::Get().LootDragonCorpse(drg, db);
+                }
+            });
+
+            RuntimeDriver::Get().ScheduleDelayedTask(5.0f, [dragonFormId]() {
+                if (auto* drg = RE::TESForm::LookupByID<RE::Actor>(dragonFormId))
+                {
+                    const auto delayedAssets = ResolveVanillaDragonAbsorbAssets();
+                    if (delayedAssets.hulkFXS)
+                    {
+                        (void)drg->ApplyEffectShader(delayedAssets.hulkFXS, 15.0f, nullptr, true);
+                    }
+                    RunRefCommand(drg, "SetCriticalStage 4");
+                }
+                ScrubPlayerDragonSoulEffects();
+            });
         }
 
         const std::string hold = ResolveLocationHoldName(actor);
@@ -489,11 +949,13 @@ namespace TrueBlood::Engine
         {
             return RE::BSEventNotifyControl::kContinue;
         }
-        const auto expectedInfoId = PluginForms::Get().InnRumorInfoFormId();
-        if (expectedInfoId != 0u && a_event->topicInfoFormID == expectedInfoId)
+        const auto& forms = PluginForms::Get();
+        const auto infoId = a_event->topicInfoFormID;
+        const auto expectedRumorId = forms.InnRumorInfoFormId();
+        if (expectedRumorId != 0u && infoId == expectedRumorId)
         {
             const std::string hold = ResolveLocationHoldName(a_event->speakerRef.get());
-            const auto rumor = RuntimeDriver::Get().RequestTavernRumor(hold);
+            const auto rumor = driver.RequestTavernRumor(hold);
             logger::info("[TrueBlood::Rumor] Innkeeper topic completed in '{}': {}", hold, rumor);
 
             if (driver.GetConfigCopy().useModalRumorDialog)
@@ -514,10 +976,54 @@ namespace TrueBlood::Engine
             }
             else
             {
-                const auto [line1, line2] = RuntimeDriver::Get().FormatRumorHudLines();
+                const auto [line1, line2] = driver.FormatRumorHudLines();
                 RE::SendHUDMessage::ShowHUDMessage(line1.c_str());
-                RuntimeDriver::Get().ScheduleDelayedHudMessage(line2, 2.4f);
+                driver.ScheduleDelayedHudMessage(line2, 2.4f);
             }
+        }
+        else if (forms.DbHelloInfoFormId() != 0u && infoId == forms.DbHelloInfoFormId())
+        {
+            logger::info("[TrueBlood::Dialogue] Hrolfrik greeted player.");
+        }
+        else if (forms.DbStatusInfoFormId() != 0u && infoId == forms.DbStatusInfoFormId())
+        {
+            const auto st = driver.SnapshotPersistentState();
+            const std::string goalStr{Core::ToString(st.economy.activeGoal)};
+            const std::string msg =
+                "Hrolfrik [" + goalStr + "] | Node " +
+                std::to_string(st.currentNodeIndex) + "/14 | Gold: " +
+                std::to_string(st.economy.goldSeptims) + " | Company: " +
+                std::to_string(st.maxUnlockedSlots) + " slots";
+            RE::SendHUDMessage::ShowHUDMessage(msg.c_str());
+        }
+        else if (forms.DbIntelInfoFormId() != 0u && infoId == forms.DbIntelInfoFormId())
+        {
+            driver.GrantStarterBooksNow();
+            driver.ReportFieldIntelNow();
+        }
+        else if (forms.DbJoinInfoFormId() != 0u && infoId == forms.DbJoinInfoFormId())
+        {
+            Integrations::ConfigPanel::Get().Open(
+                Integrations::ConfigPanel::Page::JoinRolePrompt);
+        }
+        else if (forms.DbPollInfoFormId() != 0u && infoId == forms.DbPollInfoFormId())
+        {
+            Integrations::ConfigPanel::Get().Open(
+                Integrations::ConfigPanel::Page::SidequestPollPrompt);
+        }
+        else if (forms.DbOrderInfoFormId() != 0u && infoId == forms.DbOrderInfoFormId())
+        {
+            driver.IssuePlayerSquadOrder("rally");
+        }
+        else if (forms.DbRoutineInfoFormId() != 0u && infoId == forms.DbRoutineInfoFormId())
+        {
+            Integrations::ConfigPanel::Get().Open(
+                Integrations::ConfigPanel::Page::RoutineAndInterests);
+        }
+        else if (forms.DbFactionInfoFormId() != 0u && infoId == forms.DbFactionInfoFormId())
+        {
+            Integrations::ConfigPanel::Get().Open(
+                Integrations::ConfigPanel::Page::FactionAndWar);
         }
         return RE::BSEventNotifyControl::kContinue;
     }
@@ -537,6 +1043,10 @@ namespace TrueBlood::Engine
         }
         else if (!a_event->opening)
         {
+            if (a_event->menuName == RE::RaceSexMenu::MENU_NAME)
+            {
+                AppearanceManager::Get().OnRaceSexMenuClosed();
+            }
             RuntimeDriver::Get().OnPlayerTick();
         }
         return RE::BSEventNotifyControl::kContinue;
@@ -551,6 +1061,7 @@ namespace TrueBlood::Engine
         {
             return RE::BSEventNotifyControl::kContinue;
         }
+        ScrubPlayerDragonSoulEffects();
         if (a_event && a_event->souls > 0.0f)
         {
             if (auto* player = RE::PlayerCharacter::GetSingleton())
